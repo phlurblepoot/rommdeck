@@ -98,13 +98,13 @@ Out of scope for v1 (proposal P9): social features (Discord or Steam friends, me
 | Name and trademark | A check before any public release |
 | Android developer verification for sideloaded apps | The owner registers as a verified developer before the first public release |
 
-## 9.5 Open questions
+## 9.5 Answered questions
 
-Beyond proposals P1–P12 in the [overview](README.md#proposed-in-this-design-please-confirm-or-change):
+All answered on 2026-11-30, together with the [approved proposals](README.md#approved-proposals) P1–P12:
 
-1. Which dual-screen handheld model is the owner testing on? It seeds the device table and the default Control/Companion panels.
-2. Should games on dual-screen handhelds open on the Companion (larger) screen by default? Proposed: yes.
-3. Should games the server marks as missing from its file system be hidden? Proposed: yes.
-4. Should regional versions of a game (RomM "siblings") be grouped into one tile? Proposed: not in v1; a setting later.
-5. Should RommDeck change a game's RomM status (for example to "playing") automatically? Proposed: no.
-6. App icon and branding: commission, or start with a simple placeholder? Proposed: a placeholder until M2.
+1. **Primary dual-screen test device:** the **AYN Thor**. It is the first device-table entry: the bottom 3.92" touch panel is Control and the top 6" 120 Hz panel is Companion.
+2. **Games on dual-screen handhelds open on the Companion (larger) screen by default:** yes.
+3. **Games the server marks as missing from its file system are hidden:** yes.
+4. **Regional versions (RomM "siblings") are grouped into one tile:** not in v1; a setting later.
+5. **RommDeck changes a game's RomM status automatically:** no.
+6. **App icon and branding:** a placeholder until M2.

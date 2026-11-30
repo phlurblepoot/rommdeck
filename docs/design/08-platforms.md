@@ -31,7 +31,7 @@ What each operating system needs beyond the shared design. Reference: `docs/rese
   - *SAF* (a future Play build): user-picked folders through tree URIs. Android does not allow picking the storage root, `Download`, or `Android/data`.
   - Neither mode can read other apps' `Android/data` folders (see [04](04-emulators-launching.md#44-android-launching)).
 - **FileProvider** for handing games to emulators as `content://` URIs.
-- **Device table** (`data/devices/`): per-model facts such as which panel is the touch screen, the display ids, a recommended default Control panel, where the on-screen keyboard appears, and emulator quirks.
+- **Device table** (`data/devices/`): per-model facts such as which panel is the touch screen, the display ids, a recommended default Control panel, where the on-screen keyboard appears, and emulator quirks. The first entry is the AYN Thor, the primary test device.
 - **Sideloading rules:** Google has started requiring developer verification for apps installed outside the Play Store. It is enforced in a few countries since 2026-09-30, with a global rollout reported for 2027. The owner should register as a verified developer, and every release must be signed with the same key.
 - **Signing:** the release keystore is held by the owner and stored as a GitHub Actions secret. F-Droid builds apps from source itself, which with Rust plus Flutter needs a reproducible-build recipe; that is planned for after v1.
 

@@ -1,6 +1,6 @@
 # RommDeck design
 
-**Status:** draft for review, 2026-11-30. Nothing is implemented yet.
+**Status:** approved by the owner on 2026-11-30, including every proposal below and the proposed answers to the roadmap's open questions. Milestone 1 is in progress.
 
 RommDeck is an emulation frontend for people who keep their game library on a [RomM](https://github.com/rommapp/romm) server. Its core is Rust and its UI is Flutter. It runs on Windows and Android first, then macOS, Linux and iOS. It treats RomM as *the* library and keeps saves, save states, play time, favorites and settings in sync across every device you play on. It is designed from the start for two or more screens, on any OS.
 
@@ -54,9 +54,9 @@ This folder is the design. Each document stands on its own. This page summarises
 | Milestone 1 | An end-to-end slice on Windows and Android: QR pairing, mirror, browse, download, RetroArch launch, save sync |
 | Workflow | Claude writes the code in milestones. The owner reviews and tests on real devices. |
 
-## Proposed in this design: please confirm or change
+## Approved proposals
 
-These are choices the design makes that the owner has not decided yet. Each links to its reasoning.
+The design proposed these choices, and the owner approved all of them on 2026-11-30. They are now decisions. Each links to its reasoning.
 
 | ID | Proposal | Where |
 |---|---|---|

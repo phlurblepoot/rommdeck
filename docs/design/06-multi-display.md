@@ -162,7 +162,7 @@ flowchart LR
 
 | Setup | Control | Companion | Games open on | Notes |
 |---|---|---|---|---|
-| Dual-screen handheld (two built-in panels) | The smaller (touch) panel | The larger panel | Companion | Follow mode. During play: Dashboard on Control, dimmed after 2 minutes. |
+| Dual-screen handheld (two built-in panels) | The smaller (touch) panel | The larger panel | Companion | Follow mode. During play: Dashboard on Control, dimmed after 2 minutes. On the **AYN Thor** (the primary test device): Control is the bottom 3.92" 1240×1080 touch panel, and Companion is the top 6" 1080p 120 Hz panel, where games open. |
 | Phone or handheld + TV | Asked once | Asked once | Asked once | Two choices: "TV for games, device as controller UI" (Control = device, TV = Companion and game screen), or "Couch mode" (merge onto the TV) |
 | PC or Mac with 2+ monitors | The OS primary monitor | The next monitor | Control | Further monitors are Off |
 | Single display | (only display) | Virtual: the Home background | Control | Split view optional |
@@ -186,7 +186,7 @@ flowchart LR
 
 ## 6.9 Test matrix
 
-- A dual-screen Android handheld (the owner has one).
+- A dual-screen Android handheld: the AYN Thor.
 - A single-screen Android handheld with a USB-C TV connection.
 - An Android phone with an external display, including Android 16's desktop mode.
 - Windows with two monitors at different refresh rates and DPI scales.
