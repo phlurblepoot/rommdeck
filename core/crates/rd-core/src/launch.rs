@@ -94,7 +94,7 @@ pub async fn play(s: &Arc<Shared>, game: GameId, skip_sync: bool) -> Result<Play
                 // Not launching now: background sync may touch the game again.
                 a.sync.launch_aborted(game);
                 s.events.emit(CoreEvent::SyncChanged { game: Some(game) });
-                let conflict = queries::conflict_view(s, &a, &prompt.conflict)?;
+                let conflict = Box::new(queries::conflict_view(s, &a, &prompt.conflict)?);
                 return Ok(PlayResult::Conflict { conflict });
             }
             PreLaunch::Launch(report) => {

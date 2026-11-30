@@ -49,9 +49,9 @@ pub fn map_error(e: RommError) -> ServerError {
         RommError::Timeout | RommError::Network(_) | RommError::Tls { .. } => {
             ServerError::Offline(e.to_string())
         }
-        RommError::Server { status, .. } if matches!(status, 502..=504) => {
-            ServerError::Offline(e.to_string())
-        }
+        RommError::Server {
+            status: 502..=504, ..
+        } => ServerError::Offline(e.to_string()),
         RommError::Unauthorized => ServerError::Unauthorized,
         RommError::NotFound { detail } => {
             ServerError::NotFound(detail.unwrap_or_else(|| "not found".into()))

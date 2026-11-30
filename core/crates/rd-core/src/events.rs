@@ -36,7 +36,7 @@ pub enum CoreEvent {
     },
     /// A conflict was stored and waits for the user.
     ConflictDetected {
-        conflict: ConflictView,
+        conflict: Box<ConflictView>,
     },
     SessionStarted {
         game: GameId,

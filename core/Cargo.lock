@@ -1966,6 +1966,7 @@ name = "rd_bridge"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "chrono",
  "flutter_rust_bridge",
  "jni",
  "ndk-context",
@@ -1974,6 +1975,7 @@ dependencies = [
  "rd-model",
  "rd-platform",
  "rustls-platform-verifier",
+ "tempfile",
  "tokio",
 ]
 

@@ -91,7 +91,7 @@ pub enum PlayResult {
     },
     /// A save conflict must be answered first (it is stored with this id).
     Conflict {
-        conflict: ConflictView,
+        conflict: Box<ConflictView>,
     },
     Error {
         message: String,

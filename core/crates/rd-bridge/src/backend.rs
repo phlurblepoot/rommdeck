@@ -1,20 +1,26 @@
 //! Backend selection. The demo backend serves built-in sample data so the UI can
-//! be developed, screenshotted and tested without a server. The real backend
-//! (rd-core) is added as a second variant when Milestone 1's core is wired.
+//! be developed, screenshotted and tested without a server; the core backend
+//! (`StartConfig.demo_mode = false`) runs everything through rd-core.
+//!
+//! Every method is async: the core backend awaits rd-core's commands, which
+//! run on rd-core's own runtime; the demo backend answers at once.
 
-use anyhow::{bail, Result};
+use anyhow::Result;
 
 use crate::api::types::*;
+use crate::core_backend::CoreBackend;
 use crate::demo::DemoBackend;
 
 pub enum Backend {
     Demo(DemoBackend),
+    Core(CoreBackend),
 }
 
 macro_rules! dispatch {
     ($self:ident, $method:ident $(, $arg:expr)*) => {
         match $self {
             Backend::Demo(b) => b.$method($($arg),*),
+            Backend::Core(b) => b.$method($($arg),*).await,
         }
     };
 }
@@ -24,82 +30,87 @@ impl Backend {
         if config.demo_mode {
             return Ok(Backend::Demo(DemoBackend::new()));
         }
-        bail!("The RomM backend is not connected yet in this build. Start RommDeck in demo mode.")
+        Ok(Backend::Core(CoreBackend::start(&config)?))
     }
 
-    pub fn status(&self) -> Result<AppStatus> {
+    pub async fn status(&self) -> Result<AppStatus> {
         dispatch!(self, status)
     }
-    pub fn pair_check_server(&self, url: &str) -> Result<ServerCheck> {
+    pub async fn pair_check_server(&self, url: &str) -> Result<ServerCheck> {
         dispatch!(self, pair_check_server, url)
     }
-    pub fn pair_start(&self, url: &str) -> Result<PairingCode> {
+    pub async fn pair_start(&self, url: &str) -> Result<PairingCode> {
         dispatch!(self, pair_start, url)
     }
-    pub fn pair_poll(&self) -> Result<PairState> {
+    pub async fn pair_poll(&self) -> Result<PairState> {
         dispatch!(self, pair_poll)
     }
-    pub fn pair_with_token(&self, url: &str, token: &str) -> Result<AppStatus> {
+    pub async fn pair_with_token(&self, url: &str, token: &str) -> Result<AppStatus> {
         dispatch!(self, pair_with_token, url, token)
     }
-    pub fn sign_out(&self) -> Result<()> {
+    pub async fn sign_out(&self) -> Result<()> {
         dispatch!(self, sign_out)
     }
-    pub fn library_refresh(&self) -> Result<()> {
+    pub async fn library_refresh(&self) -> Result<()> {
         dispatch!(self, library_refresh)
     }
-    pub fn home(&self) -> Result<HomeModel> {
+    pub async fn home(&self) -> Result<HomeModel> {
         dispatch!(self, home)
     }
-    pub fn platforms(&self) -> Result<Vec<PlatformTile>> {
+    pub async fn platforms(&self) -> Result<Vec<PlatformTile>> {
         dispatch!(self, platforms)
     }
-    pub fn library_page(&self, q: &LibraryQuery, offset: u32, limit: u32) -> Result<LibraryPage> {
+    pub async fn library_page(
+        &self,
+        q: &LibraryQuery,
+        offset: u32,
+        limit: u32,
+    ) -> Result<LibraryPage> {
         dispatch!(self, library_page, q, offset, limit)
     }
-    pub fn game_detail(&self, id: i64) -> Result<GameDetail> {
+    pub async fn game_detail(&self, id: i64) -> Result<GameDetail> {
         dispatch!(self, game_detail, id)
     }
-    pub fn set_favorite(&self, id: i64, fav: bool) -> Result<()> {
+    pub async fn set_favorite(&self, id: i64, fav: bool) -> Result<()> {
         dispatch!(self, set_favorite, id, fav)
     }
-    pub fn download_game(&self, id: i64, play: bool) -> Result<()> {
+    pub async fn download_game(&self, id: i64, play: bool) -> Result<()> {
         dispatch!(self, download_game, id, play)
     }
-    pub fn downloads(&self) -> Result<Vec<DownloadItem>> {
+    pub async fn downloads(&self) -> Result<Vec<DownloadItem>> {
         dispatch!(self, downloads)
     }
-    pub fn download_pause(&self, id: i64) -> Result<()> {
+    pub async fn download_pause(&self, id: i64) -> Result<()> {
         dispatch!(self, download_pause, id)
     }
-    pub fn download_resume(&self, id: i64) -> Result<()> {
+    pub async fn download_resume(&self, id: i64) -> Result<()> {
         dispatch!(self, download_resume, id)
     }
-    pub fn download_cancel(&self, id: i64) -> Result<()> {
+    pub async fn download_cancel(&self, id: i64) -> Result<()> {
         dispatch!(self, download_cancel, id)
     }
-    pub fn uninstall_game(&self, id: i64) -> Result<()> {
+    pub async fn uninstall_game(&self, id: i64) -> Result<()> {
         dispatch!(self, uninstall_game, id)
     }
-    pub fn play_game(&self, id: i64, o: &PlayOptions) -> Result<PlayOutcome> {
+    pub async fn play_game(&self, id: i64, o: &PlayOptions) -> Result<PlayOutcome> {
         dispatch!(self, play_game, id, o)
     }
-    pub fn resolve_conflict(&self, id: i64, c: ConflictChoiceDto) -> Result<PlayOutcome> {
+    pub async fn resolve_conflict(&self, id: i64, c: ConflictChoiceDto) -> Result<PlayOutcome> {
         dispatch!(self, resolve_conflict, id, c)
     }
-    pub fn pending_conflicts(&self) -> Result<Vec<ConflictInfo>> {
+    pub async fn pending_conflicts(&self) -> Result<Vec<ConflictInfo>> {
         dispatch!(self, pending_conflicts)
     }
-    pub fn settings(&self) -> Result<SettingsModel> {
+    pub async fn settings(&self) -> Result<SettingsModel> {
         dispatch!(self, settings)
     }
-    pub fn add_library_root(&self, p: &str) -> Result<()> {
+    pub async fn add_library_root(&self, p: &str) -> Result<()> {
         dispatch!(self, add_library_root, p)
     }
-    pub fn set_emulator_location(&self, id: &str, loc: &str) -> Result<()> {
+    pub async fn set_emulator_location(&self, id: &str, loc: &str) -> Result<()> {
         dispatch!(self, set_emulator_location, id, loc)
     }
-    pub fn rescan_emulators(&self) -> Result<Vec<EmulatorInfo>> {
+    pub async fn rescan_emulators(&self) -> Result<Vec<EmulatorInfo>> {
         dispatch!(self, rescan_emulators)
     }
 }

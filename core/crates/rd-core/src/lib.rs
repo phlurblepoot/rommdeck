@@ -286,17 +286,6 @@ impl Core {
             std::fs::create_dir_all(&dir)?;
         }
         let conn = rd_db::open(paths.database())?;
-        let workers = std::thread::available_parallelism()
-            .map(|n| n.get())
-            .unwrap_or(2)
-            .clamp(2, 4);
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(workers)
-            .enable_all()
-            .thread_name("rd-core")
-            .build()?;
-        let handle = runtime.handle().clone();
-
         let catalog_dir = options
             .catalog_dir
             .clone()
@@ -372,6 +361,18 @@ impl Core {
         };
         shared.set_account(restored.map(Arc::new));
 
+        // Built last: a runtime dropped inside an async context (the bridge
+        // starts the core from one) panics, so nothing may fail after this.
+        let workers = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(2)
+            .clamp(2, 4);
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(workers)
+            .enable_all()
+            .thread_name("rd-core")
+            .build()?;
+        let handle = runtime.handle().clone();
         let core = Self {
             shared: shared.clone(),
             runtime: Some(runtime),

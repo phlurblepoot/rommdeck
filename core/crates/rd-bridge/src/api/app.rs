@@ -1,7 +1,7 @@
 //! Every function Flutter can call. Each one dispatches to the active backend:
-//! the built-in demo data (`StartConfig.demo_mode`) or, once wired, the real core.
+//! the built-in demo data (`StartConfig.demo_mode`) or the real core.
 
-use std::sync::{Mutex, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 
 use anyhow::{anyhow, Result};
 
@@ -9,17 +9,16 @@ use super::types::*;
 use crate::backend::Backend;
 use crate::frb_generated::StreamSink;
 
-static BACKEND: RwLock<Option<Backend>> = RwLock::new(None);
+static BACKEND: RwLock<Option<Arc<Backend>>> = RwLock::new(None);
 static SINKS: Mutex<Vec<StreamSink<AppEvent>>> = Mutex::new(Vec::new());
 
-fn with_backend<T>(f: impl FnOnce(&Backend) -> Result<T>) -> Result<T> {
-    let guard = BACKEND
+/// The active backend. The lock is not held across an await.
+fn backend() -> Result<Arc<Backend>> {
+    BACKEND
         .read()
-        .map_err(|_| anyhow!("backend lock poisoned"))?;
-    let backend = guard
-        .as_ref()
-        .ok_or_else(|| anyhow!("app_start has not been called"))?;
-    f(backend)
+        .map_err(|_| anyhow!("backend lock poisoned"))?
+        .clone()
+        .ok_or_else(|| anyhow!("app_start has not been called"))
 }
 
 /// Send an event to every subscribed surface. Closed streams are dropped.
@@ -40,14 +39,14 @@ pub async fn app_start(config: StartConfig) -> Result<AppStatus> {
             .write()
             .map_err(|_| anyhow!("backend lock poisoned"))?;
         if guard.is_none() {
-            *guard = Some(Backend::start(config)?);
+            *guard = Some(Arc::new(Backend::start(config)?));
         }
     }
     app_status().await
 }
 
 pub async fn app_status() -> Result<AppStatus> {
-    with_backend(|b| b.status())
+    backend()?.status().await
 }
 
 /// Subscribe to app events. Each surface opens one stream.
@@ -62,107 +61,109 @@ pub fn app_events(sink: StreamSink<AppEvent>) -> Result<()> {
 // ---------- Pairing ----------
 
 pub async fn pair_check_server(url: String) -> Result<ServerCheck> {
-    with_backend(|b| b.pair_check_server(&url))
+    backend()?.pair_check_server(&url).await
 }
 
 pub async fn pair_start(url: String) -> Result<PairingCode> {
-    with_backend(|b| b.pair_start(&url))
+    backend()?.pair_start(&url).await
 }
 
 pub async fn pair_poll() -> Result<PairState> {
-    with_backend(|b| b.pair_poll())
+    backend()?.pair_poll().await
 }
 
 pub async fn pair_with_token(url: String, token: String) -> Result<AppStatus> {
-    with_backend(|b| b.pair_with_token(&url, &token))
+    backend()?.pair_with_token(&url, &token).await
 }
 
 pub async fn sign_out() -> Result<()> {
-    with_backend(|b| b.sign_out())
+    backend()?.sign_out().await
 }
 
 // ---------- Library ----------
 
 pub async fn library_refresh() -> Result<()> {
-    with_backend(|b| b.library_refresh())
+    backend()?.library_refresh().await
 }
 
 pub async fn home() -> Result<HomeModel> {
-    with_backend(|b| b.home())
+    backend()?.home().await
 }
 
 pub async fn platforms() -> Result<Vec<PlatformTile>> {
-    with_backend(|b| b.platforms())
+    backend()?.platforms().await
 }
 
 pub async fn library_page(query: LibraryQuery, offset: u32, limit: u32) -> Result<LibraryPage> {
-    with_backend(|b| b.library_page(&query, offset, limit))
+    backend()?.library_page(&query, offset, limit).await
 }
 
 pub async fn game_detail(game_id: i64) -> Result<GameDetail> {
-    with_backend(|b| b.game_detail(game_id))
+    backend()?.game_detail(game_id).await
 }
 
 pub async fn set_favorite(game_id: i64, favorite: bool) -> Result<()> {
-    with_backend(|b| b.set_favorite(game_id, favorite))
+    backend()?.set_favorite(game_id, favorite).await
 }
 
 // ---------- Downloads ----------
 
 pub async fn download_game(game_id: i64, play_when_ready: bool) -> Result<()> {
-    with_backend(|b| b.download_game(game_id, play_when_ready))
+    backend()?.download_game(game_id, play_when_ready).await
 }
 
 pub async fn downloads() -> Result<Vec<DownloadItem>> {
-    with_backend(|b| b.downloads())
+    backend()?.downloads().await
 }
 
 pub async fn download_pause(game_id: i64) -> Result<()> {
-    with_backend(|b| b.download_pause(game_id))
+    backend()?.download_pause(game_id).await
 }
 
 pub async fn download_resume(game_id: i64) -> Result<()> {
-    with_backend(|b| b.download_resume(game_id))
+    backend()?.download_resume(game_id).await
 }
 
 pub async fn download_cancel(game_id: i64) -> Result<()> {
-    with_backend(|b| b.download_cancel(game_id))
+    backend()?.download_cancel(game_id).await
 }
 
 pub async fn uninstall_game(game_id: i64) -> Result<()> {
-    with_backend(|b| b.uninstall_game(game_id))
+    backend()?.uninstall_game(game_id).await
 }
 
 // ---------- Playing ----------
 
 pub async fn play_game(game_id: i64, options: PlayOptions) -> Result<PlayOutcome> {
-    with_backend(|b| b.play_game(game_id, &options))
+    backend()?.play_game(game_id, &options).await
 }
 
 pub async fn resolve_conflict(conflict_id: i64, choice: ConflictChoiceDto) -> Result<PlayOutcome> {
-    with_backend(|b| b.resolve_conflict(conflict_id, choice))
+    backend()?.resolve_conflict(conflict_id, choice).await
 }
 
 pub async fn pending_conflicts() -> Result<Vec<ConflictInfo>> {
-    with_backend(|b| b.pending_conflicts())
+    backend()?.pending_conflicts().await
 }
 
 // ---------- Settings ----------
 
 pub async fn settings() -> Result<SettingsModel> {
-    with_backend(|b| b.settings())
+    backend()?.settings().await
 }
 
 pub async fn add_library_root(path: String) -> Result<()> {
-    with_backend(|b| b.add_library_root(&path))
+    backend()?.add_library_root(&path).await
 }
 
 pub async fn set_emulator_location(emulator_id: String, location: String) -> Result<()> {
-    with_backend(|b| b.set_emulator_location(&emulator_id, &location))
+    backend()?
+        .set_emulator_location(&emulator_id, &location)
+        .await
 }
 
 pub async fn rescan_emulators() -> Result<Vec<EmulatorInfo>> {
-    with_backend(|b| b.rescan_emulators())
+    backend()?.rescan_emulators().await
 }
 
 #[flutter_rust_bridge::frb(init)]

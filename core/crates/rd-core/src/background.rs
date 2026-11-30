@@ -309,7 +309,9 @@ pub fn note_report(s: &Shared, r: &GameReport, ctx: ReportContext) {
                 && let Ok(c) = queries::conflict(s, *id)
                 && let Ok(conflict) = queries::conflict_view(s, &a, &c)
             {
-                s.events.emit(CoreEvent::ConflictDetected { conflict });
+                s.events.emit(CoreEvent::ConflictDetected {
+                    conflict: Box::new(conflict),
+                });
             }
         }
         SyncStatus::Synced => match (ctx, r.transfer) {
