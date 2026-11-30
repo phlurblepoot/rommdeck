@@ -74,6 +74,22 @@ fn offline_launches_end_sessions_and_keep_saves() {
     assert_eq!(badge(&d, game), SyncBadge::Offline);
     assert!(d.vault_hashes(game).contains(&hash("X1\n")));
     assert!(d.core().running_games().is_empty());
+    let reason = |d: &Device| -> String {
+        d.open_db()
+            .query_row(
+                "SELECT end_reason FROM play_session ORDER BY id DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap()
+    };
+    assert_eq!(reason(&d), "exited", "short, but it wrote a save: kept");
+
+    // A short session that wrote nothing is discarded (design 04 §4.7).
+    assert!(matches!(d.play(game, ""), PlayResult::Launched { .. }));
+    assert_eq!(d.save(&rom).as_deref(), Some("X1\n"));
+    assert_eq!(reason(&d), "discarded");
+    assert_eq!(sessions(&drain(&mut rx)), vec!["started 12", "ended 12"]);
 
     // A launch that fails after the session started still ends it.
     let broken = d.dir.join("emu/not-executable");

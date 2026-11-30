@@ -11,7 +11,8 @@ use std::sync::mpsc::RecvTimeoutError;
 use std::sync::{Arc, Weak};
 use std::time::Duration;
 
-use rd_emu::session::{EndedSession, ProcessRef};
+use rd_db::rusqlite::params;
+use rd_emu::session::{EndedSession, ProcessRef, TrackerConfig};
 use rd_model::GameId;
 use rd_platform::{SessionSignal, signals};
 use rd_sync::{DiskOutcome, SessionEnd};
@@ -91,6 +92,21 @@ async fn end_work(s: &Arc<Shared>, ended: &EndedSession) -> Result<()> {
         );
         return Ok(());
     };
+    // Design 04 §4.7: a session under 30 s that wrote no save is discarded.
+    // rd-sync uploads play time inside `end_session`, before the tracker can
+    // decide, so a short session is held back (marked discarded) until the
+    // save work says whether it wrote a save.
+    let reason = ended.reason.as_str();
+    let short = ended.duration < TrackerConfig::default().min_session;
+    if short {
+        s.with_db(|c| {
+            c.execute(
+                "UPDATE play_session SET end_reason = 'discarded' WHERE id = ?1",
+                [ended.id.0],
+            )?;
+            Ok(())
+        })?;
+    }
     let report = a
         .sync
         .end_session(
@@ -98,7 +114,7 @@ async fn end_work(s: &Arc<Shared>, ended: &EndedSession) -> Result<()> {
             SessionEnd {
                 ended_at: ended.ended_at,
                 active_ms: ended.duration.as_millis() as i64,
-                reason: ended.reason.as_str().to_owned(),
+                reason: reason.to_owned(),
                 // Android cannot tell whether the emulator still holds the game.
                 maybe_open: matches!(ended.process, Some(ProcessRef::Package(_))),
             },
@@ -106,9 +122,22 @@ async fn end_work(s: &Arc<Shared>, ended: &EndedSession) -> Result<()> {
         .await?;
     let wrote = report.disk == Some(DiskOutcome::Cached);
     s.with_db(|c| {
+        if short && wrote {
+            // It wrote a save: keep it after all.
+            c.execute(
+                "UPDATE play_session SET end_reason = ?2 WHERE id = ?1",
+                params![ended.id.0, reason],
+            )?;
+        }
         s.tracker.complete_save_work(c, ended.id, wrote)?;
         Ok(())
     })?;
+    if short
+        && wrote
+        && let Err(e) = a.sync.upload_play_sessions().await
+    {
+        tracing::debug!(error = %e, "play sessions stay queued");
+    }
     background::note_report(s, &report, ReportContext::SessionEnd);
     clear_presence(&a).await;
     Ok(())

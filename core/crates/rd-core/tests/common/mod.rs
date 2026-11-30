@@ -358,9 +358,14 @@ impl Device {
         result
     }
 
-    /// What the dummy appends on its next run.
+    /// What the dummy appends on its next run; `""` leaves the save alone.
     pub fn next_line(&self, line: &str) {
-        std::fs::write(self.dir.join("next-line"), format!("{line}\n")).unwrap();
+        let text = if line.is_empty() {
+            String::new()
+        } else {
+            format!("{line}\n")
+        };
+        std::fs::write(self.dir.join("next-line"), text).unwrap();
     }
 
     /// Content hashes of every version in this device's vault for the game.
