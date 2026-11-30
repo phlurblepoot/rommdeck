@@ -45,7 +45,7 @@ adb logcat -s RommDeckNative RommDeckLauncher RommDeckSecrets rustls-platform-ve
 
 ## C. Windows checks
 
-1. [ ] The app opens and finds RetroArch automatically (Settings → Emulators shows it as installed). If not, "Browse…" works.
+1. [ ] The app opens and finds RetroArch automatically (Settings → Emulators shows it as installed). If not, **Locate RetroArch…** (same page) works.
 2. [ ] A USB or Bluetooth controller drives the menus, including when the RommDeck window is not focused.
 3. [ ] With two monitors: the game opens on the monitor RommDeck is on. (Choosing the screen comes in M3.)
 4. [ ] Quitting RetroArch ends the session and syncs the save within a few seconds.
