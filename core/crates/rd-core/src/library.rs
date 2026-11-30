@@ -201,6 +201,7 @@ impl DbLibrary {
 
 impl LibraryPort for DbLibrary {
     fn game(&self, game: GameId) -> Result<Option<GameInfo>> {
+        // WIRE-LIBRARY: rd_library::query::game (with its platform).
         self.with_db(|c| {
             Ok(c.query_row(
                 "SELECT g.id, g.name, g.fs_name, g.fs_name_no_ext, g.platform_id,
@@ -227,6 +228,7 @@ impl LibraryPort for DbLibrary {
     }
 
     fn install(&self, game: GameId) -> Result<Option<InstalledGame>> {
+        // WIRE-LIBRARY: rd_library::install::{get, content_paths}.
         let row = self.with_db(|c| {
             Ok(c.query_row(
                 "SELECT i.state, i.rel_path, i.linked_path, i.files, r.path
@@ -266,6 +268,7 @@ impl LibraryPort for DbLibrary {
     }
 
     fn installed_games(&self) -> Result<Vec<GameId>> {
+        // WIRE-LIBRARY: rd_library's list of installed games.
         self.with_db(|c| {
             let mut stmt = c.prepare(
                 "SELECT game_id FROM install WHERE server_id = ?1 AND state = 'installed' ORDER BY game_id",
