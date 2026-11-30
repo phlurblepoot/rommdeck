@@ -89,3 +89,56 @@ pub enum ButtonLayout {
     Xbox,
     Nintendo,
 }
+
+// ---------- Hub entry points (stable contract) ----------
+
+use std::sync::Mutex;
+
+type NavSink = Box<dyn Fn(NavAction) + Send + Sync>;
+
+static NAV_SINK: Mutex<Option<NavSink>> = Mutex::new(None);
+
+/// Where navigation actions go (set once by the bridge, which forwards them to
+/// the surface holding Control).
+pub fn set_nav_sink(sink: impl Fn(NavAction) + Send + Sync + 'static) {
+    if let Ok(mut s) = NAV_SINK.lock() {
+        *s = Some(Box::new(sink));
+    }
+}
+
+/// Feed a raw event from any backend. Placeholder mapping (no repeat, no
+/// analog, fixed Xbox layout) until the full hub lands.
+pub fn push(event: PadEvent) {
+    let PadEvent::Button {
+        button,
+        pressed: true,
+        ..
+    } = event
+    else {
+        return;
+    };
+    let action = match button {
+        PadButton::DpadUp => NavAction::Up,
+        PadButton::DpadDown => NavAction::Down,
+        PadButton::DpadLeft => NavAction::Left,
+        PadButton::DpadRight => NavAction::Right,
+        PadButton::South => NavAction::Confirm,
+        PadButton::East => NavAction::Back,
+        PadButton::West => NavAction::Options,
+        PadButton::North => NavAction::Search,
+        PadButton::LeftShoulder => NavAction::TabPrev,
+        PadButton::RightShoulder => NavAction::TabNext,
+        PadButton::LeftTrigger => NavAction::PanelLeft,
+        PadButton::RightTrigger => NavAction::PanelRight,
+        PadButton::Start => NavAction::Start,
+        PadButton::Select => NavAction::Select,
+        PadButton::LeftStick => NavAction::LetterPrev,
+        PadButton::RightStick => NavAction::LetterNext,
+        PadButton::Guide => return,
+    };
+    if let Ok(s) = NAV_SINK.lock()
+        && let Some(sink) = s.as_ref()
+    {
+        sink(action);
+    }
+}

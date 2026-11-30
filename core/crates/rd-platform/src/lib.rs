@@ -156,3 +156,48 @@ pub trait AppLauncher: Send + Sync {
     /// Ask the game to close gracefully (desktop: close its windows); `force` kills it.
     fn request_quit(&self, handle: &LaunchHandle, force: bool) -> anyhow::Result<()>;
 }
+
+/// Which of these Android packages are installed (implemented over JNI on Android).
+pub trait PackageQuery: Send + Sync {
+    fn installed(&self, packages: &[String]) -> anyhow::Result<Vec<String>>;
+}
+
+/// Process-wide channel for [`SessionSignal`]s. Platform glue publishes (for
+/// example Android lifecycle callbacks over JNI); the session tracker subscribes.
+pub mod signals {
+    use std::sync::Mutex;
+    use std::sync::mpsc::{Receiver, Sender, channel};
+
+    use super::SessionSignal;
+
+    static SUBSCRIBERS: Mutex<Vec<Sender<SessionSignal>>> = Mutex::new(Vec::new());
+
+    pub fn publish(signal: SessionSignal) {
+        if let Ok(mut subs) = SUBSCRIBERS.lock() {
+            subs.retain(|tx| tx.send(signal.clone()).is_ok());
+        }
+    }
+
+    pub fn subscribe() -> Receiver<SessionSignal> {
+        let (tx, rx) = channel();
+        if let Ok(mut subs) = SUBSCRIBERS.lock() {
+            subs.push(tx);
+        }
+        rx
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn subscribers_receive_published_signals() {
+            let rx = subscribe();
+            publish(SessionSignal::LauncherResumed { display_id: 0 });
+            assert_eq!(
+                rx.recv().unwrap(),
+                SessionSignal::LauncherResumed { display_id: 0 }
+            );
+        }
+    }
+}
