@@ -97,6 +97,46 @@ impl Admin {
     }
 }
 
+/// Revokes, when dropped (also after a failure), the client tokens that
+/// pairing created for a run's devices: RomM allows 25 per user, and
+/// device-flow tokens count toward it on the shared testbed.
+pub struct RevokeTokens {
+    pub url: String,
+    /// Part of every device name of the run.
+    pub tag: String,
+}
+
+impl Drop for RevokeTokens {
+    fn drop(&mut self) {
+        let Ok(rt) = tokio::runtime::Runtime::new() else {
+            return;
+        };
+        rt.block_on(async {
+            let http = reqwest::Client::new();
+            let api = format!("{}/api/client-tokens", self.url.trim_end_matches('/'));
+            let Ok(resp) = http
+                .get(&api)
+                .basic_auth(ADMIN_USER, Some(ADMIN_PASS))
+                .send()
+                .await
+            else {
+                return;
+            };
+            let tokens: Vec<Value> = resp.json().await.unwrap_or_default();
+            for t in tokens {
+                let name = t["name"].as_str().unwrap_or_default();
+                if let Some(id) = t["id"].as_i64().filter(|_| name.contains(&self.tag)) {
+                    let _ = http
+                        .delete(format!("{api}/{id}"))
+                        .basic_auth(ADMIN_USER, Some(ADMIN_PASS))
+                        .send()
+                        .await;
+                }
+            }
+        });
+    }
+}
+
 /// One simulated device.
 pub struct Device {
     /// The name RomM shows (unique per run).

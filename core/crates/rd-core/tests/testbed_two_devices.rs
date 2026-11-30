@@ -71,6 +71,10 @@ fn run(var: &str, server_kind: &str) {
     let core_id = unique("rdt");
     let slot = unique("rd-core-it-");
     eprintln!("{var}: game {} slot {slot} label {core_id}", game.0);
+    let _revoke = RevokeTokens {
+        url: url.clone(),
+        tag: core_id.clone(),
+    };
 
     let mut a = Device::new(
         tmp.path(),
