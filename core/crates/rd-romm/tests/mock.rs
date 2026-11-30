@@ -683,6 +683,36 @@ async fn roms_by_ids_uses_rom_ids_on_55() {
 }
 
 #[tokio::test]
+async fn roms_by_ids_splits_a_batch_a_proxy_rejects_as_too_long() {
+    let (server, client) = setup("5.5.0-beta.1").await;
+    Mock::given(method("GET"))
+        .and(path("/api/roms"))
+        .respond_with(|req: &Request| {
+            let ids: Vec<i64> = req
+                .url
+                .query_pairs()
+                .filter(|(k, _)| k == "rom_ids")
+                .map(|(_, v)| v.parse().unwrap())
+                .collect();
+            if ids.len() > 2 {
+                return ResponseTemplate::new(414)
+                    .set_body_string("<html>414 Request-URI Too Large</html>");
+            }
+            let items: Vec<Value> = ids.into_iter().map(rom_json).collect();
+            ResponseTemplate::new(200).set_body_json(json!({"items": items, "total": null}))
+        })
+        .mount(&server)
+        .await;
+    let ids: Vec<GameId> = (1..=7).map(GameId).collect();
+    let roms = client.roms_by_ids(&ids).await.unwrap();
+    assert_eq!(
+        roms.iter().map(|r| r.id).collect::<Vec<_>>(),
+        ids,
+        "order is kept"
+    );
+}
+
+#[tokio::test]
 async fn roms_by_ids_falls_back_per_id_on_54() {
     let (server, client) = setup("5.4.1").await;
     for id in [1, 2] {

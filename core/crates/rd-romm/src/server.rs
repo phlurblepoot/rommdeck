@@ -71,6 +71,22 @@ impl ServerUrl {
         Ok(Self(url))
     }
 
+    /// The addresses to try for what a user typed. With an explicit scheme
+    /// that is the only one; without one, `https://` first and then
+    /// `http://` (many home servers serve plain HTTP on the LAN). Probe each
+    /// with a heartbeat and keep the first that answers like RomM.
+    pub fn candidates(input: &str) -> Result<Vec<Self>> {
+        let first = Self::parse(input)?;
+        if input.contains("://") {
+            return Ok(vec![first]);
+        }
+        let mut plain = first.0.clone();
+        plain
+            .set_scheme("http")
+            .map_err(|_| RommError::InvalidUrl("cannot use http".into()))?;
+        Ok(vec![first, Self(plain)])
+    }
+
     /// The base URL (always ends with `/`).
     pub fn as_url(&self) -> &Url {
         &self.0
@@ -202,6 +218,12 @@ mod tests {
         assert!(ServerUrl::parse("https://u:p@x").is_err());
         assert!(ServerUrl::parse("https://x/?a=b").is_err());
         assert!(ServerUrl::parse("").is_err());
+        let c = ServerUrl::candidates("192.168.1.20:8080").unwrap();
+        assert_eq!(
+            c.iter().map(ToString::to_string).collect::<Vec<_>>(),
+            ["https://192.168.1.20:8080", "http://192.168.1.20:8080"]
+        );
+        assert_eq!(ServerUrl::candidates("http://h:1").unwrap().len(), 1);
     }
 
     #[test]

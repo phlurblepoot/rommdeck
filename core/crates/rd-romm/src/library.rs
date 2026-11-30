@@ -744,23 +744,48 @@ impl RommClient {
         }
         let info = self.server_info().await?;
         if info.supports_rom_ids_filter() {
-            let mut q = Query::new();
-            q.many("rom_ids", ids.iter().map(|i| i.0));
-            q.flag("with_files", true);
-            q.flag("with_provider_metadata", false);
-            q.flag("with_rom_id_index", false);
-            q.flag("with_total", false);
-            q.push("limit", ids.len());
-            list_flags(&mut q);
-            let rb = self.get(self.api(&["roms"])).query(q.as_slice());
-            let page: RawRomPage = self.call_json(rb, "roms by id").await?;
-            let wanted: HashSet<GameId> = ids.iter().copied().collect();
-            if page.items.iter().all(|r| wanted.contains(&r.id)) {
-                return Ok(page.items);
+            // A reverse proxy with a small request-line buffer may answer 414
+            // to 500 ids: split the batch until it fits.
+            let mut out = Vec::with_capacity(ids.len());
+            let mut pending: Vec<&[GameId]> = vec![ids];
+            while let Some(chunk) = pending.pop() {
+                match self.roms_by_ids_request(chunk).await {
+                    Ok(Some(roms)) => out.extend(roms),
+                    Ok(None) => {
+                        tracing::warn!("server ignored rom_ids; hydrating one by one");
+                        return self.roms_one_by_one(ids).await;
+                    }
+                    Err(RommError::BadRequest { status: 414, .. }) if chunk.len() > 1 => {
+                        let (a, b) = chunk.split_at(chunk.len() / 2);
+                        pending.push(b);
+                        pending.push(a);
+                    }
+                    Err(e) => return Err(e),
+                }
             }
-            tracing::warn!("server ignored rom_ids; hydrating one by one");
+            return Ok(out);
         }
         self.roms_one_by_one(ids).await
+    }
+
+    /// One `rom_ids` request; `None` when the server ignored the filter.
+    async fn roms_by_ids_request(&self, ids: &[GameId]) -> Result<Option<Vec<Rom>>> {
+        let mut q = Query::new();
+        q.many("rom_ids", ids.iter().map(|i| i.0));
+        q.flag("with_files", true);
+        q.flag("with_provider_metadata", false);
+        q.flag("with_rom_id_index", false);
+        q.flag("with_total", false);
+        q.push("limit", ids.len());
+        list_flags(&mut q);
+        let rb = self.get(self.api(&["roms"])).query(q.as_slice());
+        let page: RawRomPage = self.call_json(rb, "roms by id").await?;
+        let wanted: HashSet<GameId> = ids.iter().copied().collect();
+        Ok(page
+            .items
+            .iter()
+            .all(|r| wanted.contains(&r.id))
+            .then_some(page.items))
     }
 
     async fn roms_one_by_one(&self, ids: &[GameId]) -> Result<Vec<Rom>> {

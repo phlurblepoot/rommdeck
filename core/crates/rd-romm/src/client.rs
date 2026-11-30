@@ -78,8 +78,9 @@ struct Inner {
 
 impl std::fmt::Debug for RommClient {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // The host only: full server addresses stay out of logs.
         f.debug_struct("RommClient")
-            .field("server", &self.inner.server)
+            .field("host", &self.inner.server.host())
             .field("has_token", &self.has_token())
             .finish()
     }
