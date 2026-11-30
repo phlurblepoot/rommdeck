@@ -19,9 +19,14 @@
 pub mod catalog;
 pub mod detect;
 pub mod host;
+pub mod locations;
 pub mod player;
+pub mod retroarch;
+pub mod save;
 pub mod template;
 
 pub use catalog::{Catalog, CatalogError};
 pub use detect::{DetectedInstall, EmulatorInstall, InstallLocation};
+pub use locations::Locations;
 pub use player::{PlayerRef, Preferences, SelectedPlayer, select_player};
+pub use save::{GameSaveFiles, SaveContext, game_save_files, save_label};
