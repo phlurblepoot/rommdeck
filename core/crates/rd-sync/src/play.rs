@@ -162,7 +162,8 @@ pub fn entry(row: &PlaySessionRow) -> Option<PlaySessionEntry> {
         rom_id: row.game_id,
         save_slot: None,
         start_time: whole_seconds(row.started_at),
-        end_time: whole_seconds(ended),
+        end_time: whole_seconds(ended)
+            .max(whole_seconds(row.started_at) + chrono::Duration::seconds(1)), // RomM needs end > start
         duration_ms: row.duration_ms.unwrap_or(0),
     })
 }
