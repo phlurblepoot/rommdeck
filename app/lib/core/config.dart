@@ -1,11 +1,10 @@
 /// Build-time switches.
 ///
-/// `--dart-define=ROMMDECK_DEMO=false` starts against the real core instead of
-/// the built-in demo library. Demo mode stays the default until the real
-/// backend is wired up.
+/// `--dart-define=ROMMDECK_DEMO=true` starts the built-in demo library instead
+/// of the real core (UI development and screenshots). Real mode is the default.
 const bool kDemoMode = bool.fromEnvironment(
   'ROMMDECK_DEMO',
-  defaultValue: true,
+  defaultValue: false,
 );
 
 /// Page size for `libraryPage` requests.

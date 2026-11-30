@@ -44,5 +44,5 @@ cd app && flutter build apk --debug --target-platform android-arm64
 - **No real games, BIOS files or copyrighted art** anywhere in the repository, tests or CI. Test content is synthetic (`testbed/seed/make_library.py`).
 - **Third-party code:** GPL-3.0 code from Argosy or NeoStation may be adapted with attribution in a comment and in `NOTICE.md`. Never copy code or assets from closed-source apps (RetroHrai, Cocoon, iiSU).
 - **Secrets:** tokens live only in the OS keystore. Never log tokens or full server URLs at info level.
-- **Demo mode:** `StartConfig.demo_mode = true` serves `rd_bridge::demo` sample data. The UI must work fully in demo mode.
+- **Demo mode:** build with `--dart-define=ROMMDECK_DEMO=true` to serve `rd_bridge::demo` sample data instead of a real server (the default is real mode). The UI must work fully in demo mode.
 - **Commits:** small and focused, imperative subject lines. Do not commit build outputs (`core/target`, `app/build`).
