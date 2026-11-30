@@ -1,6 +1,6 @@
 import 'dart:io' show Platform;
 
-import 'package:file_selector/file_selector.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -422,7 +422,7 @@ bool get _isDesktop =>
 
 /// Let the user pick an emulator's executable with the OS file dialog.
 Future<void> _locateEmulator(WidgetRef ref, EmulatorInfo emu) async {
-  final file = await openFile(
+  final file = await FileSelectorPlatform.instance.openFile(
     confirmButtonText: 'Use this program',
     acceptedTypeGroups: [
       if (Platform.isWindows)
