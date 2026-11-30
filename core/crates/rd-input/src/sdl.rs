@@ -7,6 +7,21 @@
 //! work whichever window (or no window) has focus. Extra mappings can be given
 //! the usual SDL ways: the `SDL_GAMECONTROLLERCONFIG` environment variable, or
 //! a file named by `SDL_GAMECONTROLLERCONFIG_FILE`.
+//!
+//! Building (SDL's CMake build runs inside `cargo build`, about a minute):
+//! - All: CMake (3.16+, 3.24+ on macOS) and a C compiler.
+//! - Linux: install `libudev-dev` for udev hot-plug (loaded at run time);
+//!   without it SDL falls back to watching `/dev/input`.
+//! - Windows: MSVC (Visual Studio Build Tools) or MinGW-w64; the system
+//!   libraries SDL needs are linked into `rd_bridge.dll` by rustc.
+//! - macOS: Xcode command-line tools. The app links `librd_bridge.a` as a
+//!   static library, and rustc does not pass native link flags through a
+//!   staticlib, so the app target must link what SDL needs itself:
+//!   `-framework IOKit -framework ForceFeedback -framework GameController
+//!   -framework Carbon -framework Cocoa -framework Foundation -framework CoreVideo
+//!   -framework CoreMedia -weak_framework CoreHaptics
+//!   -weak_framework UniformTypeIdentifiers -liconv`
+//!   (in `app/rust_builder/macos/rd_bridge.podspec`).
 
 use std::collections::HashMap;
 use std::ffi::CStr;
