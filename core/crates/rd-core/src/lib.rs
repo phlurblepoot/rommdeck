@@ -166,6 +166,9 @@ pub(crate) struct Shared {
     busy: watch::Sender<usize>,
     /// Start-up crash recovery has finished; launches wait for it.
     recovered: watch::Sender<bool>,
+    /// The start-up (or after-pairing) work has finished: heartbeat,
+    /// recovery, reconcile, library sync.
+    started: watch::Sender<bool>,
     /// Ended sessions found at start-up whose save work is pending.
     pub recovering: Mutex<Vec<rd_emu::session::SessionId>>,
     shutdown: AtomicBool,
@@ -235,6 +238,15 @@ impl Shared {
 
     pub fn mark_recovered(&self) {
         self.recovered.send_replace(true);
+    }
+
+    pub fn mark_started(&self) {
+        self.started.send_replace(true);
+    }
+
+    /// New start-up work begins (after pairing).
+    pub fn mark_starting(&self) {
+        self.started.send_replace(false);
     }
 
     pub async fn wait_recovered(&self) {
@@ -319,6 +331,7 @@ impl Core {
 
         let (busy, _) = watch::channel(0usize);
         let (recovered, _) = watch::channel(false);
+        let (started, _) = watch::channel(false);
         let shared = Arc::new(Shared {
             paths,
             os,
@@ -342,6 +355,7 @@ impl Core {
             running: Mutex::new(HashMap::new()),
             busy,
             recovered,
+            started,
             recovering: Mutex::new(pending.iter().map(|s| s.id).collect()),
             shutdown: AtomicBool::new(false),
         });
@@ -511,6 +525,15 @@ impl Core {
     /// Open conflicts, oldest first.
     pub fn pending_conflicts(&self) -> Result<Vec<ConflictView>> {
         queries::pending_conflicts(&self.shared)
+    }
+
+    /// Wait until the start-up work (heartbeat, crash recovery, reconcile,
+    /// library sync) has finished. False on timeout.
+    pub async fn wait_until_started(&self, timeout: Duration) -> bool {
+        let mut rx = self.shared.started.subscribe();
+        tokio::time::timeout(timeout, rx.wait_for(|done| *done))
+            .await
+            .is_ok_and(|r| r.is_ok())
     }
 
     /// Wait until no game is running and every session's save work is done.

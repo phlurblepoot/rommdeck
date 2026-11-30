@@ -34,6 +34,7 @@ pub fn start(s: &Arc<Shared>, handle: &tokio::runtime::Handle, detect_emulators:
             // Recovery of pending save work waits for a pairing; nothing can
             // launch without one anyway.
             s2.mark_recovered();
+            s2.mark_started();
         }
     });
     let weak = Arc::downgrade(s);
@@ -50,6 +51,7 @@ pub fn detect(s: &Shared) -> Result<()> {
 
 /// Runs the after-connect work for a just-paired server (core runtime).
 pub fn after_connect(s: &Arc<Shared>) {
+    s.mark_starting();
     tokio::spawn(connected(s.clone()));
 }
 
@@ -57,6 +59,7 @@ pub fn after_connect(s: &Arc<Shared>) {
 async fn connected(s: Arc<Shared>) {
     let Some(a) = s.account() else {
         s.mark_recovered();
+        s.mark_started();
         return;
     };
     heartbeat(&s).await;
@@ -95,6 +98,7 @@ async fn connected(s: Arc<Shared>) {
         tracing::warn!(error = %e, "start-up reconcile failed");
     }
     library_sync(&s).await;
+    s.mark_started();
 }
 
 /// `GET /api/heartbeat`: reachability, and the version and capabilities.

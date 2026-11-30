@@ -129,7 +129,9 @@ fn line_badge(
     }
     match pending_reason {
         Some("offline") => return SyncBadge::Offline,
-        Some("conflict") | None => {}
+        // Transient: another sync or the running game held the line; the
+        // head says where it stands.
+        Some("conflict" | "busy" | "deferred") | None => {}
         Some(_) => return SyncBadge::Pending,
     }
     match versions.iter().find(|v| v.is_head) {
