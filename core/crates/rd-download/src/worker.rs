@@ -22,6 +22,10 @@ use crate::{Active, CANCEL, DownloadError, DownloadEvent, Inner, plan};
 
 /// Failed attempts before a download gives up (being offline never counts).
 pub(crate) const MAX_ATTEMPTS: u32 = 5;
+/// Attempts before a file that keeps failing verification gives up. Each
+/// attempt downloads the whole file again, and a persistent mismatch means the
+/// server's checksum disagrees with its file, which retrying will not fix.
+pub(crate) const MISMATCH_ATTEMPTS: u32 = 2;
 const PROGRESS_EVERY: Duration = Duration::from_millis(250);
 const FLUSH_EVERY: Duration = Duration::from_secs(1);
 const IDLE_WAIT: Duration = Duration::from_secs(30);
@@ -34,6 +38,8 @@ enum JobError {
     Stopped,
     /// Try again later; `offline` failures never exhaust the attempts.
     Retry { message: String, offline: bool },
+    /// The file did not verify: try again, but only [`MISMATCH_ATTEMPTS`] times.
+    Mismatch(String),
     /// Give up until the user retries.
     Fatal(String),
 }
@@ -137,12 +143,15 @@ async fn run_game(inner: &Arc<Inner>, game: i64) {
                 delete_files(&job.root, &paths);
             }
         }
-        Err(JobError::Retry { message, offline }) => retry(inner, game, &message, offline),
+        Err(JobError::Retry { message, offline }) => {
+            retry(inner, game, &message, offline, MAX_ATTEMPTS)
+        }
+        Err(JobError::Mismatch(message)) => retry(inner, game, &message, false, MISMATCH_ATTEMPTS),
         Err(JobError::Fatal(message)) => fail(inner, game, &message),
     }
 }
 
-fn retry(inner: &Inner, game: i64, message: &str, offline: bool) {
+fn retry(inner: &Inner, game: i64, message: &str, offline: bool, limit: u32) {
     let attempts = match inner.with_db(|conn| Ok(queue::add_attempt(conn, inner.server, game)?)) {
         Ok(n) => n,
         Err(e) => {
@@ -150,8 +159,16 @@ fn retry(inner: &Inner, game: i64, message: &str, offline: bool) {
             return;
         }
     };
-    if !offline && attempts >= MAX_ATTEMPTS {
-        fail(inner, game, message);
+    if !offline && attempts >= limit {
+        let message = if limit == MISMATCH_ATTEMPTS {
+            format!(
+                "{}. It failed verification twice; the server's checksum may be out of date (rescan the game in RomM), then retry",
+                message.trim_end_matches("; downloading it again")
+            )
+        } else {
+            message.to_owned()
+        };
+        fail(inner, game, &message);
         return;
     }
     let delay = backoff(inner, attempts, offline);
@@ -294,10 +311,7 @@ async fn run_job(inner: &Arc<Inner>, job: &Job, active: &Active) -> JobResult {
                 inner
                     .with_db(|conn| Ok(queue::reset_file(conn, f.download_id)?))
                     .map_err(db_error)?;
-                return Err(JobError::Retry {
-                    message,
-                    offline: false,
-                });
+                return Err(JobError::Mismatch(message));
             }
         }
     }

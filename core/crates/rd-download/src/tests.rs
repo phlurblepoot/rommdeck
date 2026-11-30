@@ -563,13 +563,15 @@ async fn a_corrupt_download_is_retried_and_then_fails() {
         unreachable!()
     };
     assert!(
-        message.contains("did not match the server's sha1"),
+        message.contains("did not match the server's sha1")
+            && message.contains("failed verification twice")
+            && !message.contains("downloading it again"),
         "{message}"
     );
     assert_eq!(
         env.files.s().log.len(),
-        worker::MAX_ATTEMPTS as usize,
-        "each attempt fetched the file again from the start"
+        worker::MISMATCH_ATTEMPTS as usize,
+        "a file that keeps failing verification is fetched only twice"
     );
     assert!(env.files.s().log.iter().all(|l| l.1.is_none()));
     assert_eq!(env.state(1), Some(InstallState::Failed));

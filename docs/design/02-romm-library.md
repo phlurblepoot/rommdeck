@@ -217,6 +217,9 @@ stateDiagram-v2
   1. Write a `.part` file on the same volume as the target.
   2. Resume with `Range` and `If-Range`.
   3. Check the size, then the SHA-1 (or MD5 or CRC when SHA-1 is missing).
+     - **RomM hashes compressed files by their contents**, not the archive. For a zip it records the hash of the **largest member's decompressed bytes** (`roms_handler._calculate_rom_hashes`; verified against both server versions with a pinned test vector). RommDeck compares the same way when the whole-file hash does not match.
+     - Other archives RomM hashes by content (7z, tar, gz, bz2, rar) are accepted on size alone until RommDeck can decompress them.
+     - A file that still fails verification is fetched at most twice, then fails with a message suggesting a rescan in RomM.
   4. Rename atomically into place.
 - **Multi-disc games:** RommDeck writes its own `.m3u` (discs in natural order) when the chosen player wants one (catalog flag `wants_m3u`). The server only generates one inside its zip.
   - The playlist is written for two or more discs. It lists the descriptors (`.cue`, `.gdi`, `.ccd`, `.mds`, `.toc`) when there are any, else the disc images.
