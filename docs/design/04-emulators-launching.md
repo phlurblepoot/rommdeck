@@ -1,0 +1,169 @@
+# 4. Emulators and launching
+
+RommDeck launches **external emulators** in v1: RetroArch and standalone emulators, through Android intents or desktop processes. Embedded libretro cores come later. Everything about emulators is **data** in a catalog, so supporting a new emulator or fixing a launch recipe does not need a code change.
+
+## 4.1 The launch pipeline
+
+There is exactly one launch function. Every way of starting a game goes through it: the Play button, "Download and play", a home tile, a companion screen's dashboard, a deep link or session recovery. Argosy had launch paths that skipped save sync; RommDeck cannot.
+
+```mermaid
+flowchart TD
+  A["Play pressed"] --> B["Resolve player<br/>(§4.3)"]
+  B --> C["Resolve display target<br/>(06 §6.2)"]
+  C --> D{"Installed?"}
+  D -- no --> E["Download and play<br/>(02 §2.6)"] --> F
+  D -- yes --> F["Check BIOS<br/>(§4.8)"]
+  F --> G["Materialise files:<br/>m3u, extraction, content URI"]
+  G --> H["Pre-launch save sync<br/>(03 §3.9)"]
+  H --> I["Write per-session overrides<br/>(e.g. RetroArch monitor index)"]
+  I --> J["Start emulator on the target display"]
+  J --> K["Record session (persisted)"]
+  K --> L["Other screens switch to<br/>during-play content (06)"]
+  L --> M["Detect session end (§4.7)"]
+  M --> N["Post-session: cache and push save,<br/>record play time, restore screens"]
+```
+
+## 4.2 The emulator catalog
+
+The catalog lives in the repository as YAML under `data/catalog/`. It is compiled to JSON at build time and bundled. Later, an updated catalog can be fetched from the repository, verified against a SHA-256 manifest. Users can add their own players, stored under ids prefixed `custom.`.
+
+Two kinds of file:
+
+**Platforms**, keyed by the **RomM platform slug** with aliases (ES-DE short names and RomM `fs_slug` variants). The `players` list is ordered by preference.
+
+```yaml
+# data/catalog/platforms/snes.yaml
+id: snes
+aliases: [sfc, superfamicom, super-nintendo]
+name: Super Nintendo Entertainment System
+players:
+  - player: retroarch
+    core: snes9x
+  - player: retroarch
+    core: bsnes
+  - player: snes9x-standalone        # illustrative
+bios: []                             # see §4.8
+```
+
+**Emulators**, with one launch spec per OS, capabilities and a save profile:
+
+```yaml
+# data/catalog/emulators/retroarch.yaml
+id: retroarch
+name: RetroArch
+save_label: core                     # sync label = libretro core id (03 §3.4)
+android:
+  packages: [com.retroarch.aarch64, com.retroarch, com.retroarch.ra32]
+  activity: com.retroarch.browser.retroactivity.RetroActivityFuture
+  extras:
+    ROM: "{rom.path}"
+    LIBRETRO: "/data/data/{package}/cores/{core}_libretro_android.so"
+    CONFIGFILE: "{retroarch.config}"
+  flags: [new-task]
+windows:
+  executables: ["{steam}/steamapps/common/RetroArch/retroarch.exe", "C:/RetroArch-Win64/retroarch.exe"]
+  args: ["-L", "{retroarch.cores}/{core}_libretro.dll", "{rom.path}", "--appendconfig", "{session.overrides}"]
+macos:
+  executables: ["/Applications/RetroArch.app/Contents/MacOS/RetroArch"]
+  args: ["-L", "{retroarch.cores}/{core}_libretro.dylib", "{rom.path}", "--appendconfig", "{session.overrides}"]
+capabilities:
+  accepts_archives: per-core          # resolved from the core table
+  wants_m3u: true
+  display_selection: { windows: config-option, macos: config-option, linux: config-option, android: launch-display }
+  draws_both_screens: false
+  movable_while_running: false
+  resumes: true
+save_profile: retroarch               # resolved from retroarch.cfg (03 §3.5)
+```
+
+**Placeholders:**
+- Game files: `{rom.path}`, `{rom.uri}` (a content URI from RommDeck's FileProvider), `{rom.dir}`, `{rom.stem}`, `{rom.m3u}`.
+- Player: `{package}`, `{core}`.
+- Locations: `{retroarch.config}`, `{retroarch.cores}`, `{bios.dir}`, `{steam}`.
+- Session: `{session.overrides}`, `{display.index}`, `{display.x}`, `{display.y}`.
+
+Android intents use explicit components and typed extras, the same model Cocoon's and iiSU's data use, expressed in RommDeck's own schema. Desktop launches use an executable plus an argument template, like ES-DE or Playnite.
+
+## 4.3 Detecting emulators and choosing a player
+
+**Detection:**
+
+| OS | How |
+|---|---|
+| Android | Query the catalog's package names. The manifest lists them under `<queries>`, and the sideload build also declares `QUERY_ALL_PACKAGES` so user-added players work. RetroArch's installed cores cannot be listed (they live in its private folder), so a missing core surfaces as a launch error with a "how to install the core" hint. |
+| Windows | Catalog paths, `PATH`, uninstall registry entries, Steam libraries, Scoop and winget folders, and "Browse…". RetroArch cores are listed from its cores folder. |
+| macOS | `/Applications` and `~/Applications` app bundles, and "Browse…" |
+| Linux | `PATH`, Flatpak (`flatpak run <id>`), AppImages in a user folder, and "Browse…" |
+
+**Choosing the player for a launch.** The first match wins:
+1. The per-game choice.
+2. The per-platform default.
+3. The first installed player in the catalog's order for that platform and OS.
+
+If none is installed, the game page shows "No emulator installed for <platform>" with links to the emulators' official pages. RommDeck never downloads emulators itself.
+
+## 4.4 Android launching
+
+- **RetroArch:**
+  - An explicit component (the installed package's `RetroActivityFuture`).
+  - Extras: `ROM` (an absolute path), `LIBRETRO` (the core inside RetroArch's private folder) and `CONFIGFILE` (RetroArch's own config path).
+  - RetroArch has its own all-files access, so it can read games in RommDeck's library folder.
+- **Standalone emulators:** usually `ACTION_VIEW` with a `content://` URI from RommDeck's FileProvider, plus `FLAG_GRANT_READ_URI_PERMISSION` and ClipData. Some take a path extra instead. Each emulator's spec says which, and the launcher falls back to a plain path if the content-URI launch fails (Argosy does this).
+- **The target display:** `ActivityOptions.setLaunchDisplayId()`, after checking `isActivityStartAllowedOnDisplay`; otherwise a normal launch.
+- **Where RetroArch keeps saves (proposal P11).** Android stops other apps reading `Android/data/<package>/`, and newer RetroArch builds keep their config and saves there by default. The setup wizard:
+  1. Tries to read RetroArch's config at its known shared-storage locations.
+  2. If RetroArch's save or state folders are inside `Android/data` or unknown, explains how to set *Settings → Directory → Save Files / Save States* to a shared folder, suggesting `/storage/emulated/0/RetroArch/saves` and `…/states`.
+  3. Asks the user to confirm that folder, and verifies it can read it.
+
+  Shizuku and root access are out of scope for v1.
+- **Package visibility, FileProvider authority, and the HOME role:** see [08](08-platforms.md#android).
+
+## 4.5 Desktop launching
+
+- **Start:** spawn the process with the argument template, working directory and environment. Flatpak players go through `flatpak run`.
+- **Track it:** on Windows the emulator runs inside a **Job Object**, so the whole process tree is tracked (some emulators start a child process and exit), and "Quit game" can end it. On macOS and Linux RommDeck tracks the PID, or the Flatpak wrapper.
+- **Put it on the chosen monitor**, preferring the emulator's own settings:
+
+| Emulator | Method |
+|---|---|
+| RetroArch | `video_monitor_index` and `video_fullscreen` in a per-session file passed with `--appendconfig` |
+| Dolphin | `-C Dolphin.Display.RenderWindowXPos=<x> -C Dolphin.Display.RenderWindowYPos=<y> -C Dolphin.Display.Fullscreen=True` |
+| PPSSPP | `WindowX`, `WindowY` and `FullScreen` in its ini file |
+| PCSX2, DuckStation | No monitor option. RommDeck finds the render window (Windows: `EnumWindows` by PID) and moves it onto the target monitor with `SetWindowPos` before it goes fullscreen. |
+| melonDS, Azahar, Cemu | Their multi-window layouts can put the two screens on two monitors (see [06](06-multi-display.md#66-games-that-use-two-screens)) |
+
+  - macOS: moving another app's window needs the Accessibility permission. That is an opt-in setting; without it RommDeck relies on the emulator remembering its screen.
+  - Wayland: no app can move another app's window, so only emulator options or compositor rules help.
+- **Focus.** On Windows RommDeck calls `AllowSetForegroundWindow` for the emulator so it can take focus, and its own companion windows are non-activating so they never steal the controller.
+- **Quitting** from the companion dashboard closes the emulator gracefully first (a close request), and forces it only after a timeout and a confirmation. Forcing can lose unsaved in-game progress.
+
+## 4.6 Where the catalog data comes from
+
+Proposal P8:
+- **Seed from GPL-3.0 sources**, with attribution in `data/catalog/SOURCES.md`:
+  - NeoStation's system definitions (about 1,600 emulator entries, with desktop and Android launch data).
+  - Argosy's emulator, save-path and BIOS registries.
+- Add to them from the emulators' own documentation and from testing on devices.
+- **Do not copy** the Cocoon or iiSU data sets (closed-source apps) or Daijisho's database (licence unclear). Cocoon's data is derived from Daijisho's.
+- **Platform ids are RomM slugs**, so the catalog lines up with the library without guesswork.
+
+## 4.7 Sessions and knowing when a game ends
+
+A session row is written to SQLite *before* the emulator starts. It holds the game, player, display, start time, and the process or package. It is closed when the end is detected.
+
+| OS | End detection |
+|---|---|
+| Windows | The Job Object reports that every process in the tree has exited |
+| macOS, Linux | The tracked process exits |
+| Android | No process information is available, so RommDeck combines signals: (1) its own activity on the Control display resumes or regains focus; (2) on multi-display setups, its activity on the game's display regains focus; (3) optionally, with the user-granted Usage Access permission, `UsageStatsManager` shows the emulator has left the foreground (end after several misses, as Argosy does). |
+
+- **"Maybe open" on Android.** After an Android session ends, the emulator may only be paused in the background. RommDeck marks each emulator package "maybe open" with its last game, until another game launches with that emulator or the device reboots (NeoStation's approach). While a game is "maybe open", background sync never writes its saves (see [03](03-save-sync.md#39-when-sync-runs)).
+- **Short sessions** (under 30 seconds with no save write) are discarded.
+- **Recovery.** If RommDeck was killed during a session, the next start finds the open session row, runs the post-session save work, and estimates play time from the last heartbeat.
+
+## 4.8 BIOS and firmware
+
+- **The catalog lists BIOS files per platform:** file name, MD5, whether it is required, and where each player wants it (for example RetroArch's `system_directory`, or an emulator-specific folder).
+- **RomM stores firmware per platform** (`GET /api/firmware?platform_id=…`). RommDeck downloads it on first need into `<app data>/firmware/<platform>/`, checks the MD5, and copies it into the player's BIOS folder.
+- **Where RommDeck cannot write** (for example an emulator folder inside `Android/data`), the game page explains where the file must go.
+- **The game page warns** before launch when a required BIOS file is missing and RomM does not have it.
