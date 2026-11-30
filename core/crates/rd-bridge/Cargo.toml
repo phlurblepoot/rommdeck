@@ -14,8 +14,13 @@ crate-type = ["cdylib", "staticlib"]
 flutter_rust_bridge = "=2.13.0"
 rd-core.workspace = true
 rd-model.workspace = true
+rd-input.workspace = true
 anyhow.workspace = true
 tokio.workspace = true
+
+# The SDL3 gamepad backend is for desktop; Android input comes from the Kotlin glue.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rd-input = { workspace = true, features = ["sdl"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

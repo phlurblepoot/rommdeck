@@ -1458,6 +1458,7 @@ dependencies = [
  "anyhow",
  "flutter_rust_bridge",
  "rd-core",
+ "rd-input",
  "rd-model",
  "tokio",
 ]
