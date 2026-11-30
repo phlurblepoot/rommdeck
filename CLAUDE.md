@@ -21,6 +21,7 @@ export PATH=/opt/flutter/bin:$HOME/.cargo/bin:$PATH ANDROID_HOME=/opt/android-sd
 
 - Flutter 3.50.1 (Dart 3.14), Rust stable, Android SDK 36 + NDK 28, cargo-ndk, `flutter_rust_bridge_codegen` 2.13.0.
 - The Docker daemon may need starting: `nohup dockerd >/tmp/dockerd.log 2>&1 &`.
+- Android builds fetch rustls-platform-verifier's Kotlin component from a Maven repository hosted on GitHub. Where that is blocked, clone its `maven-archive` branch and set `RUSTLS_PLATFORM_VERIFIER_MAVEN=<clone>/android-release-support/maven` (or pass `-PrustlsPlatformVerifierMaven=…`). CI needs nothing.
 
 ## Commands
 
