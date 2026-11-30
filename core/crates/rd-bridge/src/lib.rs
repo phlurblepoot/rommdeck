@@ -4,6 +4,8 @@
 // Bridge DTOs are copied across FFI; boxing large enum variants gains nothing here.
 #![allow(clippy::large_enum_variant)]
 
+#[cfg(any(target_os = "android", test))]
+mod android;
 pub mod api;
 mod backend;
 mod demo;

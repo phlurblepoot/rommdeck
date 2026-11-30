@@ -17,5 +17,17 @@ rd-model.workspace = true
 anyhow.workspace = true
 tokio.workspace = true
 
+# Android platform glue in src/android.rs: JNI entry points called from Kotlin.
+[target.'cfg(target_os = "android")'.dependencies]
+rd-platform.workspace = true
+rd-input.workspace = true
+jni = "0.22"
+ndk-context = "0.1"
+rustls-platform-verifier = "0.7"
+
+[dev-dependencies]
+# Unit tests of src/android.rs's key and motion translation, which run on any OS.
+rd-input.workspace = true
+
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
