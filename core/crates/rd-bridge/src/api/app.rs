@@ -169,4 +169,25 @@ pub async fn rescan_emulators() -> Result<Vec<EmulatorInfo>> {
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {
     flutter_rust_bridge::setup_default_user_utils();
+    disable_backtraces_on_linux();
+}
+
+/// `setup_default_user_utils` turns `RUST_BACKTRACE` on, so every `anyhow`
+/// error captures a backtrace. In the Linux app, `libflutter_linux_gtk.so`
+/// exports the `_Unwind_*` functions of its own bundled unwinder: a capture
+/// then mixes them with libgcc's `_Unwind_Backtrace` and crashes the
+/// process (a segfault in `unw_get_reg`) on the first error, such as the OS
+/// keystore being unavailable while pairing. Errors and panics keep their
+/// messages; only backtraces are turned off. This runs before anything
+/// reads the variables (std caches them).
+fn disable_backtraces_on_linux() {
+    #[cfg(target_os = "linux")]
+    for var in ["RUST_BACKTRACE", "RUST_LIB_BACKTRACE"] {
+        // SAFETY: called once at start-up from Flutter's init call, before
+        // the core or any other Rust thread exists.
+        #[allow(unused_unsafe)]
+        unsafe {
+            std::env::set_var(var, "0");
+        }
+    }
 }
