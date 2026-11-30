@@ -37,7 +37,7 @@ adb logcat -s RommDeckNative RommDeckLauncher RommDeckSecrets rustls-platform-ve
    - [ ] Note: what do the Thor's back and home keys do?
 3. [ ] A Bluetooth keyboard still types into text fields, and the on-screen keyboard works. Touch works on both screens.
 4. [ ] Connecting and disconnecting a Bluetooth or USB controller while the app is open works.
-5. [ ] HTTPS to your RomM server works. If you use a private CA, install it in Android settings first. A self-signed certificate should offer "trust this certificate".
+5. [ ] HTTPS to your RomM server works with a publicly trusted certificate, or with a private CA installed in Android settings. **Known gap in M1:** a plain self-signed certificate is not supported yet; the "trust this certificate" prompt is not wired into the app. Use plain `http://` on your LAN in that case.
 6. [ ] Returning from RetroArch ends the session: the Now Playing overlay disappears and the save syncs.
 7. [ ] **All-files access:** onboarding shows it as off; "Allow" opens the per-app toggle; after enabling it and coming back it shows as on.
 8. [ ] The token survives an app restart: no re-pairing. Clearing the app's storage asks you to pair again.
