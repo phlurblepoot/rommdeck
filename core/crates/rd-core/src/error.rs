@@ -30,10 +30,12 @@ pub enum CoreError {
     /// An OS service (keystore, launcher, package manager) failed.
     #[error("{0}")]
     Platform(String),
-    /// WIRE-LIBRARY: the library, download and media crates are being built
-    /// in parallel; their commands return this until they are wired in.
-    #[error("the game library is not wired into this build yet")]
-    LibraryNotWired,
+    /// The library mirror failed (not a RomM error).
+    #[error("library error: {0}")]
+    Library(String),
+    /// A game could not be queued or its download changed.
+    #[error("{0}")]
+    Download(String),
     #[error("unknown game {0}")]
     UnknownGame(i64),
     #[error("{0}")]
@@ -61,7 +63,8 @@ impl CoreError {
             Self::Session(_) => "session",
             Self::Catalog(_) => "catalog",
             Self::Platform(_) => "platform",
-            Self::LibraryNotWired => "library_not_wired",
+            Self::Library(_) => "library",
+            Self::Download(_) => "download",
             Self::UnknownGame(_) => "unknown_game",
             Self::Invalid(_) => "invalid",
             Self::Io(_) => "io",
@@ -71,6 +74,35 @@ impl CoreError {
 
     pub(crate) fn platform(e: anyhow::Error) -> Self {
         Self::Platform(format!("{e:#}"))
+    }
+
+    /// An error of `rd-library`, `rd-download` or `rd-media`: RomM errors
+    /// (which they wrap in `anyhow`) keep their type, so "offline" and
+    /// "reconnect" stay distinguishable.
+    pub fn from_anyhow(e: anyhow::Error) -> Self {
+        let e = match e.downcast::<rd_romm::RommError>() {
+            Ok(r) => return Self::Romm(r),
+            Err(e) => e,
+        };
+        let e = match e.downcast::<rusqlite::Error>() {
+            Ok(db) => return Self::Db(db),
+            Err(e) => e,
+        };
+        if let Some(d) = e.downcast_ref::<rd_download::DownloadError>() {
+            return Self::Download(d.to_string());
+        }
+        Self::Library(format!("{e:#}"))
+    }
+
+    /// The server could not be reached.
+    pub fn is_offline(&self) -> bool {
+        match self {
+            Self::Romm(e) => e.is_offline(),
+            Self::Sync(rd_sync::SyncError::Server(rd_sync::server::ServerError::Offline(_))) => {
+                true
+            }
+            _ => false,
+        }
     }
 }
 
@@ -89,6 +121,15 @@ mod tests {
             CoreError::Romm(rd_romm::RommError::Unauthorized).code(),
             "unauthorized"
         );
-        assert_eq!(CoreError::LibraryNotWired.code(), "library_not_wired");
+        let wrapped = anyhow::Error::new(rd_romm::RommError::Timeout).context("refresh");
+        let e = CoreError::from_anyhow(wrapped);
+        assert_eq!(e.code(), "offline");
+        assert!(e.is_offline());
+        let queued = anyhow::Error::new(rd_download::DownloadError::NothingToDownload(4));
+        assert_eq!(CoreError::from_anyhow(queued).code(), "download");
+        assert_eq!(
+            CoreError::from_anyhow(anyhow::anyhow!("x")).code(),
+            "library"
+        );
     }
 }

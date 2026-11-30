@@ -2,12 +2,13 @@
 //! devices, each a whole `Core` with its own data folder, share saves of one
 //! game through RomM.
 //!
-//! 1. Device A pairs through the device flow (approved by the admin), gets
-//!    the game installed, plays (the dummy emulator writes a save), and the
-//!    session end uploads it.
-//! 2. Device B pairs and plays: pre-launch sync pulls A's save, which is on
-//!    disk before the dummy runs (its log proves it); B's change uploads.
-//!    A's background sync then downloads it.
+//! 1. Device A pairs through the device flow (approved by the admin), which
+//!    syncs the library; it downloads the game through the queue, plays (the
+//!    dummy emulator writes a save), and the session end uploads it.
+//! 2. Device B pairs and uses "Download and play": once installed, the core
+//!    launches the game, and pre-launch sync pulls A's save, which is on disk
+//!    before the dummy runs (its log proves it); B's change uploads. A's
+//!    background sync then downloads it.
 //! 3. Three rounds where both play offline (the server address is made
 //!    unreachable across a restart), then reconnect: a conflict is detected
 //!    and resolved with **Keep mine** (background), **Use theirs** (from the
@@ -22,7 +23,7 @@ use std::time::Duration;
 
 use common::*;
 use rd_core::{ConflictAnswer, PlayResult, SyncBadge};
-use rd_model::{ConflictContext, GameId};
+use rd_model::{ConflictContext, GameId, InstallState};
 
 /// RomM timestamps have one-second resolution: let a second pass between
 /// one device's sync and the other's.
@@ -84,11 +85,19 @@ fn run(var: &str, server_kind: &str) {
         &core_id,
     );
 
-    // ---- 1. Device A: pair, install, play, upload -------------------------
+    // ---- 1. Device A: pair, sync the library, download, play, upload ------
     a.start();
     assert!(!a.core().status().paired);
     a.pair(&admin, &rt, &url);
-    a.install(&rom);
+    a.use_test_emulator();
+    assert_eq!(a.library_game(GAME_FILE), game);
+    let tile = a.core().game(game).unwrap().unwrap();
+    assert_eq!(tile.game.install_state, InstallState::NotInstalled);
+    assert!(!a.core().home().unwrap().platforms.is_empty());
+    a.install(game);
+    let roots = a.core().library_roots().unwrap();
+    assert_eq!(roots.len(), 1);
+    assert!(roots[0].used_by_games > 0, "{roots:?}");
     a.core().set_save_slot(game, Some(&slot)).unwrap();
     assert_eq!(
         a.core().game_player(game).unwrap().unwrap().player_id,
@@ -104,13 +113,14 @@ fn run(var: &str, server_kind: &str) {
     );
     tick();
 
-    // ---- 2. Device B: pair, install, pull before launch, play, upload ------
+    // ---- 2. Device B: pair, "Download and play": pull before launch, upload --
     b.start();
     b.pair(&admin, &rt, &url);
-    b.install(&rom);
+    b.use_test_emulator();
+    assert_eq!(b.library_game(GAME_FILE), game);
     b.core().set_save_slot(game, Some(&slot)).unwrap();
     assert_ne!(a.core().device_id(), b.core().device_id());
-    assert_launched(b.play(game, "B1"), "B first play");
+    b.download_and_play(game, "B1");
     assert_eq!(
         b.starts(),
         vec!["A1|"],

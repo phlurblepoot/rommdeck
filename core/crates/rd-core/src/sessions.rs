@@ -139,6 +139,10 @@ async fn end_work(s: &Arc<Shared>, ended: &EndedSession) -> Result<()> {
         tracing::debug!(error = %e, "play sessions stay queued");
     }
     background::note_report(s, &report, ReportContext::SessionEnd);
+    // The game page asks the server for play time again.
+    if let Ok(mut fetched) = a.details_fetched.lock() {
+        fetched.remove(&ended.game_id);
+    }
     clear_presence(&a).await;
     Ok(())
 }

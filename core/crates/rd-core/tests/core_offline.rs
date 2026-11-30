@@ -48,7 +48,7 @@ fn offline_launches_end_sessions_and_keep_saves() {
     let status = d.core().status();
     assert!(status.paired && !status.online, "{status:?}");
     assert_eq!(status.server_version.as_deref(), Some("5.4.1"));
-    d.install(&rom);
+    d.seed_install(&rom);
     assert_eq!(
         d.core().game_player(game).unwrap().unwrap().player_id,
         "custom.rdtest:rdtoffline"

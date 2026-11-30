@@ -58,9 +58,12 @@ pub async fn play(s: &Arc<Shared>, game: GameId, skip_sync: bool) -> Result<Play
         }
     };
     // 2. The install.
-    let install = match a.library.install(game)? {
-        Some(i) if i.is_playable() => i,
-        _ => return Ok(PlayResult::NeedsDownload),
+    let files = match a.library.install(game)? {
+        Some(i) if i.is_playable() => i.files,
+        _ => None,
+    };
+    let Some(files) = files else {
+        return Ok(PlayResult::NeedsDownload);
     };
     // 3. BIOS: Milestone 1 does not check (design 04 §4.8 comes later).
     // 4. The plan.
@@ -76,7 +79,7 @@ pub async fn play(s: &Arc<Shared>, game: GameId, skip_sync: bool) -> Result<Play
         &chosen.player,
         s.os,
         &chosen.install.location,
-        &install.files,
+        &files,
         &discovered.locations,
         &SessionOptions {
             display: None,
@@ -192,6 +195,19 @@ async fn start(
         Err(e) => tracing::warn!(error = %e, "could not attach the session's process"),
     }
     tracing::info!(game = game.0, session = session.0, %player_id, "game launched");
+    // "Recently played" on this device, before the server hears of it.
+    let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Micros, true);
+    let stamped = s.with_db(|c| {
+        c.execute(
+            "UPDATE install SET last_played_local = ?3 WHERE server_id = ?1 AND game_id = ?2",
+            rd_db::rusqlite::params![a.server_id.0, game.0, now],
+        )?;
+        Ok(())
+    });
+    if let Err(e) = stamped {
+        tracing::debug!(error = %e, "last played not recorded");
+    }
+    s.events.emit(CoreEvent::LibraryChanged);
     Ok(PlayResult::Launched {
         session_id: session.0,
     })

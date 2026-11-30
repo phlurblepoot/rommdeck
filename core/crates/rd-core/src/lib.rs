@@ -8,25 +8,27 @@
 //! - the OS credential store, the app launcher and (Android) the package query;
 //! - the paired server ([`account::Account`]): its record, the RomM client,
 //!   the [`rd_sync::SyncEngine`] with this crate's adapters
-//!   ([`adapters::RommSaveServer`], [`adapters::EmuSaveLocator`]), and the
-//!   library port;
+//!   ([`adapters::RommSaveServer`], [`adapters::EmuSaveLocator`]), the
+//!   library ([`library::Library`]: `rd_library`'s mirror and `rd_media`'s
+//!   artwork), the `rd_download` queue and the artwork fetcher ([`art`]);
 //! - the emulator catalog and detection results ([`emulators::EmuEnv`]);
 //! - the session tracker and an event bus ([`events::EventBus`]).
 //!
 //! | Area | Commands |
 //! |---|---|
+//! | Library (02 §2.4–2.8) | [`Core::refresh_library`], [`Core::home`], [`Core::platforms`], [`Core::games`], [`Core::game`], [`Core::game_detail`], [`Core::set_favorite`] |
+//! | Installs (02 §2.5–2.6) | [`Core::download_game`], [`Core::downloads`], [`Core::pause_download`], [`Core::resume_download`], [`Core::cancel_download`], [`Core::uninstall_game`], [`Core::library_roots`], [`Core::add_library_root`] |
 //! | Pairing (02 §2.3) | [`Core::check_server`], [`Core::pair_start`], [`Core::pair_poll`], [`Core::pair_with_token`], [`Core::sign_out`] |
 //! | Playing (04 §4.1) | [`Core::play`], [`Core::resolve_conflict`], [`Core::resolve_and_play`], [`Core::pending_conflicts`] |
 //! | Saves (03) | [`Core::game_saves`], [`Core::sync_now`], [`Core::set_save_slot`] |
 //! | Emulators (04 §4.3) | [`Core::emulators`], [`Core::rescan_emulators`], [`Core::set_emulator_location`], [`Core::game_player`] |
-//!
-//! WIRE-LIBRARY: library browsing, downloads and media come from
-//! `rd-library`, `rd-download` and `rd-media`, which are wired in through
-//! [`library::LibraryPort`] once merged.
 
 pub mod account;
 pub mod adapters;
+pub mod art;
 mod background;
+mod browse;
+mod downloads;
 pub mod emulators;
 pub mod error;
 pub mod events;
@@ -171,6 +173,8 @@ pub(crate) struct Shared {
     started: watch::Sender<bool>,
     /// Ended sessions found at start-up whose save work is pending.
     pub recovering: Mutex<Vec<rd_emu::session::SessionId>>,
+    /// The first library sync's progress, for Home.
+    library_progress: Mutex<Option<SyncProgress>>,
     shutdown: AtomicBool,
 }
 
@@ -221,6 +225,16 @@ impl Shared {
         if self.online.swap(online, Ordering::SeqCst) != online {
             tracing::info!(online, "server reachability changed");
             self.events.emit(CoreEvent::StatusChanged);
+        }
+    }
+
+    pub fn library_progress(&self) -> Option<SyncProgress> {
+        self.library_progress.lock().ok().and_then(|p| p.clone())
+    }
+
+    pub fn set_library_progress(&self, progress: Option<SyncProgress>) {
+        if let Ok(mut p) = self.library_progress.lock() {
+            *p = progress;
         }
     }
 
@@ -346,6 +360,7 @@ impl Core {
             recovered,
             started,
             recovering: Mutex::new(pending.iter().map(|s| s.id).collect()),
+            library_progress: Mutex::new(None),
             shutdown: AtomicBool::new(false),
         });
 
@@ -454,6 +469,98 @@ impl Core {
 
     pub fn status(&self) -> CoreStatus {
         queries::status(&self.shared)
+    }
+
+    // ----------------------------------------------------------- library
+
+    /// The first full sync, or a delta refresh (pull to refresh).
+    pub async fn refresh_library(&self) -> Result<SyncReport> {
+        self.run(|s| async move { background::library_sync(&s).await })
+            .await
+    }
+
+    pub fn home(&self) -> Result<HomeView> {
+        browse::home(&self.shared)
+    }
+
+    pub fn platforms(&self) -> Result<Vec<PlatformView>> {
+        browse::platforms(&self.shared)
+    }
+
+    /// A page of games and the total that match.
+    pub fn games(
+        &self,
+        query: &GameQuery,
+        offset: u32,
+        limit: u32,
+    ) -> Result<(u32, Vec<GameTileView>)> {
+        browse::games(&self.shared, query, offset, limit)
+    }
+
+    /// One game's tile, if the mirror has it.
+    pub fn game(&self, game: GameId) -> Result<Option<GameTileView>> {
+        let a = self.shared.require_account()?;
+        browse::game(&self.shared, &a, game)
+    }
+
+    /// A game page. The first open in a run asks the server for its detail.
+    pub async fn game_detail(&self, game: GameId) -> Result<GameDetailView> {
+        self.run(move |s| async move { browse::game_detail(&s, game).await })
+            .await
+    }
+
+    /// Favourite on or off (sent later when offline).
+    pub async fn set_favorite(&self, game: GameId, favorite: bool) -> Result<()> {
+        self.run(move |s| async move {
+            let a = s.require_account()?;
+            a.library
+                .service()
+                .set_favorite(game, favorite)
+                .await
+                .map_err(CoreError::from_anyhow)?;
+            s.events.emit(CoreEvent::LibraryChanged);
+            Ok(())
+        })
+        .await
+    }
+
+    // ---------------------------------------------------------- installs
+
+    /// Queue a game for download ("Download and play" launches it once
+    /// installed, or at once when it already is).
+    pub async fn download_game(&self, game: GameId, play_when_ready: bool) -> Result<()> {
+        self.run(move |s| async move { downloads::download_game(&s, game, play_when_ready) })
+            .await
+    }
+
+    pub fn downloads(&self) -> Result<Vec<DownloadView>> {
+        downloads::downloads(&self.shared)
+    }
+
+    pub fn pause_download(&self, game: GameId) -> Result<()> {
+        downloads::pause(&self.shared, game)
+    }
+
+    pub fn resume_download(&self, game: GameId) -> Result<()> {
+        downloads::resume(&self.shared, game)
+    }
+
+    pub fn cancel_download(&self, game: GameId) -> Result<()> {
+        downloads::cancel(&self.shared, game)
+    }
+
+    /// Cancel a download in progress, or delete an installed game's files.
+    pub fn uninstall_game(&self, game: GameId) -> Result<()> {
+        downloads::uninstall(&self.shared, game)
+    }
+
+    pub fn library_roots(&self) -> Result<Vec<RootView>> {
+        browse::roots(&self.shared)
+    }
+
+    /// Add a library folder (created when missing); returns its id.
+    pub fn add_library_root(&self, path: &str) -> Result<i64> {
+        browse::add_root(&self.shared, path)
     }
 
     // ----------------------------------------------------------- pairing

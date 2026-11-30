@@ -28,23 +28,18 @@ use rd_sync::{Located, SaveLocator, SaveTarget};
 use crate::Db;
 use crate::emulators::{EmuEnv, unreadable};
 use crate::error::{CoreError, Result};
-use crate::library::LibraryPort;
+use crate::library::Library;
 use crate::settings;
 
 pub struct EmuSaveLocator {
     db: Db,
     server_id: ServerId,
     env: Arc<EmuEnv>,
-    library: Arc<dyn LibraryPort>,
+    library: Arc<Library>,
 }
 
 impl EmuSaveLocator {
-    pub fn new(
-        db: Db,
-        server_id: ServerId,
-        env: Arc<EmuEnv>,
-        library: Arc<dyn LibraryPort>,
-    ) -> Self {
+    pub fn new(db: Db, server_id: ServerId, env: Arc<EmuEnv>, library: Arc<Library>) -> Self {
         Self {
             db,
             server_id,
@@ -68,9 +63,12 @@ impl EmuSaveLocator {
         let Some(install) = self.library.install(game)? else {
             return Ok(Located::Unsupported);
         };
-        if install.state != InstallState::Installed {
+        let Some(game_files) = install
+            .files
+            .filter(|_| install.state == InstallState::Installed)
+        else {
             return Ok(Located::Unsupported);
-        }
+        };
         let chosen = self.with_db(|c| match player {
             Some(id) => self.env.named(c, id),
             None => Ok(self.env.choose(c, self.server_id, &info)?.ok()),
@@ -83,7 +81,7 @@ impl EmuSaveLocator {
         };
         let discovered = self.env.discover(emulator, &chosen.install.location);
         let ctx = SaveContext::from_discovered(&discovered);
-        let content = self.env.content(&chosen.player, &install.files);
+        let content = self.env.content(&chosen.player, &game_files);
         let files = match game_save_files(
             &self.env.catalog,
             &chosen.player,
@@ -182,7 +180,7 @@ mod tests {
     use rd_model::Os;
 
     use super::*;
-    use crate::library::DbLibrary;
+    use crate::library::tests::offline_library;
 
     const PLATFORM: &str = "id: snes\nname: Super Nintendo\nplayers:\n  - { player: custom.ra, core: testcore }\n  - { player: custom.plain }\n";
 
@@ -262,7 +260,7 @@ capabilities:
              INSERT INTO library_root (id, path, created_at) VALUES (1, '{}', 'now');
              INSERT INTO install (server_id, game_id, root_id, rel_path, state, files) VALUES
                  (1, 11, 1, 'snes/Sky Garden (USA).sfc', 'installed',
-                  '[{{\"file_id\": 110, \"rel_path\": \"Sky Garden (USA).sfc\"}}]');",
+                  '[{{\"file_id\": 110, \"rel_path\": \"snes/Sky Garden (USA).sfc\", \"size\": 3, \"verified\": true}}]');",
             root.join("lib").display()
         ))
         .unwrap();
@@ -283,7 +281,7 @@ capabilities:
                 .unwrap();
         }
         let db: Db = Arc::new(Mutex::new(conn));
-        let library: Arc<dyn LibraryPort> = Arc::new(DbLibrary::new(db.clone(), ServerId(1)));
+        let library = Arc::new(offline_library(db.clone(), root));
         let locator = EmuSaveLocator::new(db.clone(), ServerId(1), env, library);
         Fixture { dir, db, locator }
     }
