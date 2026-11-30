@@ -49,6 +49,8 @@ bytes = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 tempfile = "3"
 wiremock = "0.6"
+# Artwork decoding and thumbnails (rd-media): only the formats RomM serves.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 # Desktop gamepads (rd-input feature `sdl`); subsystems are chosen in rd-input.
 sdl3-sys = { version = "0.7.3", default-features = false }
 # Desktop credential store (rd-platform): keyring-core plus one native store per OS.
