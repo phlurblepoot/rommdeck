@@ -1,0 +1,83 @@
+{
+ "CONVERTO": {
+  "ENABLED": false
+ },
+ "DEVICE_INSTALL": {
+  "ENABLED": true,
+  "EXCLUDED_PLATFORM_SLUGS": [
+   "win",
+   "win3x",
+   "win9x",
+   "windows-apps"
+  ]
+ },
+ "EMULATION": {
+  "DISABLE_EASYRPG": false,
+  "DISABLE_EMULATOR_JS": false,
+  "DISABLE_JSDOS": false,
+  "DISABLE_PICO8": false,
+  "DISABLE_RUFFLE_RS": false
+ },
+ "FILESYSTEM": {
+  "FS_PLATFORMS": [
+   "nes",
+   "psx",
+   "gba",
+   "gbc",
+   "genesis",
+   "gb",
+   "snes"
+  ],
+  "TITLE_ID_EXTRACTION_ENABLED": true
+ },
+ "FRONTEND": {
+  "DISABLE_LOGS_VIEWER": false,
+  "DISABLE_USERPASS_LOGIN": false,
+  "YOUTUBE_BASE_URL": "https://www.youtube.com"
+ },
+ "METADATA_SOURCES": {
+  "ANY_SOURCE_ENABLED": true,
+  "CSDB_API_ENABLED": false,
+  "DEMOZOO_API_ENABLED": false,
+  "FLASHPOINT_API_ENABLED": false,
+  "HASHEOUS_API_ENABLED": false,
+  "HLTB_API_ENABLED": false,
+  "IGDB_API_ENABLED": false,
+  "LAUNCHBOX_API_ENABLED": false,
+  "LIBRETRO_API_ENABLED": true,
+  "MOBY_API_ENABLED": false,
+  "PLAYMATCH_API_ENABLED": false,
+  "POUET_API_ENABLED": false,
+  "RA_API_ENABLED": false,
+  "SS_API_ENABLED": false,
+  "SS_DEV_CREDENTIALS_SET": true,
+  "STEAMGRIDDB_API_ENABLED": false,
+  "STEAM_API_ENABLED": false,
+  "TGDB_API_ENABLED": false
+ },
+ "NOTIFICATIONS": {
+  "EMAILS_RESET_LINKS": false,
+  "EMAIL_ENABLED": false
+ },
+ "OIDC": {
+  "AUTOLOGIN": false,
+  "ENABLED": false,
+  "PROVIDER": "",
+  "RP_INITIATED_LOGOUT": false
+ },
+ "SYSTEM": {
+  "GIT_BRANCH": null,
+  "SHOW_SETUP_WIZARD": false,
+  "VERSION": "5.4.1"
+ },
+ "TASKS": {
+  "ENABLE_SCHEDULED_CONVERT_IMAGES_TO_WEBP": false,
+  "ENABLE_SCHEDULED_RESCAN": false,
+  "ENABLE_SCHEDULED_UPDATE_LAUNCHBOX_METADATA": false,
+  "ENABLE_SCHEDULED_UPDATE_SWITCH_TITLEDB": false,
+  "SCHEDULED_CONVERT_IMAGES_TO_WEBP_CRON": "0 4 * * *",
+  "SCHEDULED_RESCAN_CRON": "0 3 * * *",
+  "SCHEDULED_UPDATE_LAUNCHBOX_METADATA_CRON": "0 4 * * *",
+  "SCHEDULED_UPDATE_SWITCH_TITLEDB_CRON": "0 4 * * *"
+ }
+}

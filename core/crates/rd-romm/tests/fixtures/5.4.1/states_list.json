@@ -1,0 +1,24 @@
+[
+ {
+  "core": null,
+  "created_at": "2026-11-30T18:46:12+00:00",
+  "download_path": "/api/states/4/content?timestamp=2026-11-30 18:46:12&name=Pocket%20Farm%20%28USA%29.f00d3da8.state",
+  "emulator": "fixture",
+  "file_extension": "state",
+  "file_name": "Pocket Farm (USA).f00d3da8.state",
+  "file_name_no_ext": "Pocket Farm (USA).f00d3da8",
+  "file_name_no_tags": "Pocket Farm (USA).f00d3da8",
+  "file_path": "users/557365723a31/states/gb/1/fixture",
+  "file_size_bytes": 512,
+  "full_path": "users/557365723a31/states/gb/1/fixture/Pocket Farm (USA).f00d3da8.state",
+  "id": 4,
+  "is_favorite": false,
+  "is_public": false,
+  "labels": [],
+  "missing_from_fs": false,
+  "rom_id": 1,
+  "screenshot": null,
+  "updated_at": "2026-11-30T18:46:12+00:00",
+  "user_id": 1
+ }
+]

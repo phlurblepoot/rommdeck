@@ -15,7 +15,8 @@ pub const MAX_PLAY_SESSIONS_PER_REQUEST: usize = 100;
 
 /// One play session to upload. Times are sent in whole seconds (UTC): the
 /// server truncates them and de-duplicates on
-/// `(user, device, rom, start_time)`, so a retry is reported as `skipped`.
+/// `(user, device, rom, start_time)`, so a retry is reported as `duplicate`
+/// and counted in `skipped_count`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlaySessionEntry {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -34,7 +35,7 @@ pub struct PlaySessionEntry {
 pub struct PlaySessionIngestResult {
     /// Index in the request.
     pub index: usize,
-    /// `created`, `skipped` (a duplicate) or an error status.
+    /// `created`, or `duplicate` (already recorded; counted in `skipped_count`).
     #[serde(default, deserialize_with = "crate::de::nullable")]
     pub status: String,
     #[serde(default)]

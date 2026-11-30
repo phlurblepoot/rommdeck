@@ -1,0 +1,20 @@
+{
+ "access_token": "rmm_0000000000000000000000000000000000000000000000000000000000000000",
+ "device_id": "f35a7f17-5a40-4199-b83b-8a5f96d7533a",
+ "expires_at": null,
+ "scopes": [
+  "assets.read",
+  "assets.write",
+  "collections.read",
+  "collections.write",
+  "devices.read",
+  "devices.write",
+  "firmware.read",
+  "me.read",
+  "me.write",
+  "platforms.read",
+  "roms.read",
+  "roms.user.read",
+  "roms.user.write"
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "content_hash": "55dc602b17244d6ba4f3e643484f0062",
+ "created_at": "2026-11-30T18:46:10+00:00",
+ "device_syncs": [
+  {
+   "device_id": "3df4ddc9-8043-483c-ba49-9d9ce6428e73",
+   "device_name": "fixture device",
+   "is_current": true,
+   "is_untracked": false,
+   "last_synced_at": "2026-11-30T18:46:10+00:00"
+  },
+  {
+   "device_id": "f35a7f17-5a40-4199-b83b-8a5f96d7533a",
+   "device_name": "fixture f00d3da8",
+   "is_current": true,
+   "is_untracked": false,
+   "last_synced_at": "2026-11-30T18:46:10+00:00"
+  }
+ ],
+ "download_path": "/api/saves/15/content?timestamp=2026-11-30 18:46:10&name=Pocket%20Farm%20%28USA%29%20%5B2026-11-30_18-46-10%5D.srm",
+ "emulator": "fixture",
+ "file_extension": "srm",
+ "file_name": "Pocket Farm (USA) [2026-11-30_18-46-10].srm",
+ "file_name_no_ext": "Pocket Farm (USA) [2026-11-30_18-46-10]",
+ "file_name_no_tags": "Pocket Farm",
+ "file_path": "users/557365723a31/saves/gb/1/fixture",
+ "file_size_bytes": 1024,
+ "full_path": "users/557365723a31/saves/gb/1/fixture/Pocket Farm (USA) [2026-11-30_18-46-10].srm",
+ "id": 15,
+ "is_favorite": false,
+ "is_public": false,
+ "labels": [],
+ "missing_from_fs": false,
+ "origin_device_id": "f35a7f17-5a40-4199-b83b-8a5f96d7533a",
+ "rom_id": 1,
+ "screenshot": null,
+ "slot": "fixture-f00d3da8",
+ "updated_at": "2026-11-30T18:46:10+00:00",
+ "user_id": 1
+}

@@ -1,0 +1,8 @@
+{
+ "device_code": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+ "expires_in": 600,
+ "interval": 5,
+ "user_code": "8EVRDTJ8",
+ "verification_path": "/pair/device",
+ "verification_path_complete": "/pair/device?user_code=8EVRDTJ8"
+}
