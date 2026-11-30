@@ -41,6 +41,7 @@ This folder is the design. Each document stands on its own. This page summarises
 | Distribution | GitHub releases, Obtainium and F-Droid first. Store builds later. |
 | Library | RomM is the library: a mirrored catalog, with local files only as installs |
 | Emulation | External emulators first. Embedded libretro later. |
+| Emulator setup | Later (M7): RommDeck downloads and sets up emulators on first launch, so a non-technical user can sign in and play. Until then it uses the emulators already installed. |
 | Sync scope | Saves, save states, play time, favorites, collections, ratings and status, app settings, themes and layouts |
 | Server | The owner runs RomM 5.4 and will move to 5.5 when it is stable. Both sync paths are built. |
 | Conflicts | Sync automatically when only one side changed. On a true conflict, ask: Keep mine, Use theirs, or Keep both. Always back up first. |

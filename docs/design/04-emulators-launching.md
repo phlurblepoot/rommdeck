@@ -102,7 +102,7 @@ Android intents use explicit components and typed extras, the same model Cocoon'
 2. The per-platform default.
 3. The first installed player in the catalog's order for that platform and OS.
 
-If none is installed, the game page shows "No emulator installed for <platform>" with links to the emulators' official pages. RommDeck never downloads emulators itself.
+If none is installed, the game page shows "No emulator installed for <platform>" with links to the emulators' official pages. Until managed setup arrives ([§4.9](#49-managed-emulator-setup-planned-m7), milestone M7), RommDeck does not download emulators itself.
 
 ## 4.4 Android launching
 
@@ -170,3 +170,24 @@ A session row is written to SQLite *before* the emulator starts. It holds the ga
 - **RomM stores firmware per platform** (`GET /api/firmware?platform_id=…`). RommDeck downloads it on first need into `<app data>/firmware/<platform>/`, checks the MD5, and copies it into the player's BIOS folder.
 - **Where RommDeck cannot write** (for example an emulator folder inside `Android/data`), the game page explains where the file must go.
 - **The game page warns** before launch when a required BIOS file is missing and RomM does not have it.
+
+## 4.9 Managed emulator setup (planned: M7)
+
+The owner's goal: someone who has never installed an emulator launches RommDeck, signs in, and is ready to play. Installs RommDeck detects (§4.3) keep working. Managed setup is offered when nothing suitable is installed, and is never forced.
+
+- **When.** A step of the onboarding wizard, right after pairing: "Set up emulators for your library". It is also in Settings → Emulators at any time. RommDeck looks at the platforms in the user's RomM library and proposes the catalog's recommended player for each. It shows what it will download, from where, and the total size, and installs everything after one confirmation. A game page with no player offers "Set up <emulator>" next to the official links.
+- **Sources.** Only each emulator's official distribution: libretro's buildbot for RetroArch and its cores, and each project's own release page for standalone emulators. For each player and OS, the catalog holds the download source, the archive format, a hash where the project publishes one, and whether the project's licence and terms allow automated installs. RommDeck never re-hosts emulators, cores or BIOS files.
+- **Desktop (Windows, macOS, Linux).** A RommDeck-managed install under `<app data>/players/<id>/`: RetroArch's portable layout on Windows, the app bundle on macOS, an AppImage on Linux. RommDeck writes the player's config:
+  - save and state folders inside RommDeck's managed folder, so the save lookup (03 §3.5) is exact;
+  - the BIOS folder pointed at RommDeck's firmware (§4.8);
+  - controller autoconfig on, and a quit hotkey, so a player can leave a game with the controller alone.
+  
+  RetroArch cores come from the buildbot, only for the platforms in the library.
+- **Android.** Apps cannot install other apps silently. RommDeck either downloads the official APK and hands it to the system installer (`PackageInstaller`: the user grants "install unknown apps" once and confirms each app), or opens the emulator's store, F-Droid or Obtainium page where that is the official channel. RommDeck then starts RetroArch once with a config it wrote (`CONFIGFILE`) that keeps saves in shared storage. That settles P11 without the manual steps.
+- **Updates.** Managed players are compared with the catalog's latest known version. An update is offered, never applied during play, and keeps configs and saves.
+- **Safety.** HTTPS only; size and hash checks where the project publishes them; extraction confined to the player's folder (no paths outside it); each emulator's name, source and licence shown before installing.
+- **Open questions (decide before M7):**
+  1. The default player per platform (a `recommended` flag in the catalog).
+  2. RetroArch cores on Android: RetroArch keeps cores in its private folder, so RommDeck cannot install them. Rely on RetroArch's own core downloader with a guided step, or something better?
+  3. Store builds: Google Play restricts `REQUEST_INSTALL_PACKAGES`, so a Play build (Later) would only link to store pages.
+  4. Whether setup also fetches BIOS files from RomM straight away (BIOS from RomM is planned for M4).
