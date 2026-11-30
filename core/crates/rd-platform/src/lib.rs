@@ -66,6 +66,9 @@ impl CredentialStore for MemoryCredentialStore {
     }
 }
 
+#[cfg(not(target_os = "android"))]
+pub mod keyring_store;
+
 #[cfg(test)]
 mod tests {
     use super::*;
