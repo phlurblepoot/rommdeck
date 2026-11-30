@@ -1,0 +1,137 @@
+# RetroArch: one player per libretro core. Sources: data/catalog/SOURCES.md.
+id: retroarch
+name: RetroArch
+homepage: https://www.retroarch.com/?page=platforms
+save_label: core                  # sync label = libretro core id (design 03 §3.4)
+save_profile: retroarch           # from retroarch.cfg (design 03 §3.5)
+
+# name: the libretro core name, which is RetroArch's per-core save folder.
+# accepts_archives: RetroArch opens .zip/.7z itself for this core.
+# wants_m3u: multi-disc games are launched through their .m3u playlist.
+cores:
+  fceumm:           { name: FCEUmm, accepts_archives: true, wants_m3u: false }
+  nestopia:         { name: Nestopia, accepts_archives: true, wants_m3u: false }
+  mesen:            { name: Mesen, accepts_archives: true, wants_m3u: false }
+  snes9x:           { name: Snes9x, accepts_archives: true, wants_m3u: false }
+  bsnes:            { name: bsnes, accepts_archives: true, wants_m3u: false }
+  gambatte:         { name: Gambatte, accepts_archives: true, wants_m3u: false }
+  sameboy:          { name: SameBoy, accepts_archives: true, wants_m3u: false }
+  mgba:             { name: mGBA, accepts_archives: true, wants_m3u: false }
+  genesis_plus_gx:  { name: Genesis Plus GX, accepts_archives: true, wants_m3u: true }
+  picodrive:        { name: PicoDrive, accepts_archives: true, wants_m3u: true }
+  swanstation:      { name: SwanStation, accepts_archives: false, wants_m3u: true }
+  pcsx_rearmed:     { name: PCSX-ReARMed, accepts_archives: false, wants_m3u: true }
+  mednafen_psx_hw:  { name: Beetle PSX HW, accepts_archives: false, wants_m3u: true }
+  mupen64plus_next: { name: Mupen64Plus-Next, accepts_archives: true, wants_m3u: false }
+  melonds:          { name: melonDS, accepts_archives: true, wants_m3u: false }
+  desmume:          { name: DeSmuME, accepts_archives: true, wants_m3u: false }
+
+android:
+  packages: [com.retroarch.aarch64, com.retroarch, com.retroarch.ra32]
+  activity: com.retroarch.browser.retroactivity.RetroActivityFuture
+  action: android.intent.action.MAIN
+  extras:
+    ROM: "{rom.path}"
+    LIBRETRO: "/data/data/{package}/cores/{core}_libretro_android.so"
+    CONFIGFILE: { string: "{retroarch.config}", if: retroarch.config }
+  flags: [new-task, clear-task]
+  config_files:
+    - "{storage.primary}/Android/data/{package}/files/retroarch.cfg"
+    - "{storage.primary}/RetroArch/retroarch.cfg"
+    - "{storage.primary}/RetroArch/config/retroarch.cfg"
+    - "{storage.primary}/Android/media/{package}/RetroArch/retroarch.cfg"
+    - "{storage.primary}/Android/media/{package}/RetroArch/config/retroarch.cfg"
+    - "{storage.primary}/Android/data/{package}/files/config/retroarch.cfg"
+  default_dirs:
+    saves: "{storage.primary}/RetroArch/saves"
+    states: "{storage.primary}/RetroArch/states"
+
+windows:
+  executables:
+    - "C:/RetroArch-Win64/retroarch.exe"
+    - "C:/RetroArch/retroarch.exe"
+    - "{env.ProgramFiles}/RetroArch/retroarch.exe"
+    - "{steam}/steamapps/common/RetroArch/retroarch.exe"
+    - "{home}/scoop/apps/retroarch/current/retroarch.exe"
+  path_names: [retroarch.exe]
+  args:
+    - "-L"
+    - "{retroarch.cores}/{core}_libretro.dll"
+    - "{rom.path}"
+    - if: session.overrides
+      then: ["--appendconfig", "{session.overrides}"]
+  cwd: "{install.dir}"
+  config_files:
+    - "{install.dir}/retroarch.cfg"
+    - "{env.APPDATA}/RetroArch/retroarch.cfg"
+  cores_dirs: ["{install.dir}/cores"]
+  default_dirs:
+    saves: "{install.dir}/saves"
+    states: "{install.dir}/states"
+
+macos:
+  executables:
+    - "/Applications/RetroArch.app/Contents/MacOS/RetroArch"
+    - "{home}/Applications/RetroArch.app/Contents/MacOS/RetroArch"
+    - "{steam}/steamapps/common/RetroArch/RetroArch.app/Contents/MacOS/RetroArch"
+  args:
+    - "-L"
+    - "{retroarch.cores}/{core}_libretro.dylib"
+    - "{rom.path}"
+    - if: session.overrides
+      then: ["--appendconfig", "{session.overrides}"]
+  config_files:
+    - "{home}/Library/Application Support/RetroArch/config/retroarch.cfg"
+    - "{home}/Library/Application Support/RetroArch/retroarch.cfg"
+  cores_dirs: ["{home}/Library/Application Support/RetroArch/cores"]
+  default_dirs:
+    saves: "{home}/Library/Application Support/RetroArch/saves"
+    states: "{home}/Library/Application Support/RetroArch/states"
+
+linux:
+  executables:
+    - "{steam}/steamapps/common/RetroArch/retroarch"
+    - "{home}/Applications/RetroArch-Linux-x86_64.AppImage"
+  path_names: [retroarch]
+  flatpak: org.libretro.RetroArch
+  args:
+    - "-L"
+    - "{retroarch.cores}/{core}_libretro.so"
+    - "{rom.path}"
+    - if: session.overrides
+      then: ["--appendconfig", "{session.overrides}"]
+  config_files:
+    - "{xdg.config}/retroarch/retroarch.cfg"
+    - "{install.dir}/retroarch.cfg"
+  cores_dirs:
+    - "{xdg.config}/retroarch/cores"
+    - "{install.dir}/cores"
+    - "/usr/lib/libretro"
+    - "/usr/lib64/libretro"
+    - "/usr/lib/x86_64-linux-gnu/libretro"
+    - "/usr/lib/aarch64-linux-gnu/libretro"
+    - "/usr/local/lib/libretro"
+  default_dirs:
+    saves: "{xdg.config}/retroarch/saves"
+    states: "{xdg.config}/retroarch/states"
+
+# Written to {session.overrides} and passed with --appendconfig when the game
+# targets a specific monitor (design 04 §4.5).
+session_overrides:
+  format: retroarch-cfg
+  when: display
+  values:
+    video_monitor_index: "{display.index}"
+    video_fullscreen: "true"
+
+capabilities:
+  accepts_archives: per-core
+  wants_m3u: per-core
+  display_selection:
+    android: launch-display
+    windows: config-option
+    macos: config-option
+    linux: config-option
+  draws_both_screens: false
+  movable_while_running: false
+  resumes: true

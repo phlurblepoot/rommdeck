@@ -1,0 +1,6 @@
+id: genesis
+name: Sega Genesis / Mega Drive
+aliases: [megadrive, megadrivejp, megadrive-msu, msu-md, md]
+players:
+  - { player: retroarch, core: genesis_plus_gx }
+  - { player: retroarch, core: picodrive }

@@ -1,0 +1,22 @@
+id: psx
+name: Sony PlayStation
+aliases: [ps, ps1]
+multi_disc: true
+players:
+  - { player: retroarch, core: swanstation }
+  - { player: retroarch, core: pcsx_rearmed }
+  - { player: retroarch, core: mednafen_psx_hw }
+# SwanStation and Beetle PSX need one of these; PCSX-ReARMed has a built-in replacement.
+bios:
+  - file: scph5500.bin
+    md5: 8dd7d5296a650fac7319bce665a6a53c
+    required: false
+    description: PlayStation BIOS, NTSC-J
+  - file: scph5501.bin
+    md5: 490f666e1afb15b7362b406ed1cea246
+    required: false
+    description: PlayStation BIOS, NTSC-U
+  - file: scph5502.bin
+    md5: 32736f17079d0b2b7024407c39bd3050
+    required: false
+    description: PlayStation BIOS, PAL

@@ -1,0 +1,23 @@
+# Mupen64Plus FZ for Android. Sources: data/catalog/SOURCES.md.
+id: mupen64plus_fz
+name: Mupen64Plus FZ
+homepage: https://play.google.com/store/apps/details?id=org.mupen64plusae.v3.fzurita
+save_label: emulator
+save_profile: none                # standalone save profiles come in Milestone 4
+save_extension: zip               # .eep/.sra/.fla/.mpk per game: a multi-file unit
+
+android:
+  packages: [org.mupen64plusae.v3.fzurita.pro, org.mupen64plusae.v3.fzurita]
+  activity: paulscode.android.mupen64plusae.SplashActivity
+  action: android.intent.action.VIEW
+  data: "{rom.uri}"
+  flags: [new-task, clear-task, grant-read-uri]
+
+capabilities:
+  accepts_archives: false
+  wants_m3u: false
+  display_selection:
+    android: launch-display
+  draws_both_screens: false
+  movable_while_running: false
+  resumes: true
