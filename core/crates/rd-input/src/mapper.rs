@@ -17,6 +17,11 @@
 //!   holder within [`DEDUP_WINDOW_MS`] of the control's press, a holder that
 //!   already holds the control, or a press carrying the same backend
 //!   timestamp as the device's previous press of that button.
+//! - While the mapper is *suspended* (a game owns the controller, design 06
+//!   §6.5) it keeps tracking what is held but emits nothing. Every hold that
+//!   exists while suspended is *muted*: it emits nothing, not even when it
+//!   is released, and never repeats, so an input still held when the game
+//!   ends stays silent until it is let go.
 
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
@@ -134,6 +139,9 @@ struct Hold {
     shadows: Vec<Holder>,
     /// Press order, to pick which held direction repeats.
     seq: u64,
+    /// Pressed while suspended, or held across a suspension: it emits
+    /// nothing (no repeat, no Select on release, no screen swap).
+    muted: bool,
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -176,6 +184,9 @@ struct Repeat {
 ///   [`AXIS_ENGAGE`] (released below [`AXIS_RELEASE`]).
 /// - Every other button emits [`action_for_button`] on press.
 /// - A disconnected device releases everything it held without emitting.
+/// - While suspended ([`Mapper::set_suspended`]) nothing is emitted and no
+///   timer runs. Inputs held when suspension starts or ends stay silent until
+///   released; other inputs work as soon as it ends.
 #[derive(Debug, Default)]
 pub struct Mapper {
     layout: ButtonLayout,
@@ -187,6 +198,7 @@ pub struct Mapper {
     repeat: Option<Repeat>,
     select_swap_at: Option<u64>,
     seq: u64,
+    suspended: bool,
 }
 
 impl Mapper {
@@ -204,6 +216,29 @@ impl Mapper {
     /// Applies to presses from now on.
     pub fn set_layout(&mut self, layout: ButtonLayout) {
         self.layout = layout;
+    }
+
+    /// Suspend or resume emitting (design 06 §6.5: during play the controller
+    /// belongs to the game). Suspending mutes every held input and cancels
+    /// pending repeats and hold-Select; inputs are still tracked meanwhile,
+    /// so whatever is held when emitting resumes stays muted until released.
+    pub fn set_suspended(&mut self, suspended: bool) {
+        if suspended == self.suspended {
+            return;
+        }
+        self.suspended = suspended;
+        // Resuming changes nothing else: every hold is already muted.
+        if suspended {
+            for hold in self.holds.values_mut() {
+                hold.muted = true;
+            }
+            self.repeat = None;
+            self.select_swap_at = None;
+        }
+    }
+
+    pub fn is_suspended(&self) -> bool {
+        self.suspended
     }
 
     /// Devices seen connected (or sending input) and not since disconnected, ascending.
@@ -388,9 +423,13 @@ impl Mapper {
                 holders: vec![holder],
                 shadows: Vec::new(),
                 seq: self.seq,
+                muted: self.suspended,
             },
         );
         self.last_press_at.insert(control, now);
+        if self.suspended {
+            return;
+        }
         match control {
             Control::Dir(dir) => {
                 out.push(dir.action());
@@ -423,12 +462,16 @@ impl Mapper {
         };
         hold.holders.swap_remove(i);
         if hold.holders.is_empty() {
+            let muted = hold.muted;
             self.holds.remove(&control);
-            self.released(control, now, true, out);
+            if !muted {
+                self.released(control, now, true, out);
+            }
         }
     }
 
-    /// A control's last genuine holder let go (`emit`) or vanished (`!emit`).
+    /// An unmuted control's last genuine holder let go (`emit`) or vanished
+    /// (`!emit`). A muted one has no timer to stop and nothing to emit.
     fn released(&mut self, control: Control, now: u64, emit: bool, out: &mut Vec<NavAction>) {
         match control {
             Control::Dir(dir) => {
@@ -445,13 +488,14 @@ impl Mapper {
         }
     }
 
-    /// The most recently pressed direction still held repeats again, after a fresh delay.
+    /// The most recently pressed direction still held (and not muted) repeats
+    /// again, after a fresh delay.
     fn resume_repeat(&self, now: u64) -> Option<Repeat> {
         self.holds
             .iter()
             .filter_map(|(control, hold)| match control {
-                Control::Dir(dir) => Some((hold.seq, *dir)),
-                Control::Button(_) => None,
+                Control::Dir(dir) if !hold.muted => Some((hold.seq, *dir)),
+                Control::Dir(_) | Control::Button(_) => None,
             })
             .max_by_key(|(seq, _)| *seq)
             .map(|(_, dir)| Repeat {
@@ -471,14 +515,16 @@ impl Mapper {
             hold.shadows.retain(|(d, _)| *d != device);
             hold.holders.retain(|(d, _)| *d != device);
             if hold.holders.is_empty() {
-                gone.push(*control);
+                gone.push((*control, hold.muted));
             }
         }
-        for control in &gone {
+        for (control, _) in &gone {
             self.holds.remove(control);
         }
-        for control in gone {
-            self.released(control, now, false, out);
+        for (control, muted) in gone {
+            if !muted {
+                self.released(control, now, false, out);
+            }
         }
     }
 }
@@ -1070,5 +1116,323 @@ mod tests {
         assert_eq!(r.at(100).button_ts(2, PadButton::DpadDown, true, 0), vec![]);
         assert_eq!(r.at(200).ev(PadEvent::Disconnected { device: 2 }), vec![]);
         assert_eq!(times(&r.run_until(500)), vec![350, 500]);
+    }
+
+    // ---------- Suspension (a game owns the controller) ----------
+
+    /// One step of a suspension scenario, at a time in ms. Buttons and axes
+    /// are on device 1 unless the step names a device.
+    #[derive(Debug, Clone, Copy)]
+    enum Step {
+        Down(u64, PadButton),
+        Up(u64, PadButton),
+        /// A press or release from another device, with a backend timestamp.
+        DeviceButton(u64, u32, PadButton, bool),
+        Axis(u64, PadAxis, f32),
+        Disconnect(u64, u32),
+        /// A game session starts: the controller belongs to the game.
+        Suspend(u64),
+        /// The last session ends.
+        Resume(u64),
+    }
+
+    /// A named scenario: its steps, when to stop ticking, and what it emits.
+    type Scenario = (
+        &'static str,
+        &'static [Step],
+        u64,
+        &'static [(u64, NavAction)],
+    );
+
+    /// Runs `steps` in order, ticking every millisecond in between and up to
+    /// `until`, and returns every emission with its time.
+    fn run_steps(steps: &[Step], until: u64) -> Vec<(u64, NavAction)> {
+        let mut r = Rig::new();
+        let mut log = Vec::new();
+        for step in steps {
+            let t = match *step {
+                Step::Down(t, _)
+                | Step::Up(t, _)
+                | Step::DeviceButton(t, ..)
+                | Step::Axis(t, ..)
+                | Step::Disconnect(t, _)
+                | Step::Suspend(t)
+                | Step::Resume(t) => t,
+            };
+            log.extend(r.run_until(t));
+            let out = match *step {
+                Step::Down(_, b) => r.press(b),
+                Step::Up(_, b) => r.release(b),
+                Step::DeviceButton(_, device, b, pressed) => r.button_ts(device, b, pressed, 0),
+                Step::Axis(_, axis, value) => r.axis(1, axis, value),
+                Step::Disconnect(_, device) => r.ev(PadEvent::Disconnected { device }),
+                Step::Suspend(_) => {
+                    r.m.set_suspended(true);
+                    vec![]
+                }
+                Step::Resume(_) => {
+                    r.m.set_suspended(false);
+                    vec![]
+                }
+            };
+            log.extend(out.into_iter().map(|a| (t, a)));
+        }
+        log.extend(r.run_until(until));
+        log
+    }
+
+    #[test]
+    fn suspension_scenarios() {
+        use PadAxis as A;
+        use PadButton as B;
+        use Step::*;
+        let table: &[Scenario] = &[
+            (
+                "nothing reaches the UI while a game runs",
+                &[
+                    Suspend(0),
+                    Down(10, B::South),
+                    Up(50, B::South),
+                    Down(100, B::DpadDown),
+                    Up(900, B::DpadDown),
+                    Down(1000, B::Select),
+                    Up(1100, B::Select),
+                    Down(1200, B::Select),
+                    Up(2000, B::Select),
+                    Axis(2100, A::LeftX, 0.9),
+                    Axis(2900, A::LeftX, 0.0),
+                    Axis(3000, A::RightTrigger, 1.0),
+                    Axis(3100, A::RightTrigger, 0.0),
+                    Down(3200, B::Start),
+                    Up(3300, B::Start),
+                ],
+                4000,
+                &[],
+            ),
+            (
+                "a press released during the game leaves nothing behind",
+                &[
+                    Suspend(0),
+                    Down(10, B::South),
+                    Up(60, B::South),
+                    Resume(100),
+                    Down(200, B::South),
+                ],
+                300,
+                &[(200, N::Confirm)],
+            ),
+            (
+                "the button that quit the game is swallowed until released",
+                &[
+                    Suspend(0),
+                    Down(1000, B::East),
+                    Resume(1100),
+                    Up(1200, B::East),
+                    Down(1300, B::East),
+                ],
+                1400,
+                &[(1300, N::Back)],
+            ),
+            (
+                "a direction held across the end neither moves nor repeats",
+                &[
+                    Suspend(0),
+                    Down(100, B::DpadDown),
+                    Resume(200),
+                    Up(1500, B::DpadDown),
+                    Down(1600, B::DpadDown),
+                ],
+                1700,
+                &[(1600, N::Down)],
+            ),
+            (
+                "Select held across the end neither swaps nor selects",
+                &[
+                    Suspend(0),
+                    Down(100, B::Select),
+                    Resume(200),
+                    Up(1500, B::Select),
+                    Down(1600, B::Select),
+                    Up(1700, B::Select),
+                ],
+                2000,
+                &[(1700, N::Select)],
+            ),
+            (
+                "a stick held across the end stays silent until centred",
+                &[
+                    Suspend(0),
+                    Axis(100, A::LeftX, 0.9),
+                    Resume(200),
+                    Axis(300, A::LeftX, 0.95),
+                    Axis(400, A::LeftX, 0.0),
+                    Axis(500, A::LeftX, 0.9),
+                ],
+                600,
+                &[(500, N::Right)],
+            ),
+            (
+                "a stick pushed a new way after the end is a new press",
+                &[
+                    Suspend(0),
+                    Axis(100, A::LeftX, 0.6),
+                    Resume(200),
+                    Axis(300, A::LeftY, 0.95),
+                ],
+                400,
+                &[(300, N::Down)],
+            ),
+            (
+                "a trigger held across the end stays silent until released",
+                &[
+                    Suspend(0),
+                    Axis(100, A::RightTrigger, 1.0),
+                    Resume(200),
+                    Axis(300, A::RightTrigger, 0.0),
+                    Axis(400, A::RightTrigger, 1.0),
+                ],
+                500,
+                &[(400, N::PanelRight)],
+            ),
+            (
+                "a direction held when the game starts stops repeating",
+                &[
+                    Down(0, B::DpadDown),
+                    Suspend(100),
+                    Resume(2000),
+                    Up(2100, B::DpadDown),
+                ],
+                3000,
+                &[(0, N::Down)],
+            ),
+            (
+                "a direction held from before the launch is not revived after the game",
+                &[
+                    Down(0, B::DpadDown),
+                    Suspend(100),
+                    Resume(2000),
+                    Down(2100, B::DpadRight),
+                    Up(2200, B::DpadRight),
+                ],
+                3500,
+                &[(0, N::Down), (2100, N::Right)],
+            ),
+            (
+                "Select pressed before the launch does nothing when released in the game",
+                &[Down(0, B::Select), Suspend(100), Up(200, B::Select)],
+                1000,
+                &[],
+            ),
+            (
+                "Select held from before the launch never swaps",
+                &[Down(0, B::Select), Suspend(100), Resume(1000)],
+                2000,
+                &[],
+            ),
+            (
+                "other buttons work at once while a stale one is held",
+                &[
+                    Suspend(0),
+                    Down(100, B::East),
+                    Resume(200),
+                    Down(300, B::South),
+                    Up(350, B::East),
+                ],
+                400,
+                &[(300, N::Confirm)],
+            ),
+            (
+                "a new direction repeats; releasing it does not revive the stale one",
+                &[
+                    Suspend(0),
+                    Down(100, B::DpadDown),
+                    Resume(200),
+                    Down(300, B::DpadRight),
+                    Up(700, B::DpadRight),
+                ],
+                2000,
+                &[(300, N::Right), (650, N::Right)],
+            ),
+            (
+                "repeated suspends and resumes are harmless",
+                &[
+                    Resume(0),
+                    Down(10, B::South),
+                    Suspend(20),
+                    Suspend(30),
+                    Up(40, B::South),
+                    Resume(50),
+                    Resume(60),
+                    Down(70, B::DpadUp),
+                ],
+                100,
+                &[(10, N::Confirm), (70, N::Up)],
+            ),
+            (
+                "duplicate deliveries during the game are still recognised",
+                &[
+                    Suspend(0),
+                    DeviceButton(10, 1, B::South, true),
+                    DeviceButton(13, 2, B::South, true),
+                    Resume(50),
+                    DeviceButton(60, 1, B::South, false),
+                    DeviceButton(62, 2, B::South, false),
+                    Down(200, B::South),
+                ],
+                300,
+                &[(200, N::Confirm)],
+            ),
+            (
+                "a pad disconnected during the game starts fresh",
+                &[
+                    Suspend(0),
+                    Down(10, B::DpadDown),
+                    Disconnect(20, 1),
+                    Resume(30),
+                    Down(40, B::DpadDown),
+                ],
+                100,
+                &[(40, N::Down)],
+            ),
+        ];
+        for (name, steps, until, expected) in table {
+            assert_eq!(run_steps(steps, *until), expected.to_vec(), "{name}");
+        }
+    }
+
+    #[test]
+    fn suspension_cancels_timers_and_reports_its_state() {
+        let mut r = Rig::new();
+        assert!(!r.m.is_suspended());
+        r.press(PadButton::DpadDown);
+        r.at(10).press(PadButton::Select);
+        assert_eq!(r.m.next_deadline(), Some(REPEAT_DELAY_MS));
+        r.m.set_suspended(true);
+        assert!(r.m.is_suspended());
+        assert_eq!(r.m.next_deadline(), None);
+        // Held or newly pressed while suspended: still no timer.
+        r.at(20).press(PadButton::DpadLeft);
+        assert_eq!(r.m.next_deadline(), None);
+        r.m.set_suspended(false);
+        assert!(!r.m.is_suspended());
+        assert_eq!(r.m.next_deadline(), None);
+        // A fresh press after the end arms its timers again.
+        r.at(30).release(PadButton::Select);
+        r.at(40).press(PadButton::Select);
+        assert_eq!(r.m.next_deadline(), Some(40 + HOLD_SELECT_MS));
+    }
+
+    #[test]
+    fn layout_and_devices_are_tracked_while_suspended() {
+        let mut r = Rig::new();
+        r.m.set_suspended(true);
+        r.ev(PadEvent::Connected { device: 5 });
+        r.m.set_layout(ButtonLayout::Nintendo);
+        assert_eq!(r.m.connected_devices(), vec![5]);
+        r.m.set_suspended(false);
+        assert_eq!(
+            r.at(10).button_ts(5, PadButton::South, true, 0),
+            vec![N::Back]
+        );
     }
 }

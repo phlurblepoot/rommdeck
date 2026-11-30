@@ -38,7 +38,7 @@ adb logcat -s RommDeckNative RommDeckLauncher RommDeckSecrets rustls-platform-ve
 3. [ ] A Bluetooth keyboard still types into text fields, and the on-screen keyboard works. Touch works on both screens.
 4. [ ] Connecting and disconnecting a Bluetooth or USB controller while the app is open works.
 5. [ ] HTTPS to your RomM server works with a publicly trusted certificate, or with a private CA installed in Android settings. **Known gap in M1:** a plain self-signed certificate is not supported yet; the "trust this certificate" prompt is not wired into the app. Use plain `http://` on your LAN in that case.
-6. [ ] Returning from RetroArch ends the session: the Now Playing overlay disappears and the save syncs.
+6. [ ] Returning from RetroArch ends the session: the Now Playing overlay disappears, the save syncs, and the controller drives RommDeck's menus again.
 7. [ ] **All-files access:** onboarding shows it as off; "Allow" opens the per-app toggle; after enabling it and coming back it shows as on.
 8. [ ] The token survives an app restart: no re-pairing. Clearing the app's storage asks you to pair again.
 9. [ ] Repeat steps 1, 2 and 6 on the release APK. Release builds strip unused code, so this checks nothing needed was removed.
@@ -49,7 +49,8 @@ adb logcat -s RommDeckNative RommDeckLauncher RommDeckSecrets rustls-platform-ve
 2. [ ] A USB or Bluetooth controller drives the menus, including when the RommDeck window is not focused.
 3. [ ] With two monitors: the game opens on the monitor RommDeck is on. (Choosing the screen comes in M3.)
 4. [ ] Quitting RetroArch ends the session and syncs the save within a few seconds.
-5. [ ] The token survives a restart. It is stored in Windows Credential Manager under `dev.rommdeck.app`.
+5. [ ] While RetroArch runs a game, the controller does nothing in RommDeck behind it: Alt-Tab to RommDeck mid-game and its focus, tab and Now Playing overlay have not changed. (Until the game quits, the controller stays with it even if RommDeck is in front; the mouse and keyboard work.) After you quit, the button you quit with does nothing in RommDeck, and the controller drives the menus again.
+6. [ ] The token survives a restart. It is stored in Windows Credential Manager under `dev.rommdeck.app`.
 
 ## Reporting
 

@@ -265,11 +265,27 @@ fn forward_events(core: &Arc<Core>) {
             let event = match rx.blocking_recv() {
                 Ok(e) => e,
                 // Events only trigger re-queries: missing old ones is harmless.
-                Err(RecvError::Lagged(_)) => continue,
+                // A missed session event must not leave the controller
+                // suspended (or not), so re-read the running games.
+                Err(RecvError::Lagged(_)) => {
+                    let Some(core) = weak.upgrade() else { return };
+                    crate::input::set_game_running(!core.running_games().is_empty());
+                    continue;
+                }
                 Err(RecvError::Closed) => return,
             };
             let Some(core) = weak.upgrade() else { return };
+            let sessions_changed = matches!(
+                event,
+                CoreEvent::SessionStarted { .. } | CoreEvent::SessionEnded { .. }
+            );
             emit(app_event(&core, event));
+            if sessions_changed {
+                // The core's running games are the truth, whatever order the
+                // events arrive in. After SessionEnded, the UI has the event
+                // before any navigation that follows it.
+                crate::input::set_game_running(!core.running_games().is_empty());
+            }
         });
     if let Err(e) = spawned {
         eprintln!("rd_bridge: could not start the event thread: {e}");

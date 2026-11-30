@@ -85,6 +85,30 @@ impl Hub {
         lock(&self.shared.state).mapper.set_layout(layout);
     }
 
+    /// Suspend or resume delivery (design 06 §6.5: during play the controller
+    /// belongs to the game). Suspending also drops actions not yet delivered.
+    /// Inputs are still tracked while suspended; whatever is held when
+    /// delivery resumes stays silent until released ([`Mapper::set_suspended`]).
+    pub fn set_suspended(&self, suspended: bool) {
+        let mut state = lock(&self.shared.state);
+        if state.mapper.is_suspended() == suspended {
+            return;
+        }
+        state.mapper.set_suspended(suspended);
+        if suspended {
+            state.outbox.clear();
+            tracing::info!("a game is running: controller navigation suspended");
+        } else {
+            tracing::info!("controller navigation resumed");
+        }
+        // Timers were cancelled: let the hub thread re-read its deadline.
+        self.shared.wake.notify_all();
+    }
+
+    pub fn is_suspended(&self) -> bool {
+        lock(&self.shared.state).mapper.is_suspended()
+    }
+
     pub fn layout(&self) -> ButtonLayout {
         lock(&self.shared.state).mapper.layout()
     }
@@ -296,6 +320,50 @@ mod tests {
             rx.recv_timeout(WAIT),
             Ok((NavAction::Confirm, ButtonLayout::Xbox))
         );
+    }
+
+    #[test]
+    fn suspended_hub_delivers_nothing_and_resumes_without_stale_presses() {
+        let (hub, clock, rx) = rig();
+        assert!(!hub.is_suspended());
+        // A direction held when the game starts stops at once.
+        hub.push(button(PadButton::DpadDown, true));
+        assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::Down));
+        hub.set_suspended(true);
+        assert!(hub.is_suspended());
+        clock.set(2000);
+        hub.wake();
+        assert_quiet(&rx);
+        // Presses meant for the game reach nobody.
+        hub.push(button(PadButton::DpadDown, false));
+        hub.push(button(PadButton::South, true));
+        hub.push(button(PadButton::South, false));
+        clock.set(2100);
+        hub.push(button(PadButton::East, true));
+        assert_quiet(&rx);
+        // The game ends with East still held: its release does nothing, and
+        // the next presses work.
+        hub.set_suspended(false);
+        assert!(!hub.is_suspended());
+        clock.set(2200);
+        hub.push(button(PadButton::East, false));
+        assert_quiet(&rx);
+        clock.set(2300);
+        hub.push(button(PadButton::East, true));
+        assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::Back));
+    }
+
+    #[test]
+    fn suspending_drops_actions_not_yet_delivered() {
+        let clock = Arc::new(ManualClock::new(0));
+        let hub = Hub::new(clock);
+        // An action the hub thread has not delivered yet.
+        {
+            let mut state = lock(&hub.shared.state);
+            state.outbox.push(NavAction::Confirm);
+        }
+        hub.set_suspended(true);
+        assert!(lock(&hub.shared.state).outbox.is_empty());
     }
 
     #[test]

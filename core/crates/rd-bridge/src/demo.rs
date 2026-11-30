@@ -3,10 +3,13 @@
 //! - pairing approves on the third poll;
 //! - "Harbor Lights" (SNES) returns a save conflict on Play;
 //! - "Starfall Tactics" (GBA) is downloading when the app starts;
-//! - downloads take about six seconds and emit progress events.
+//! - downloads take about six seconds and emit progress events;
+//! - Play (and "Download and play" once the download ends) simulates a
+//!   four-second game session, and the controller is suspended meanwhile, as
+//!   for a real game.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -112,6 +115,37 @@ fn color_for(name: &str) -> u32 {
     };
     let to = |v: f32| ((v + m) * 255.0).round() as u32;
     0xFF00_0000 | (to(r) << 16) | (to(g) << 8) | to(b)
+}
+
+/// Simulated sessions still "running". Changed and applied to the input hub
+/// under one lock, so overlapping sessions cannot leave it in the wrong state.
+static RUNNING_SESSIONS: Mutex<usize> = Mutex::new(0);
+
+fn session_running(started: bool) {
+    let mut running = RUNNING_SESSIONS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    *running = if started {
+        *running + 1
+    } else {
+        running.saturating_sub(1)
+    };
+    crate::input::set_game_running(*running > 0);
+}
+
+/// A pretend game session: SessionStarted now, SessionEnded four seconds later.
+fn simulate_session(id: i64) {
+    session_running(true);
+    emit(AppEvent::SessionStarted { game_id: id });
+    thread::spawn(move || {
+        thread::sleep(Duration::from_secs(4));
+        emit(AppEvent::SessionEnded { game_id: id });
+        session_running(false);
+        emit(AppEvent::Notice {
+            level: NoticeLevel::Success,
+            message: "Save synced to RomM".into(),
+        });
+    });
 }
 
 impl DemoBackend {
@@ -251,7 +285,7 @@ impl DemoBackend {
                     message: format!("{name} is ready to play"),
                 });
                 if play_when_ready {
-                    emit(AppEvent::SessionStarted { game_id });
+                    simulate_session(game_id);
                 }
                 return;
             }
@@ -589,20 +623,8 @@ impl DemoBackend {
             self.lock()?.conflicts = vec![conflict.clone()];
             return Ok(PlayOutcome::Conflict { conflict });
         }
-        self.simulate_session(id);
+        simulate_session(id);
         Ok(PlayOutcome::Launched)
-    }
-
-    fn simulate_session(&self, id: i64) {
-        emit(AppEvent::SessionStarted { game_id: id });
-        thread::spawn(move || {
-            thread::sleep(Duration::from_secs(4));
-            emit(AppEvent::SessionEnded { game_id: id });
-            emit(AppEvent::Notice {
-                level: NoticeLevel::Success,
-                message: "Save synced to RomM".into(),
-            });
-        });
     }
 
     pub fn resolve_conflict(
@@ -642,7 +664,7 @@ impl DemoBackend {
         emit(AppEvent::SyncChanged {
             game_id: Some(conflict.game_id),
         });
-        self.simulate_session(conflict.game_id);
+        simulate_session(conflict.game_id);
         Ok(PlayOutcome::Launched)
     }
 
@@ -699,5 +721,31 @@ impl DemoBackend {
 
     pub fn rescan_emulators(&self) -> Result<Vec<EmulatorInfo>> {
         Ok(self.emulators())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The only test that touches the process-wide input hub in this crate.
+    #[test]
+    fn controller_is_suspended_until_the_last_simulated_session_ends() {
+        // (session started?, hub suspended afterwards)
+        let table = [
+            (true, true),
+            (true, true),
+            (false, true),
+            (false, false),
+            // An extra end never goes negative.
+            (false, false),
+            (true, true),
+            (false, false),
+        ];
+        assert!(!rd_input::is_suspended());
+        for (i, (started, suspended)) in table.into_iter().enumerate() {
+            session_running(started);
+            assert_eq!(rd_input::is_suspended(), suspended, "step {i}");
+        }
     }
 }

@@ -4,6 +4,9 @@
 //! core routes to the surface holding the Control role.
 //!
 //! - [`push`] feeds the process-wide [`Hub`]; [`set_nav_sink`] receives its output.
+//! - [`set_suspended`] stops delivery while a game owns the controller (design
+//!   06 §6.5). Desktop backends read pads in the background, so without it
+//!   the game's input would also drive RommDeck.
 //! - [`Mapper`] is the pure state machine (timings and thresholds are the
 //!   constants re-exported here); [`Hub`] runs it on a timer thread.
 //! - The `sdl` module (feature `sdl`, desktop only) is the SDL3 gamepad backend.
@@ -143,6 +146,19 @@ pub fn layout() -> ButtonLayout {
     HUB.layout()
 }
 
+/// Suspend navigation while a game runs, and resume it when the last one
+/// ends (design 06 §6.5: during play the controller belongs to the game).
+/// Nothing is delivered while suspended, and inputs still held when it
+/// resumes stay silent until released, so the press that quit the game does
+/// not act in RommDeck.
+pub fn set_suspended(suspended: bool) {
+    HUB.set_suspended(suspended);
+}
+
+pub fn is_suspended() -> bool {
+    HUB.is_suspended()
+}
+
 /// Gamepads currently connected, by backend device id, ascending.
 pub fn connected_devices() -> Vec<u32> {
     HUB.connected_devices()
@@ -188,6 +204,22 @@ mod tests {
         press(11, PadButton::South, false);
         assert_eq!(rx.recv_timeout(wait), Ok(NavAction::Back));
         set_layout(ButtonLayout::Xbox);
+
+        // A game runs: the held button and new presses go nowhere.
+        std::thread::sleep(Duration::from_millis(DEDUP_WINDOW_MS + 5));
+        press(11, PadButton::North, true);
+        assert_eq!(rx.recv_timeout(wait), Ok(NavAction::Search));
+        set_suspended(true);
+        assert!(is_suspended());
+        press(11, PadButton::West, true);
+        press(11, PadButton::West, false);
+        set_suspended(false);
+        assert!(!is_suspended());
+        press(11, PadButton::North, false);
+        std::thread::sleep(Duration::from_millis(DEDUP_WINDOW_MS + 5));
+        press(11, PadButton::South, true);
+        press(11, PadButton::South, false);
+        assert_eq!(rx.recv_timeout(wait), Ok(NavAction::Confirm));
 
         push(PadEvent::Disconnected { device: 11 });
         assert!(connected_devices().is_empty());

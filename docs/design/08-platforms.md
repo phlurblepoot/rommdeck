@@ -39,7 +39,7 @@ What each operating system needs beyond the shared design. Reference: `docs/rese
 
 - **Versions:** Windows 10 (1809+) and Windows 11, x64. ARM64 later.
 - **Runtime:** the Flutter Windows runner. The Rust core is a DLL loaded over FFI.
-- **Gamepads:** SDL3 (XInput, Windows.Gaming.Input and HIDAPI drivers for PlayStation and Switch controllers), with background events allowed so pads work whichever RommDeck window has focus. Steam Input's virtual pad works through SDL.
+- **Gamepads:** SDL3 (XInput, Windows.Gaming.Input and HIDAPI drivers for PlayStation and Switch controllers), with background events allowed so pads work whichever RommDeck window has focus. While a game runs the input hub ignores them (see [06](06-multi-display.md#65-input-routing)). Steam Input's virtual pad works through SDL.
 - **Displays:** per-monitor DPI awareness v2 in the app manifest; stable monitor identity from `QueryDisplayConfig`; hot-plug from `WM_DISPLAYCHANGE`.
 - **Emulators:** Job Objects for process-tree tracking, plus window placement with `EnumWindows` / `SetWindowPos` (see [04](04-emulators-launching.md#45-desktop-launching)).
 - **Data:** `%LOCALAPPDATA%\RommDeck`. Credentials in Windows Credential Manager.

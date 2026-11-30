@@ -135,6 +135,7 @@ flowchart LR
   - *Android:* RommDeck re-focuses the Control activity after touch-up. It does not use an accessibility service (NeoStation removed its own after Play Protect warnings).
 - **"Send controller here"** on a Companion screen temporarily makes it interactive, for example to edit its board. In effect it is a temporary swap.
 - **During play** the controller belongs to the game:
+  - On every OS, the Rust hub is suspended from the session's start to its end ([05 §5.6](05-ui.md#56-input-and-focus)). Desktop pads are read in the background, so without this the game's input would also drive RommDeck's menus behind the game. No button or combination is kept for RommDeck during play. Touch, mouse and keyboard on RommDeck's own windows still work, for example for *Quit game* or *keep browsing* on the Dashboard.
   - Android: secondary activities are made non-focusable while a game runs.
   - Windows: non-activating windows.
   - macOS: non-activating panels.

@@ -1,6 +1,7 @@
 //! Gamepad wiring (design 05 §5.6, 06 §6.5): the rd-input hub's navigation
 //! actions go to Flutter as `AppEvent::Nav`. On desktop the SDL3 backend
 //! feeds the hub; on Android the Kotlin glue calls `rd_input::push` over JNI.
+//! While a game runs the hub is suspended ([`set_game_running`]).
 
 use std::sync::Once;
 
@@ -20,6 +21,18 @@ pub(crate) fn start() {
         #[cfg(not(target_os = "android"))]
         rd_input::sdl::start();
     });
+}
+
+/// During play the controller belongs to the game (design 06 §6.5). On
+/// desktop SDL reads pads in the background, so that they work whichever
+/// RommDeck window has focus; the hub therefore also sees every press meant
+/// for the game. So it is suspended while any game session runs, on every OS,
+/// and resumes when the last one ends; inputs still held then stay silent
+/// until released. Nothing is reserved for RommDeck during play: touch, mouse
+/// and keyboard on its own windows still work. Each backend calls this after
+/// every session start or end with whether a game is still running.
+pub(crate) fn set_game_running(running: bool) {
+    rd_input::set_suspended(running);
 }
 
 fn to_bridge(action: rd_input::NavAction) -> NavAction {
