@@ -135,6 +135,8 @@ Details:
 3. `GET /collections`, then `GET /collections/smart`. If no favorites collection exists, RommDeck creates one the first time the user favourites a game.
 4. Record watermarks as the maximum server `updated_at` received per entity type. They are server time, never the device clock.
 
+   Watermarks are recorded only once the whole first sync has finished, so an interrupted first sync starts over; a refresh asked for before then runs the full sync.
+
 Argosy measured about 383 MiB of JSON for 24,000 ROMs, with 45% of it RetroAchievements data. RommDeck keeps list payloads small (no provider metadata, no RA data) and fetches the heavy detail for one game only when its page opens.
 
 ### Delta refresh
@@ -143,13 +145,17 @@ Argosy measured about 383 MiB of JSON for 24,000 ROMs, with 45% of it RetroAchie
 2. `updated_after = watermark − 1 hour` on platforms, ROMs and regular and smart collections. The one-hour overlap tolerates clock skew between server processes. ROM deltas use the same ID-list-then-hydrate pattern as the first sync.
 3. **Removals.** Diff the cheap `/identifiers` lists (ROMs, platforms, collections) against the mirror. A missing item is marked `removed_at`, not deleted. Safety rules (Argosy's lesson):
    - If any identifiers call fails, apply no removals this round.
-   - If more than 20% of the library would disappear at once, ask the user before applying.
+   - If more than 20% of the library would disappear at once, ask the user before applying. The refresh reports how many were held back; once the user agrees, the identifiers are fetched again and only what is still missing is removed.
    - Never delete installed files automatically. A removed game that is installed shows as "No longer on the server", with a button to delete the files.
+   - A platform is marked removed only once none of its games is left.
+   - **Self-healing:** anything the identifiers list but the mirror lacks, or has marked removed, is fetched by id. A removal applied in error, or a game whose `updated_at` is older than the watermark, comes back on the next refresh.
 4. **Per-user data.** RomM does not bump `updated_at` when it changes, so it gets its own passes:
    - On every refresh, fetch the 200 most recently played (`order_by=last_played&order_dir=desc`).
    - Re-hydrate `game_user` for installed and favourite games.
    - Once a day, hydrate it for the whole library in the background.
-5. **Firmware:** once a day, `GET /firmware`. It has no `updated_after`, but the list is small.
+5. **Firmware:** once a day, `GET /firmware`. It has no `updated_after`, but the list is small. It is stored in its own `firmware` table; when the daily jobs last ran is kept in `library_job` (device time, unlike watermarks).
+
+The lists do not show games the server reports `missing_from_fs`, or games the user hid in RomM (`hidden`). Installed games the server removed stay listed as "No longer on the server". A platform is listed while it has games to show, counted in the mirror rather than from `rom_count`, so platforms appear as their games arrive.
 
 ### When refreshes run
 
@@ -174,6 +180,9 @@ Later option: RomM pushes a `scan:done` event over Socket.IO, but only to client
   - Android: `/storage/emulated/0/RommDeck/Library` (the sideload build has all-files access, see [08](08-platforms.md#android)).
   - macOS: `~/RommDeck/Library`.
 - **Install record:** game, root, relative path, the list of files (file id, path, size, SHA-1, verified flag), installed date, size, and last played on this device.
+  - Paths are relative to the root (absolute for linked installs).
+  - A single-file game downloaded with extra files (DLC, updates) uses the multi-file folder layout.
+  - Names from the server are sanitised, so `..`, absolute paths and, on Windows, reserved characters cannot leave the root.
 - **Install states:**
 
 ```mermaid
@@ -210,14 +219,18 @@ stateDiagram-v2
   3. Check the size, then the SHA-1 (or MD5 or CRC when SHA-1 is missing).
   4. Rename atomically into place.
 - **Multi-disc games:** RommDeck writes its own `.m3u` (discs in natural order) when the chosen player wants one (catalog flag `wants_m3u`). The server only generates one inside its zip.
+  - The playlist is written for two or more discs. It lists the descriptors (`.cue`, `.gdi`, `.ccd`, `.mds`, `.toc`) when there are any, else the disc images.
+  - It is recorded in the install (file id 0) and is what a player is handed to launch.
 - **Archives:** when a downloaded file is a zip or 7z and the chosen player cannot open archives (catalog flag `accepts_archives: false`), RommDeck extracts it after verification. Whether to keep the archive is a setting.
+  - Milestone 1 extracts zip only, into a folder named after the archive, where it replaces same-named files and keeps everything else. The archive is then deleted; the keep-archive setting comes later.
 - **The queue:**
   - 2 downloads at a time.
   - "Play now" requests jump to the front.
   - Pause, resume, cancel and reorder.
   - Retries with backoff.
   - The queue survives restarts.
-  - Before starting, check that free space covers the size, plus the extracted size when known, plus 10%.
+  - Before starting, check that free space covers the size, plus the extracted size when known, plus 10%. The check runs when the game is queued and again before each attempt, for the bytes still to come.
+  - **Retry rules:** exponential back-off from 2 seconds, capped at 5 minutes. Five failed attempts mark the download Failed, except while offline: then the cap is a minute and it never gives up. A hash mismatch deletes that file's part and fetches it again. A file whose size on the server differs from the mirror fails at once with "refresh the library".
 - **Download and play.** Pressing Play on a game that is not installed offers "Download and play". The download goes to the top of the queue, shows progress on the tile and in the status bar, and the game launches when it is installed.
 - **Android:** downloads run under a foreground service with a progress notification. On Android 14+, user-initiated data-transfer jobs are used where available. Android 15 limits `dataSync` foreground services to 6 hours per day, so long queues may need to resume later.
 - **Later:** RomM's "send to device" install queue (the `/devices` socket, which needs the device-bound token RommDeck already has), so you can queue downloads to a handheld from RomM's web UI.
@@ -240,11 +253,13 @@ stateDiagram-v2
   - While browsing: the visible page plus the next one.
   - Optional: "Make the whole library available offline" downloads every cover, after showing the size estimate.
 - **Cache cap:** an LRU cache, 2 GB by default on desktop and 1 GB on Android, adjustable.
+- **Format and colour:** thumbnails are lossless WebP (PNG when WebP cannot encode one). The dominant colour is the average of the heaviest of 512 colour buckets, each pixel weighing 1 + 2 × its saturation, so a colourful area beats a larger grey or white border.
+- **LRU bookkeeping:** a file's modification time is its last use (refreshed at most hourly on read). Eviction also runs by itself whenever a twentieth of the cap has been written.
 - **Extra artwork sources** (SteamGridDB, ScreenScraper, iiDB) come in a later milestone. They fill gaps such as logos and heroes per game. The user's choices are stored locally and synced with settings.
 
 ## 2.8 Search, filters and collections
 
-- **Search is local:** FTS5 over the mirror, instant and offline. It covers titles, alternative names, file names, developer, publisher, genre and platform.
+- **Search is local:** FTS5 over the mirror, instant and offline. It covers titles, alternative names, file names, developer, publisher, genre and platform. Every typed word must match as a prefix, so `zel twi` finds "Zelda: Twilight Princess".
 - **Filters** match RomM's: platform, genre, region, language, status, favourites, installed, has saves, has achievements, and players.
 - **Collections:**
   - Regular and smart collections appear as folders.
@@ -257,5 +272,9 @@ stateDiagram-v2
 - The whole catalog stays browsable, with cached artwork.
 - Installed games launch. Save sync is skipped at launch and catches up later (see [03](03-save-sync.md)).
 - Favourites, ratings, status and collection edits are recorded as **intents** in a pending queue and sent when the server is reachable.
+  - Only the newest unsent favourite change per game is kept.
+  - A refresh lays the pending changes over the server's membership, so they stay visible.
+  - A change the server refuses for good (403, 404) is dropped and undone locally. A 401 keeps it until the user reconnects.
+  - Without a known favourites collection, a local stand-in holds favourites until RommDeck finds the server's or creates one named "Favourites".
 - Downloads pause and resume on their own.
 - The status bar shows an offline indicator, and the Sync center lists what is waiting.
