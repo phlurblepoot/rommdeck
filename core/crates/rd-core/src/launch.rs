@@ -31,6 +31,15 @@ pub async fn play(s: &Arc<Shared>, game: GameId, skip_sync: bool) -> Result<Play
     // A crash left a session's save work pending: finish it first.
     s.wait_recovered().await;
     let a = s.require_account()?;
+    let running = s
+        .running
+        .lock()
+        .is_ok_and(|r| r.values().any(|g| g.game == game));
+    if running {
+        return Ok(PlayResult::Error {
+            message: "this game is already running".into(),
+        });
+    }
     let info = a
         .library
         .game(game)?

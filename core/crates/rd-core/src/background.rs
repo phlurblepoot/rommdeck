@@ -62,7 +62,8 @@ async fn connected(s: Arc<Shared>) {
         s.mark_started();
         return;
     };
-    heartbeat(&s).await;
+    // Recovery first: launches wait for it, and it needs no heartbeat (the
+    // stored capabilities pick the 5.4 or 5.5 path).
     let pending: Vec<_> = s
         .recovering
         .lock()
@@ -94,6 +95,7 @@ async fn connected(s: Arc<Shared>) {
         }
     }
     s.mark_recovered();
+    heartbeat(&s).await;
     if let Err(e) = reconcile(&s).await {
         tracing::warn!(error = %e, "start-up reconcile failed");
     }
