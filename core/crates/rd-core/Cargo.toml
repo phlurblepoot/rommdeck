@@ -15,9 +15,6 @@ rd-library.workspace = true
 rd-download.workspace = true
 rd-emu.workspace = true
 rd-sync.workspace = true
-rd-input.workspace = true
-rd-display.workspace = true
-rd-theme.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
@@ -25,3 +22,9 @@ tracing.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+wiremock.workspace = true
+reqwest.workspace = true

@@ -1,0 +1,190 @@
+//! Read models the core hands to the bridge: shaped for screens, not tables
+//! (design 01 §1.4). The bridge copies them into its Dart-facing DTOs.
+
+use std::path::PathBuf;
+
+use chrono::{DateTime, Utc};
+use rd_model::{ConflictContext, GameId, SaveSource, SaveVersionId};
+
+/// What the shell needs to know at a glance.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CoreStatus {
+    pub paired: bool,
+    /// The server address (shown in Settings only).
+    pub server_url: Option<String>,
+    pub username: Option<String>,
+    pub server_version: Option<String>,
+    /// The server answered the last time RommDeck asked.
+    pub online: bool,
+    /// The first library sync has finished at least once.
+    pub library_ready: bool,
+}
+
+/// The answer to "is this a RomM server RommDeck can use?".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServerCheck {
+    /// The address that answered (with the scheme that worked).
+    pub url: String,
+    pub version: String,
+    /// RomM 5.4 or newer.
+    pub supported: bool,
+    /// RomM 5.5 channels and snapshots.
+    pub save_sync_v2: bool,
+    /// Why it cannot be used, when `supported` is false.
+    pub message: Option<String>,
+}
+
+/// A started device pairing: show the code and a QR of the URL.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairingCode {
+    pub user_code: String,
+    pub verification_url: String,
+    pub expires_in_secs: u32,
+    pub interval_secs: u32,
+}
+
+/// One poll of the device pairing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PairPoll {
+    Pending,
+    Approved { username: String },
+    Denied,
+    Expired,
+    Failed { message: String },
+}
+
+/// One side of a save conflict.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ConflictSide {
+    pub device: Option<String>,
+    pub time: Option<DateTime<Utc>>,
+    pub playtime_minutes: Option<u32>,
+    pub screenshot_path: Option<PathBuf>,
+}
+
+/// A stored save conflict, as the prompt shows it (design 03 §3.11).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConflictView {
+    pub id: i64,
+    pub game_id: GameId,
+    pub game_name: String,
+    pub slot: String,
+    /// The lineage's emulator label.
+    pub emulator: String,
+    pub local: ConflictSide,
+    pub server: ConflictSide,
+    pub context: ConflictContext,
+}
+
+/// The answer of the one launch function (design 04 §4.1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PlayResult {
+    /// The emulator started; the session id is the `play_session` row.
+    Launched {
+        session_id: i64,
+    },
+    /// Not installed: offer "Download and play".
+    NeedsDownload,
+    /// No emulator installed for the platform.
+    NeedsEmulator {
+        platform_name: String,
+    },
+    /// A save conflict must be answered first (it is stored with this id).
+    Conflict {
+        conflict: Box<ConflictView>,
+    },
+    Error {
+        message: String,
+    },
+}
+
+/// The user's answer to a conflict.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConflictAnswer {
+    KeepMine,
+    UseTheirs,
+    KeepBoth,
+    /// Pre-launch only: launch on the local save, leave the conflict open.
+    PlayWithoutSync,
+}
+
+impl From<ConflictAnswer> for rd_sync::Resolution {
+    fn from(a: ConflictAnswer) -> Self {
+        match a {
+            ConflictAnswer::KeepMine => Self::KeepMine,
+            ConflictAnswer::UseTheirs => Self::UseTheirs,
+            ConflictAnswer::KeepBoth => Self::KeepBoth,
+            ConflictAnswer::PlayWithoutSync => Self::PlayWithoutSync,
+        }
+    }
+}
+
+/// The sync badge of a game or save line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncBadge {
+    None,
+    Synced,
+    Pending,
+    Conflict,
+    Offline,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SaveVersionView {
+    pub id: SaveVersionId,
+    pub created_at: DateTime<Utc>,
+    /// "This device", or the device that produced it.
+    pub device: Option<String>,
+    pub source: SaveSource,
+    pub size: u64,
+    pub is_head: bool,
+    pub pinned: bool,
+    pub on_server: bool,
+}
+
+/// One save line of a game with its local history (design 03 §3.6).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SaveLineView {
+    pub slot: String,
+    pub emulator: String,
+    pub ext: String,
+    pub status: SyncBadge,
+    pub last_synced: Option<DateTime<Utc>>,
+    pub versions: Vec<SaveVersionView>,
+}
+
+/// The player a game would launch with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerView {
+    /// `retroarch:snes9x`.
+    pub player_id: String,
+    pub name: String,
+    pub installed: bool,
+}
+
+/// An emulator of the catalog on this OS.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EmulatorView {
+    pub id: String,
+    pub name: String,
+    pub installed: bool,
+    /// Executable path, `flatpak:<id>` or Android package.
+    pub location: Option<String>,
+    /// Set by the user ("Browse…") rather than detected.
+    pub user_added: bool,
+    /// Names of the platforms it plays.
+    pub platforms: Vec<String>,
+    /// Setup problems, e.g. "RetroArch's save folder is unknown".
+    pub issues: Vec<String>,
+}
+
+/// The Settings screen, minus the library roots (WIRE-LIBRARY).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SettingsView {
+    pub server_url: Option<String>,
+    pub username: Option<String>,
+    pub device_name: String,
+    pub emulators: Vec<EmulatorView>,
+    /// `all | auto | off` (states sync is Milestone 4; always `off` now).
+    pub states_mode: String,
+}

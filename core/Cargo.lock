@@ -1762,22 +1762,23 @@ dependencies = [
  "anyhow",
  "chrono",
  "rd-db",
- "rd-display",
  "rd-download",
  "rd-emu",
- "rd-input",
  "rd-library",
  "rd-media",
  "rd-model",
  "rd-platform",
  "rd-romm",
  "rd-sync",
- "rd-theme",
+ "reqwest",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror",
  "tokio",
  "tracing",
+ "uuid",
+ "wiremock",
 ]
 
 [[package]]
@@ -1965,6 +1966,7 @@ name = "rd_bridge"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "chrono",
  "flutter_rust_bridge",
  "jni",
  "ndk-context",
@@ -1973,6 +1975,7 @@ dependencies = [
  "rd-model",
  "rd-platform",
  "rustls-platform-verifier",
+ "tempfile",
  "tokio",
 ]
 
