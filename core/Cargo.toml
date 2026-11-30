@@ -47,6 +47,8 @@ hex = "0.4"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 tempfile = "3"
 wiremock = "0.6"
+# Desktop gamepads (rd-input feature `sdl`); subsystems are chosen in rd-input.
+sdl3-sys = { version = "0.7.3", default-features = false }
 
 [profile.release]
 lto = "thin"

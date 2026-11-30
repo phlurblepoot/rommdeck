@@ -5,7 +5,26 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+# Desktop gamepad backend: SDL3 built from source and linked statically (needs
+# CMake and a C compiler). Enabled by rd_bridge for non-Android targets only.
+sdl = ["dep:sdl3-sys"]
+
 [dependencies]
 rd-model.workspace = true
 serde.workspace = true
 tracing.workspace = true
+# Only the subsystems the gamepad API needs: joystick, HIDAPI, sensors (and events).
+sdl3-sys = { workspace = true, optional = true, features = [
+    "build-from-source-static",
+    "sdl-unix-console-build",
+    "no-sdl-audio",
+    "no-sdl-video",
+    "no-sdl-gpu",
+    "no-sdl-render",
+    "no-sdl-camera",
+    "no-sdl-dialog",
+    "no-sdl-tray",
+    "no-sdl-power",
+    "no-sdl-haptic",
+] }

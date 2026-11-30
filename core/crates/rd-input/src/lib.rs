@@ -6,6 +6,7 @@
 //! - [`push`] feeds the process-wide [`Hub`]; [`set_nav_sink`] receives its output.
 //! - [`Mapper`] is the pure state machine (timings and thresholds are the
 //!   constants re-exported here); [`Hub`] runs it on a timer thread.
+//! - The `sdl` module (feature `sdl`, desktop only) is the SDL3 gamepad backend.
 
 use serde::{Deserialize, Serialize};
 
@@ -104,6 +105,8 @@ pub enum ButtonLayout {
 mod clock;
 mod hub;
 mod mapper;
+#[cfg(feature = "sdl")]
+pub mod sdl;
 
 use std::sync::LazyLock;
 
