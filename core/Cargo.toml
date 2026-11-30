@@ -47,6 +47,8 @@ hex = "0.4"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 tempfile = "3"
 wiremock = "0.6"
+libc = "0.2"
+windows = "0.62"
 
 [profile.release]
 lto = "thin"
