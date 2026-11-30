@@ -1,0 +1,10 @@
+id: gba
+name: Game Boy Advance
+aliases: [gba2players]
+players:
+  - { player: retroarch, core: mgba }
+bios:
+  - file: gba_bios.bin
+    md5: a860e8c0b6d573d191e4ec7db1b1e4f6
+    required: false
+    description: Game Boy Advance BIOS (mGBA has a built-in replacement)

@@ -1,0 +1,6 @@
+id: snes
+name: Super Nintendo Entertainment System
+aliases: [snes-msu1, snesna]
+players:
+  - { player: retroarch, core: snes9x }
+  - { player: retroarch, core: bsnes }

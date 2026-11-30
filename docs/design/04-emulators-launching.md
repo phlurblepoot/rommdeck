@@ -82,6 +82,8 @@ save_profile: retroarch               # resolved from retroarch.cfg (03 §3.5)
 - Locations: `{retroarch.config}`, `{retroarch.cores}`, `{bios.dir}`, `{steam}`.
 - Session: `{session.overrides}`, `{display.index}`, `{display.x}`, `{display.y}`.
 
+The YAML above is abridged. The authoritative schema, with every field and placeholder, is `data/catalog/README.md`. It adds conditional extras and arguments (`if:` groups), per-OS install-location placeholders (`{home}`, `{install.dir}`, `{xdg.*}`, `{storage.primary}`, `{env.*}`), `session_overrides`, and per-core capability flags. `{display.index}` is 1-based.
+
 Android intents use explicit components and typed extras, the same model Cocoon's and iiSU's data use, expressed in RommDeck's own schema. Desktop launches use an executable plus an argument template, like ES-DE or Playnite.
 
 ## 4.3 Detecting emulators and choosing a player

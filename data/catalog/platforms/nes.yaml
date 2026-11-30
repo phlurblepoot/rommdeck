@@ -1,0 +1,7 @@
+id: nes
+name: Nintendo Entertainment System
+aliases: []
+players:
+  - { player: retroarch, core: fceumm }
+  - { player: retroarch, core: nestopia }
+  - { player: retroarch, core: mesen }

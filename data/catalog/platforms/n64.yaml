@@ -1,0 +1,6 @@
+id: n64
+name: Nintendo 64
+aliases: []
+players:
+  - { player: mupen64plus_fz }                       # Android only
+  - { player: retroarch, core: mupen64plus_next }

@@ -1,0 +1,6 @@
+id: sfam
+name: Super Famicom
+aliases: [sfc, superfamicom]
+players:
+  - { player: retroarch, core: snes9x }
+  - { player: retroarch, core: bsnes }

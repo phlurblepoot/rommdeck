@@ -10,6 +10,8 @@ use std::sync::Mutex;
 pub use rd_model::Os;
 
 pub mod android;
+#[cfg(not(target_os = "android"))]
+pub mod desktop;
 
 /// Folders the app uses. Provided by the host (Flutter) at start-up, because
 /// only it knows the platform's app-data and documents locations.

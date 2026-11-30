@@ -54,6 +54,9 @@ keyring-core = "1.1"
 windows-native-keyring-store = { version = "1.1", default-features = false }
 apple-native-keyring-store = { version = "1.0.3", features = ["keychain"] }
 zbus-secret-service-keyring-store = { version = "1.0.1", features = ["crypto-rust"] }
+# Desktop launcher (rd-platform::desktop).
+libc = "0.2"
+windows = "0.62"
 
 [profile.release]
 lto = "thin"

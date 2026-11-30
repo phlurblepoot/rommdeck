@@ -1,0 +1,7 @@
+id: famicom
+name: Family Computer
+aliases: [fc]
+players:
+  - { player: retroarch, core: fceumm }
+  - { player: retroarch, core: nestopia }
+  - { player: retroarch, core: mesen }

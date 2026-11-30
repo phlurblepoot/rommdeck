@@ -1,0 +1,7 @@
+id: gb
+name: Game Boy
+aliases: [gb2players]
+players:
+  - { player: retroarch, core: gambatte }
+  - { player: retroarch, core: sameboy }
+  - { player: retroarch, core: mgba }

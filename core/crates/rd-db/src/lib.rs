@@ -5,7 +5,9 @@
 //! build understands is an error, and the data is left untouched (design 01 §1.5).
 //!
 //! Adding a migration: append a new `(version, sql)` entry to [`MIGRATIONS`]
-//! with the next number. Never edit a migration that has shipped.
+//! with a higher number. Never edit a migration that has shipped. Numbers are
+//! reserved per change, so a branch may skip one that another branch adds
+//! (for example 1 and 3 without 2): versions only have to increase.
 
 use std::path::Path;
 
@@ -13,8 +15,12 @@ use rusqlite::Connection;
 
 pub use rusqlite;
 
-/// Every migration, in order. Index + 1 is the schema version it produces.
-pub const MIGRATIONS: &[(u32, &str)] = &[(1, include_str!("../migrations/0001_init.sql"))];
+/// Every migration, in increasing version order. The number is the schema
+/// version it produces; gaps are allowed (see the module docs).
+pub const MIGRATIONS: &[(u32, &str)] = &[
+    (1, include_str!("../migrations/0001_init.sql")),
+    (3, include_str!("../migrations/0003_emu.sql")),
+];
 
 /// The schema version this build writes.
 pub const SCHEMA_VERSION: u32 = MIGRATIONS[MIGRATIONS.len() - 1].0;
@@ -115,6 +121,14 @@ mod tests {
             }
             other => panic!("expected TooNew, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn migration_versions_increase() {
+        assert!(
+            MIGRATIONS.windows(2).all(|w| w[0].0 < w[1].0),
+            "migration versions must be strictly increasing"
+        );
     }
 
     #[test]
