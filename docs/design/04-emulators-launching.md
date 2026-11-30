@@ -160,7 +160,7 @@ A session row is written to SQLite *before* the emulator starts. It holds the ga
 | Android | No process information is available, so RommDeck combines signals: (1) its own activity on the Control display resumes or regains focus; (2) on multi-display setups, its activity on the game's display regains focus; (3) optionally, with the user-granted Usage Access permission, `UsageStatsManager` shows the emulator has left the foreground (end after several misses, as Argosy does). |
 
 - **"Maybe open" on Android.** After an Android session ends, the emulator may only be paused in the background. RommDeck marks each emulator package "maybe open" with its last game, until another game launches with that emulator or the device reboots (NeoStation's approach). While a game is "maybe open", background sync never writes its saves (see [03](03-save-sync.md#39-when-sync-runs)).
-- **Short sessions** (under 30 seconds with no save write) are discarded.
+- **Short sessions** (under 30 seconds with no save write) are discarded. Their play time is held back until the session's save work has finished, so a discarded session never reaches RomM.
 - **Recovery.** If RommDeck was killed during a session, the next start finds the open session row, runs the post-session save work, and estimates play time from the last heartbeat.
 
 ## 4.8 BIOS and firmware
