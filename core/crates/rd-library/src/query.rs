@@ -263,7 +263,7 @@ pub fn games(
     if let Some(search) = q.search.as_deref().and_then(fts_query) {
         let n = push(&mut args, Value::Text(search));
         conds.push(format!(
-            "g.id IN (SELECT game_id FROM game_fts WHERE game_fts MATCH ?{n} AND server_id = g.server_id)"
+            "g.id IN (SELECT game_id FROM game_fts WHERE game_fts MATCH ?{n} AND server_id = ?1)"
         ));
     }
     if q.installed_only {
