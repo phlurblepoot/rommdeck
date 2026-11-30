@@ -833,6 +833,11 @@ async fn the_queue_state_machine() {
         .unwrap();
     assert_eq!(order(&env), vec![(3, Queued), (2, Queued), (1, Queued)]);
 
+    // Reorder: game 1 moves up.
+    env.manager.set_priority(GameId(1), 7).unwrap();
+    assert_eq!(order(&env), vec![(1, Queued), (3, Queued), (2, Queued)]);
+    env.manager.set_priority(GameId(1), 0).unwrap();
+
     env.manager.pause(GameId(2)).unwrap();
     assert_eq!(order(&env), vec![(3, Queued), (1, Queued), (2, Paused)]);
     env.manager.pause(GameId(2)).unwrap(); // no-op

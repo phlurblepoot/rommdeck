@@ -254,6 +254,21 @@ impl DownloadManager {
         Ok(())
     }
 
+    /// Reorder the queue: give a queued game a new priority (higher
+    /// downloads sooner). A running download is not interrupted.
+    pub fn set_priority(&self, game: GameId, priority: i32) -> anyhow::Result<()> {
+        self.inner.with_db(|conn| {
+            Ok(queue::set_priority(
+                conn,
+                self.inner.server,
+                game,
+                priority,
+            )?)
+        })?;
+        self.inner.notify.notify_waiters();
+        Ok(())
+    }
+
     /// Pause a queued or running download (the part file stays).
     pub fn pause(&self, game: GameId) -> anyhow::Result<()> {
         let paused = self

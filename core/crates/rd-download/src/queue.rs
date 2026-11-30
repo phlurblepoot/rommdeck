@@ -545,6 +545,21 @@ pub(crate) fn fail(
     Ok(n > 0)
 }
 
+/// Set a queued game's priority (reordering the queue); false when the game
+/// has no download rows.
+pub(crate) fn set_priority(
+    conn: &Connection,
+    server: ServerId,
+    game: GameId,
+    priority: i32,
+) -> rusqlite::Result<bool> {
+    let n = conn.execute(
+        "UPDATE download SET priority = ?3 WHERE server_id = ?1 AND game_id = ?2",
+        params![server.0, game.0, priority],
+    )?;
+    Ok(n > 0)
+}
+
 /// Pause a queued or running game; false when it was neither.
 pub(crate) fn pause(conn: &Connection, server: ServerId, game: GameId) -> rusqlite::Result<bool> {
     let n = conn.execute(
