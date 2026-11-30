@@ -11,3 +11,11 @@ anyhow.workspace = true
 thiserror.workspace = true
 serde.workspace = true
 tracing.workspace = true
+
+# Android implementations in src/android.rs (JNI to the Kotlin glue).
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22"
+serde_json.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
