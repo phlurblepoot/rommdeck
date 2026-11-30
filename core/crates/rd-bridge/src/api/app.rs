@@ -34,6 +34,7 @@ pub(crate) fn emit(event: AppEvent) {
 /// Start (or re-attach to) the core. Safe to call from every surface: the first
 /// call creates the backend, later calls return the current status.
 pub async fn app_start(config: StartConfig) -> Result<AppStatus> {
+    crate::input::start();
     {
         let mut guard = BACKEND
             .write()

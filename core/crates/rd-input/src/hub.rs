@@ -1,0 +1,315 @@
+//! The running hub: a [`Mapper`] behind a lock, fed by any number of backend
+//! threads, plus one hub thread that fires timers and delivers actions.
+//!
+//! Every action reaches the sink from the hub thread, in the order the mapper
+//! produced it, never from the caller of [`Hub::push`]. So backends (JNI, the
+//! SDL thread) never block on the UI, and the sink may call back into the hub.
+
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+
+use crate::clock::{Clock, SystemClock};
+use crate::mapper::Mapper;
+use crate::{ButtonLayout, NavAction, PadEvent};
+
+type Sink = Arc<dyn Fn(NavAction) + Send + Sync>;
+
+/// A gamepad hub instance. The process-wide one sits behind [`crate::push`];
+/// tests build their own with a [`crate::ManualClock`].
+pub struct Hub {
+    shared: Arc<Shared>,
+}
+
+struct Shared {
+    clock: Arc<dyn Clock>,
+    state: Mutex<State>,
+    wake: Condvar,
+    sink: Mutex<Option<Sink>>,
+}
+
+struct State {
+    mapper: Mapper,
+    outbox: Vec<NavAction>,
+    thread_running: bool,
+    shutdown: bool,
+}
+
+impl Hub {
+    pub fn new(clock: Arc<dyn Clock>) -> Self {
+        Self {
+            shared: Arc::new(Shared {
+                clock,
+                state: Mutex::new(State {
+                    mapper: Mapper::default(),
+                    outbox: Vec::new(),
+                    thread_running: false,
+                    shutdown: false,
+                }),
+                wake: Condvar::new(),
+                sink: Mutex::new(None),
+            }),
+        }
+    }
+
+    /// A hub on the real clock.
+    pub fn with_system_clock() -> Self {
+        Self::new(Arc::new(SystemClock::new()))
+    }
+
+    /// Where actions go. Replaces any earlier sink. Actions produced while no
+    /// sink is set are dropped.
+    pub fn set_sink(&self, sink: impl Fn(NavAction) + Send + Sync + 'static) {
+        *lock(&self.shared.sink) = Some(Arc::new(sink));
+    }
+
+    /// Feed one raw event. Returns at once; resulting actions are delivered by
+    /// the hub thread.
+    pub fn push(&self, event: PadEvent) {
+        let now = self.shared.clock.now_ms();
+        let mut state = lock(&self.shared.state);
+        let State { mapper, outbox, .. } = &mut *state;
+        mapper.handle(event, now, outbox);
+        self.ensure_thread(&mut state);
+        self.shared.wake.notify_all();
+    }
+
+    /// Re-check timers now. Only needed after moving a manual clock.
+    pub fn wake(&self) {
+        let mut state = lock(&self.shared.state);
+        self.ensure_thread(&mut state);
+        self.shared.wake.notify_all();
+    }
+
+    pub fn set_layout(&self, layout: ButtonLayout) {
+        lock(&self.shared.state).mapper.set_layout(layout);
+    }
+
+    pub fn layout(&self) -> ButtonLayout {
+        lock(&self.shared.state).mapper.layout()
+    }
+
+    /// Gamepads currently connected, by backend device id.
+    pub fn connected_devices(&self) -> Vec<u32> {
+        lock(&self.shared.state).mapper.connected_devices()
+    }
+
+    fn ensure_thread(&self, state: &mut State) {
+        if state.thread_running {
+            return;
+        }
+        let shared = Arc::clone(&self.shared);
+        match std::thread::Builder::new()
+            .name("rd-input-hub".into())
+            .spawn(move || run(&shared))
+        {
+            Ok(_) => state.thread_running = true,
+            Err(err) => tracing::warn!(%err, "could not start the input hub thread"),
+        }
+    }
+}
+
+impl Drop for Hub {
+    fn drop(&mut self) {
+        lock(&self.shared.state).shutdown = true;
+        self.shared.wake.notify_all();
+    }
+}
+
+/// The hub thread: fire due timers, deliver, sleep until the next deadline.
+fn run(shared: &Shared) {
+    let mut state = lock(&shared.state);
+    loop {
+        if state.shutdown {
+            return;
+        }
+        let now = shared.clock.now_ms();
+        let State { mapper, outbox, .. } = &mut *state;
+        mapper.tick(now, outbox);
+        if !state.outbox.is_empty() {
+            let actions = std::mem::take(&mut state.outbox);
+            drop(state);
+            deliver(shared, &actions);
+            state = lock(&shared.state);
+            continue;
+        }
+        state = match state.mapper.next_deadline() {
+            Some(deadline) => {
+                let wait = Duration::from_millis(deadline.saturating_sub(now).max(1));
+                shared
+                    .wake
+                    .wait_timeout(state, wait)
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .0
+            }
+            None => shared
+                .wake
+                .wait(state)
+                .unwrap_or_else(PoisonError::into_inner),
+        };
+    }
+}
+
+fn deliver(shared: &Shared, actions: &[NavAction]) {
+    let Some(sink) = lock(&shared.sink).clone() else {
+        tracing::trace!(?actions, "no navigation sink; dropped");
+        return;
+    };
+    for action in actions {
+        if catch_unwind(AssertUnwindSafe(|| sink(*action))).is_err() {
+            tracing::error!(?action, "navigation sink panicked");
+        }
+    }
+}
+
+/// The hub's state stays consistent across a panic elsewhere, so a poisoned
+/// lock is still usable.
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::mpsc::{Receiver, channel};
+
+    use super::*;
+    use crate::clock::ManualClock;
+    use crate::{PadAxis, PadButton};
+
+    const WAIT: Duration = Duration::from_secs(5);
+
+    fn rig() -> (Hub, Arc<ManualClock>, Receiver<NavAction>) {
+        let clock = Arc::new(ManualClock::new(0));
+        let hub = Hub::new(clock.clone());
+        let (tx, rx) = channel();
+        let tx = Mutex::new(tx);
+        hub.set_sink(move |a| {
+            let _ = tx.lock().unwrap().send(a);
+        });
+        (hub, clock, rx)
+    }
+
+    fn button(button: PadButton, pressed: bool) -> PadEvent {
+        PadEvent::Button {
+            device: 1,
+            button,
+            pressed,
+            timestamp_ms: 0,
+        }
+    }
+
+    fn assert_quiet(rx: &Receiver<NavAction>) {
+        assert_eq!(rx.recv_timeout(Duration::from_millis(100)).ok(), None);
+    }
+
+    #[test]
+    fn delivers_presses_and_timer_driven_repeats_from_its_thread() {
+        let (hub, clock, rx) = rig();
+        hub.push(button(PadButton::DpadDown, true));
+        assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::Down));
+        assert_quiet(&rx);
+
+        clock.set(349);
+        hub.wake();
+        assert_quiet(&rx);
+
+        clock.set(350);
+        hub.wake();
+        assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::Down));
+
+        clock.set(400);
+        hub.push(button(PadButton::DpadDown, false));
+        clock.set(5000);
+        hub.wake();
+        assert_quiet(&rx);
+    }
+
+    #[test]
+    fn delivers_in_order_and_runs_hold_select() {
+        let (hub, clock, rx) = rig();
+        hub.push(button(PadButton::Select, true));
+        hub.push(button(PadButton::South, true));
+        hub.push(PadEvent::Axis {
+            device: 1,
+            axis: PadAxis::LeftX,
+            value: 1.0,
+            timestamp_ms: 0,
+        });
+        assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::Confirm));
+        assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::Right));
+        // Both timers are overdue: they fire in deadline order (repeat at 350, swap at 600).
+        clock.set(600);
+        hub.wake();
+        assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::Right));
+        assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::SwapScreens));
+    }
+
+    #[test]
+    fn layout_and_devices_are_queryable() {
+        let (hub, _clock, rx) = rig();
+        assert_eq!(hub.layout(), ButtonLayout::Xbox);
+        hub.set_layout(ButtonLayout::Nintendo);
+        assert_eq!(hub.layout(), ButtonLayout::Nintendo);
+        hub.push(PadEvent::Connected { device: 4 });
+        assert_eq!(hub.connected_devices(), vec![4]);
+        hub.push(PadEvent::Button {
+            device: 4,
+            button: PadButton::East,
+            pressed: true,
+            timestamp_ms: 0,
+        });
+        assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::Confirm));
+        hub.push(PadEvent::Disconnected { device: 4 });
+        assert!(hub.connected_devices().is_empty());
+    }
+
+    #[test]
+    fn a_panicking_sink_does_not_stop_the_hub() {
+        let (hub, _clock, _rx) = rig();
+        let (tx, rx) = channel();
+        let tx = Mutex::new(tx);
+        hub.set_sink(move |a| {
+            if a == NavAction::Back {
+                panic!("sink failure");
+            }
+            let _ = tx.lock().unwrap().send(a);
+        });
+        hub.push(button(PadButton::East, true));
+        hub.push(button(PadButton::South, true));
+        assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::Confirm));
+    }
+
+    #[test]
+    fn sink_may_call_back_into_the_hub() {
+        let clock = Arc::new(ManualClock::new(0));
+        let hub = Arc::new(Hub::new(clock));
+        let (tx, rx) = channel();
+        let tx = Mutex::new(tx);
+        let weak = Arc::downgrade(&hub);
+        hub.set_sink(move |a| {
+            if let Some(hub) = weak.upgrade() {
+                let _ = tx.lock().unwrap().send((a, hub.layout()));
+            }
+        });
+        hub.push(button(PadButton::South, true));
+        assert_eq!(
+            rx.recv_timeout(WAIT),
+            Ok((NavAction::Confirm, ButtonLayout::Xbox))
+        );
+    }
+
+    #[test]
+    fn real_clock_repeats_a_held_direction() {
+        let hub = Hub::with_system_clock();
+        let (tx, rx) = channel();
+        let tx = Mutex::new(tx);
+        hub.set_sink(move |a| {
+            let _ = tx.lock().unwrap().send(a);
+        });
+        hub.push(button(PadButton::DpadUp, true));
+        assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::Up));
+        // The first repeat comes from the hub's own timer, about 350 ms later.
+        assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::Up));
+        hub.push(button(PadButton::DpadUp, false));
+    }
+}

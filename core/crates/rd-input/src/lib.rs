@@ -2,6 +2,11 @@
 //! capture on Android) pushes raw [`PadEvent`]s; the hub de-duplicates them,
 //! applies the button layout and key repeat, and emits [`NavAction`]s that the
 //! core routes to the surface holding the Control role.
+//!
+//! - [`push`] feeds the process-wide [`Hub`]; [`set_nav_sink`] receives its output.
+//! - [`Mapper`] is the pure state machine (timings and thresholds are the
+//!   constants re-exported here); [`Hub`] runs it on a timer thread.
+//! - The `sdl` module (feature `sdl`, desktop only) is the SDL3 gamepad backend.
 
 use serde::{Deserialize, Serialize};
 
@@ -38,6 +43,11 @@ pub enum PadAxis {
 }
 
 /// A raw event from a backend. `device` distinguishes controllers.
+///
+/// Axis values are normalised: sticks -1.0..=1.0 with Y negative upwards,
+/// triggers 0.0..=1.0. `timestamp_ms` is the backend's own event time (any
+/// origin, 0 if unknown); the hub times everything with its own clock and uses
+/// it only to recognise the same press delivered twice.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum PadEvent {
     Button {
@@ -92,53 +102,94 @@ pub enum ButtonLayout {
 
 // ---------- Hub entry points (stable contract) ----------
 
-use std::sync::Mutex;
+mod clock;
+mod hub;
+mod mapper;
+#[cfg(feature = "sdl")]
+pub mod sdl;
 
-type NavSink = Box<dyn Fn(NavAction) + Send + Sync>;
+use std::sync::LazyLock;
 
-static NAV_SINK: Mutex<Option<NavSink>> = Mutex::new(None);
+pub use clock::{Clock, ManualClock, SystemClock};
+pub use hub::Hub;
+pub use mapper::{
+    AXIS_ENGAGE, AXIS_RELEASE, AXIS_SWITCH_MARGIN, DEDUP_WINDOW_MS, HOLD_SELECT_MS, Mapper,
+    REPEAT_ACCEL_STEP_MS, REPEAT_DELAY_MS, REPEAT_MIN_INTERVAL_MS, REPEAT_START_INTERVAL_MS,
+    action_for_button,
+};
+
+/// The process-wide hub every backend feeds.
+static HUB: LazyLock<Hub> = LazyLock::new(Hub::with_system_clock);
 
 /// Where navigation actions go (set once by the bridge, which forwards them to
-/// the surface holding Control).
+/// the surface holding Control). Replaces any earlier sink. The sink is called
+/// from the hub's own thread, one action at a time, in order.
 pub fn set_nav_sink(sink: impl Fn(NavAction) + Send + Sync + 'static) {
-    if let Ok(mut s) = NAV_SINK.lock() {
-        *s = Some(Box::new(sink));
-    }
+    HUB.set_sink(sink);
 }
 
-/// Feed a raw event from any backend. Placeholder mapping (no repeat, no
-/// analog, fixed Xbox layout) until the full hub lands.
+/// Feed a raw event from any backend. Thread-safe and non-blocking: actions
+/// are delivered to the sink from the hub thread, not from the caller.
 pub fn push(event: PadEvent) {
-    let PadEvent::Button {
-        button,
-        pressed: true,
-        ..
-    } = event
-    else {
-        return;
-    };
-    let action = match button {
-        PadButton::DpadUp => NavAction::Up,
-        PadButton::DpadDown => NavAction::Down,
-        PadButton::DpadLeft => NavAction::Left,
-        PadButton::DpadRight => NavAction::Right,
-        PadButton::South => NavAction::Confirm,
-        PadButton::East => NavAction::Back,
-        PadButton::West => NavAction::Options,
-        PadButton::North => NavAction::Search,
-        PadButton::LeftShoulder => NavAction::TabPrev,
-        PadButton::RightShoulder => NavAction::TabNext,
-        PadButton::LeftTrigger => NavAction::PanelLeft,
-        PadButton::RightTrigger => NavAction::PanelRight,
-        PadButton::Start => NavAction::Start,
-        PadButton::Select => NavAction::Select,
-        PadButton::LeftStick => NavAction::LetterPrev,
-        PadButton::RightStick => NavAction::LetterNext,
-        PadButton::Guide => return,
-    };
-    if let Ok(s) = NAV_SINK.lock()
-        && let Some(sink) = s.as_ref()
-    {
-        sink(action);
+    HUB.push(event);
+}
+
+/// Choose the face-button convention for presses from now on.
+pub fn set_layout(layout: ButtonLayout) {
+    HUB.set_layout(layout);
+}
+
+pub fn layout() -> ButtonLayout {
+    HUB.layout()
+}
+
+/// Gamepads currently connected, by backend device id, ascending.
+pub fn connected_devices() -> Vec<u32> {
+    HUB.connected_devices()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+    use std::sync::mpsc::channel;
+    use std::time::Duration;
+
+    use super::*;
+
+    /// The only test that touches the process-wide hub.
+    #[test]
+    fn global_entry_points_drive_the_shared_hub() {
+        let (tx, rx) = channel();
+        let tx = Mutex::new(tx);
+        set_nav_sink(move |a| {
+            let _ = tx.lock().unwrap().send(a);
+        });
+        let wait = Duration::from_secs(5);
+        let press = |device, button, pressed| {
+            push(PadEvent::Button {
+                device,
+                button,
+                pressed,
+                timestamp_ms: 0,
+            })
+        };
+
+        assert_eq!(layout(), ButtonLayout::Xbox);
+        push(PadEvent::Connected { device: 11 });
+        assert_eq!(connected_devices(), vec![11]);
+        press(11, PadButton::South, true);
+        press(11, PadButton::South, false);
+        assert_eq!(rx.recv_timeout(wait), Ok(NavAction::Confirm));
+
+        set_layout(ButtonLayout::Nintendo);
+        assert_eq!(layout(), ButtonLayout::Nintendo);
+        std::thread::sleep(Duration::from_millis(DEDUP_WINDOW_MS + 5));
+        press(11, PadButton::South, true);
+        press(11, PadButton::South, false);
+        assert_eq!(rx.recv_timeout(wait), Ok(NavAction::Back));
+        set_layout(ButtonLayout::Xbox);
+
+        push(PadEvent::Disconnected { device: 11 });
+        assert!(connected_devices().is_empty());
     }
 }

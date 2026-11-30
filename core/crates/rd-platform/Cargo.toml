@@ -17,5 +17,18 @@ tracing.workspace = true
 jni = "0.22"
 serde_json.workspace = true
 
+# KeyringCredentialStore: Windows Credential Manager, macOS Keychain, Secret Service.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keyring-core.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-native-keyring-store.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store.workspace = true
+
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dependencies]
+zbus-secret-service-keyring-store.workspace = true
+
 [dev-dependencies]
 serde_json.workspace = true

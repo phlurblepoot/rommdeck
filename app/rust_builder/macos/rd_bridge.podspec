@@ -39,6 +39,8 @@ A new Flutter FFI plugin project.
     'DEFINES_MODULE' => 'YES',
     # Flutter.framework does not contain a i386 slice.
     'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386',
-    'OTHER_LDFLAGS' => '-force_load ${BUILT_PRODUCTS_DIR}/librd_bridge.a',
+    # SDL3 (desktop gamepads, statically linked into the Rust library) needs these system
+    # frameworks; rustc cannot pass framework flags through a staticlib.
+    'OTHER_LDFLAGS' => '-force_load ${BUILT_PRODUCTS_DIR}/librd_bridge.a -framework IOKit -framework ForceFeedback -framework GameController -framework Carbon -framework Cocoa -framework Foundation -framework CoreVideo -framework CoreMedia -weak_framework CoreHaptics -weak_framework UniformTypeIdentifiers -liconv',
   }
 end
