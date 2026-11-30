@@ -138,7 +138,10 @@ void main() {
     // "Get started" has focus.
     await press(tester, LogicalKeyboardKey.enter);
     expect(find.text('Your RomM server'), findsOneWidget);
-    // The address field has focus; demo mode pre-fills it. Down → Continue.
+    // The address field has focus. Type the address (only demo builds pre-fill
+    // it), then Down → Continue.
+    await tester.enterText(find.byType(TextField), 'https://romm.example');
+    await tester.pump();
     await press(tester, LogicalKeyboardKey.arrowDown);
     await press(tester, LogicalKeyboardKey.enter);
     expect(bridge.calls, contains('pairStart https://romm.example'));
