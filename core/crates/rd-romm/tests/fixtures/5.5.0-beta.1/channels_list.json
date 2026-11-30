@@ -1,0 +1,89 @@
+[
+ {
+  "created_at": "2026-11-30T18:46:41+00:00",
+  "current": {
+   "author_user_id": 1,
+   "channel_id": "0c5a9ade-621f-4ee3-a397-ff7aa746e625",
+   "created_at": "2026-11-30T18:46:43+00:00",
+   "device": {
+    "client": "RommDeck",
+    "id": "0a19e900-b763-46ba-9972-f387f47bd833",
+    "is_own": true,
+    "name": "fixture device"
+   },
+   "digest": "sha256:f1315565778b143b5daac2225fa65668ee1beaa4f241f78e6898fb0cfcbf9b51",
+   "emulator": "fixture",
+   "held_by": [
+    {
+     "device": {
+      "client": "RommDeck",
+      "id": "48f7e178-c674-433e-b647-44bb5752e92e",
+      "is_own": true,
+      "name": "fixture 755082d9"
+     },
+     "synced_at": "2026-11-30T18:46:44+00:00"
+    },
+    {
+     "device": {
+      "client": "RommDeck",
+      "id": "0a19e900-b763-46ba-9972-f387f47bd833",
+      "is_own": true,
+      "name": "fixture device"
+     },
+     "synced_at": "2026-11-30T18:46:43+00:00"
+    }
+   ],
+   "id": 8,
+   "is_hardcore": false,
+   "is_pinned": false,
+   "is_public": false,
+   "kind": "channel",
+   "parent_snapshot_id": 7,
+   "pin_count": 0,
+   "rom_id": 2,
+   "rom_sha1": "58139605cfba43bbbcfca8851dde019ae696b798",
+   "save": {
+    "content_hash": "69fcc05be081071d3e381738e51d4eb1",
+    "core": "fixture-core",
+    "core_version": null,
+    "download_path": "/api/saves/23/content?timestamp=2026-11-30%2018%3A46%3A43&name=Tiny%20Dungeon%20%28World%29%20%5B2026-11-30_18-46-43-358%5D.srm",
+    "emulator": "fixture",
+    "emulator_version": null,
+    "file_name": "Tiny Dungeon (World) [2026-11-30_18-46-43-358].srm",
+    "file_size_bytes": 2048,
+    "format": "native",
+    "id": 23,
+    "identity_hash": "69fcc05be081071d3e381738e51d4eb1",
+    "screenshot": null,
+    "shape": "SINGLE"
+   },
+   "save_target": null,
+   "states": {
+    "fixture-core": {
+     "1": {
+      "content_hash": "dd74f055c6e5e0daedad9ee254efb1b4",
+      "core_version": null,
+      "download_path": "/api/states/7/content?timestamp=2026-11-30%2018%3A46%3A42&name=Tiny%20Dungeon%20%28World%29%20%5B2026-11-30_18-46-42-500%5D.state1",
+      "emulator_version": null,
+      "file_name": "Tiny Dungeon (World) [2026-11-30_18-46-42-500].state1",
+      "file_size_bytes": 1024,
+      "id": 7,
+      "screenshot": null
+     }
+    }
+   },
+   "thumbnail": null
+  },
+  "current_snapshot_id": 8,
+  "id": "0c5a9ade-621f-4ee3-a397-ff7aa746e625",
+  "is_hardcore": false,
+  "is_own": true,
+  "is_public": false,
+  "label": "fixture-755082d9",
+  "owner_username": "admin",
+  "rom_file_id": 1,
+  "rom_id": 2,
+  "snapshot_count": 3,
+  "updated_at": "2026-11-30T18:46:43+00:00"
+ }
+]

@@ -1,0 +1,477 @@
+{
+ "CONVERTO": {
+  "ENABLED": false
+ },
+ "DEVICE_INSTALL": {
+  "ENABLED": true,
+  "EXCLUDED_PLATFORM_SLUGS": [
+   "win",
+   "win3x",
+   "win9x",
+   "windows-apps"
+  ]
+ },
+ "EMULATION": {
+  "DISABLE_EASYRPG": false,
+  "DISABLE_EMULATOR_JS": false,
+  "DISABLE_JSDOS": false,
+  "DISABLE_PICO8": false,
+  "DISABLE_RUFFLE_RS": false,
+  "EJS_CORES": {
+   "3do": [
+    "opera"
+   ],
+   "acpc": [
+    "cap32",
+    "crocods"
+   ],
+   "amiga": [
+    "puae"
+   ],
+   "amiga-cd32": [
+    "puae"
+   ],
+   "arcade": [
+    "mame2003_plus",
+    "mame2003",
+    "fbneo",
+    "fbalpha2012_cps1",
+    "fbalpha2012_cps2"
+   ],
+   "atari-2600-plus": [
+    "stella2014"
+   ],
+   "atari-lynx-mkii": [
+    "handy"
+   ],
+   "atari2600": [
+    "stella2014"
+   ],
+   "atari5200": [
+    "a5200"
+   ],
+   "atari7800": [
+    "prosystem"
+   ],
+   "c-plus-4": [
+    "vice_xplus4"
+   ],
+   "c128": [
+    "vice_x128"
+   ],
+   "c64": [
+    "vice_x64sc",
+    "vice_x64"
+   ],
+   "colecovision": [
+    "gearcoleco"
+   ],
+   "commmodore-128": [
+    "vice_x128"
+   ],
+   "commodore-64c": [
+    "vice_x64sc",
+    "vice_x64"
+   ],
+   "cpet": [
+    "vice_xpet"
+   ],
+   "doom": [
+    "prboom"
+   ],
+   "dos": [
+    "dosbox_pure"
+   ],
+   "famicom": [
+    "fceumm",
+    "nestopia"
+   ],
+   "fba": [
+    "fbneo",
+    "fbalpha2012_cps1",
+    "fbalpha2012_cps2"
+   ],
+   "fbneo": [
+    "fbneo"
+   ],
+   "fds": [
+    "fceumm",
+    "nestopia"
+   ],
+   "game-boy-adavance-sp": [
+    "mgba"
+   ],
+   "game-boy-light": [
+    "gambatte",
+    "mgba"
+   ],
+   "game-boy-micro": [
+    "mgba"
+   ],
+   "game-boy-pocket": [
+    "gambatte",
+    "mgba"
+   ],
+   "game-televisison": [
+    "fceumm"
+   ],
+   "gamegear": [
+    "genesis_plus_gx"
+   ],
+   "gb": [
+    "gambatte",
+    "mgba"
+   ],
+   "gba": [
+    "mgba"
+   ],
+   "gbc": [
+    "gambatte",
+    "mgba"
+   ],
+   "genesis": [
+    "genesis_plus_gx"
+   ],
+   "ique-player": [
+    "mupen64plus_next"
+   ],
+   "jaguar": [
+    "virtualjaguar"
+   ],
+   "lynx": [
+    "handy"
+   ],
+   "mame": [
+    "mame2003_plus",
+    "mame2003"
+   ],
+   "master-system-girl": [
+    "genesis_plus_gx"
+   ],
+   "master-system-super-compact": [
+    "genesis_plus_gx"
+   ],
+   "mega-pc": [
+    "genesis_plus_gx"
+   ],
+   "n64": [
+    "mupen64plus_next",
+    "parallel_n64"
+   ],
+   "nds": [
+    "melonds",
+    "desmume",
+    "desmume2015"
+   ],
+   "neo-geo-pocket": [
+    "mednafen_ngp"
+   ],
+   "neo-geo-pocket-color": [
+    "mednafen_ngp"
+   ],
+   "neogeoaes": [
+    "fbneo"
+   ],
+   "neogeomvs": [
+    "fbneo"
+   ],
+   "nes": [
+    "fceumm",
+    "nestopia"
+   ],
+   "new-style-nes": [
+    "fceumm"
+   ],
+   "new-style-super-nes-model-sns-101": [
+    "snes9x"
+   ],
+   "nintendo-ds-lite": [
+    "melonds",
+    "desmume",
+    "desmume2015"
+   ],
+   "nintendo-dsi": [
+    "melonds",
+    "desmume",
+    "desmume2015"
+   ],
+   "nintendo-dsi-xl": [
+    "melonds",
+    "desmume",
+    "desmume2015"
+   ],
+   "pc-fx": [
+    "mednafen_pcfx"
+   ],
+   "philips-cd-i": [
+    "same_cdi"
+   ],
+   "psp": [
+    "ppsspp"
+   ],
+   "psx": [
+    "pcsx_rearmed",
+    "mednafen_psx_hw"
+   ],
+   "saturn": [
+    "yabause"
+   ],
+   "sega-game-box-9": [
+    "genesis_plus_gx"
+   ],
+   "sega-mark-iii": [
+    "genesis_plus_gx"
+   ],
+   "sega-master-system-ii": [
+    "genesis_plus_gx",
+    "smsplus"
+   ],
+   "sega-mega-drive-2-slash-genesis": [
+    "genesis_plus_gx"
+   ],
+   "sega-mega-jet": [
+    "genesis_plus_gx"
+   ],
+   "sega-nomad": [
+    "genesis_plus_gx"
+   ],
+   "sega32": [
+    "picodrive"
+   ],
+   "segacd": [
+    "genesis_plus_gx",
+    "picodrive"
+   ],
+   "sfam": [
+    "snes9x"
+   ],
+   "sms": [
+    "genesis_plus_gx"
+   ],
+   "snes": [
+    "snes9x"
+   ],
+   "super-famicom-jr-model-shvc-101": [
+    "snes9x"
+   ],
+   "super-famicom-shvc-001": [
+    "snes9x"
+   ],
+   "super-nintendo-original-european-version": [
+    "snes9x"
+   ],
+   "supergrafx": [
+    "mednafen_pce"
+   ],
+   "swancrystal": [
+    "mednafen_wswan"
+   ],
+   "tera-drive": [
+    "genesis_plus_gx"
+   ],
+   "tg16": [
+    "mednafen_pce"
+   ],
+   "turbografx-cd": [
+    "mednafen_pce"
+   ],
+   "vic-20": [
+    "vice_xvic"
+   ],
+   "virtualboy": [
+    "beetle_vb"
+   ],
+   "wonderswan": [
+    "mednafen_wswan"
+   ],
+   "wonderswan-color": [
+    "mednafen_wswan"
+   ],
+   "zxs": [
+    "fuse"
+   ]
+  },
+  "EJS_NIGHTLY_CORES": {
+   "3ds": [
+    "azahar"
+   ],
+   "gamegear": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide"
+   ],
+   "genesis": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide"
+   ],
+   "intellivision": [
+    "freeintv"
+   ],
+   "master-system-girl": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide"
+   ],
+   "master-system-super-compact": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide"
+   ],
+   "mega-pc": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide"
+   ],
+   "new-nintendo-3ds": [
+    "azahar"
+   ],
+   "new-style-super-nes-model-sns-101": [
+    "snes9x",
+    "bsnes"
+   ],
+   "sega-game-box-9": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide"
+   ],
+   "sega-mark-iii": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide"
+   ],
+   "sega-master-system-ii": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide",
+    "smsplus"
+   ],
+   "sega-mega-drive-2-slash-genesis": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide"
+   ],
+   "sega-mega-jet": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide"
+   ],
+   "sega-nomad": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide"
+   ],
+   "segacd": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide",
+    "picodrive"
+   ],
+   "sfam": [
+    "snes9x",
+    "bsnes"
+   ],
+   "sms": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide"
+   ],
+   "snes": [
+    "snes9x",
+    "bsnes"
+   ],
+   "super-famicom-jr-model-shvc-101": [
+    "snes9x",
+    "bsnes"
+   ],
+   "super-famicom-shvc-001": [
+    "snes9x",
+    "bsnes"
+   ],
+   "super-nintendo-original-european-version": [
+    "snes9x",
+    "bsnes"
+   ],
+   "tera-drive": [
+    "genesis_plus_gx",
+    "genesis_plus_gx_wide"
+   ]
+  }
+ },
+ "FILESYSTEM": {
+  "FS_PLATFORMS": [
+   "nes",
+   "psx",
+   "gba",
+   "gbc",
+   "genesis",
+   "gb",
+   "snes"
+  ],
+  "FS_PLATFORM_SLUGS": {
+   "gb": "gb",
+   "gba": "gba",
+   "gbc": "gbc",
+   "genesis": "genesis",
+   "nes": "nes",
+   "psx": "psx",
+   "snes": "snes"
+  },
+  "TITLE_ID_EXTRACTION_ENABLED": true
+ },
+ "FRONTEND": {
+  "DISABLE_LOGS_VIEWER": false,
+  "DISABLE_USERPASS_LOGIN": false,
+  "YOUTUBE_BASE_URL": "https://www.youtube.com"
+ },
+ "METADATA_SOURCES": {
+  "ANY_SOURCE_ENABLED": true,
+  "CSDB_API_ENABLED": false,
+  "DEMOZOO_API_ENABLED": false,
+  "FLASHPOINT_API_ENABLED": false,
+  "HASHEOUS_API_ENABLED": false,
+  "HLTB_API_ENABLED": false,
+  "IGDB_API_ENABLED": false,
+  "LAUNCHBOX_API_ENABLED": false,
+  "LIBRETRO_API_ENABLED": true,
+  "MOBY_API_ENABLED": false,
+  "PLAYMATCH_API_ENABLED": false,
+  "POUET_API_ENABLED": false,
+  "RA_API_ENABLED": false,
+  "SS_API_ENABLED": false,
+  "SS_DEV_CREDENTIALS_SET": true,
+  "STEAMGRIDDB_API_ENABLED": false,
+  "STEAM_API_ENABLED": false,
+  "TGDB_API_ENABLED": false
+ },
+ "NOTIFICATIONS": {
+  "EMAILS_RESET_LINKS": false,
+  "EMAIL_ENABLED": false
+ },
+ "OIDC": {
+  "AUTOLOGIN": false,
+  "ENABLED": false,
+  "PROVIDER": "",
+  "RP_INITIATED_LOGOUT": false
+ },
+ "ROM_PATCHER": {
+  "SUPPORTED_EXTENSIONS": [
+   ".aps",
+   ".bdf",
+   ".bps",
+   ".ips",
+   ".pmsr",
+   ".ppf",
+   ".rup",
+   ".ups",
+   ".vcdiff",
+   ".xdelta"
+  ]
+ },
+ "SAVE_SYNC": {
+  "SNAPSHOT_BRANCH_LIFETIME_DAYS": 30,
+  "SNAPSHOT_RETENTION": 10
+ },
+ "SYSTEM": {
+  "GIT_BRANCH": null,
+  "SHOW_SETUP_WIZARD": false,
+  "VERSION": "5.5.0-beta.1"
+ },
+ "TASKS": {
+  "ENABLE_SCHEDULED_CONVERT_IMAGES_TO_WEBP": false,
+  "ENABLE_SCHEDULED_RESCAN": false,
+  "ENABLE_SCHEDULED_UPDATE_LAUNCHBOX_METADATA": false,
+  "ENABLE_SCHEDULED_UPDATE_SWITCH_TITLEDB": false,
+  "SCHEDULED_CONVERT_IMAGES_TO_WEBP_CRON": "0 4 * * *",
+  "SCHEDULED_RESCAN_CRON": "0 3 * * *",
+  "SCHEDULED_UPDATE_LAUNCHBOX_METADATA_CRON": "0 4 * * *",
+  "SCHEDULED_UPDATE_SWITCH_TITLEDB_CRON": "0 4 * * *"
+ }
+}

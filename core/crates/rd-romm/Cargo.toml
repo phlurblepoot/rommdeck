@@ -18,3 +18,11 @@ tokio.workspace = true
 tracing.workspace = true
 futures.workspace = true
 uuid.workspace = true
+bytes.workspace = true
+sha2.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+wiremock.workspace = true
+sha1.workspace = true
+md-5.workspace = true

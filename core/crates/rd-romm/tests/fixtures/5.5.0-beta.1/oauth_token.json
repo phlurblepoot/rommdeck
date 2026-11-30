@@ -1,0 +1,7 @@
+{
+ "access_token": "jwt-redacted",
+ "expires": 1800,
+ "refresh_expires": 604800,
+ "refresh_token": "jwt-redacted",
+ "token_type": "bearer"
+}
