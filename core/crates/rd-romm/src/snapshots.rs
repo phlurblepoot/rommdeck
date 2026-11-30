@@ -679,6 +679,13 @@ impl RommClient {
         self.call_json(rb, "snapshot").await
     }
 
+    /// `DELETE /api/channels/{id}`: delete a channel (owner only). Its
+    /// current and pinned snapshots are kept as archival.
+    pub async fn delete_channel(&self, id: ChannelId) -> Result<()> {
+        let rb = self.delete(self.api(&["channels", &id.to_string()]));
+        self.call_empty(rb).await
+    }
+
     /// `DELETE /api/channels/{id}/held`: forget what this device holds.
     pub async fn forget_held_snapshot(
         &self,
