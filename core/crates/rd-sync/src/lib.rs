@@ -19,6 +19,7 @@
 pub mod clock;
 pub mod decision;
 pub mod error;
+pub mod fake;
 pub mod hash;
 pub mod ledger;
 pub mod locator;
