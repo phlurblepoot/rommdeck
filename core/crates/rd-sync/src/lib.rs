@@ -19,6 +19,7 @@
 pub mod clock;
 pub mod conflict;
 pub mod decision;
+pub mod engine;
 pub mod error;
 pub mod fake;
 pub mod hash;
@@ -31,6 +32,10 @@ pub mod unit;
 pub mod vault;
 pub mod writer;
 
+pub use engine::{
+    Budget, ConflictPrompt, DiskOutcome, GameReport, PreLaunch, Resolution, SessionEnd, StatesMode,
+    SyncConfig, SyncEngine, SyncStatus, Transfer, UnknownDiskPolicy,
+};
 pub use error::{Result, SyncError};
 pub use locator::{Located, SaveLocator, SaveTarget};
 pub use server::{SaveServer, ServerCapabilities, ServerError};
