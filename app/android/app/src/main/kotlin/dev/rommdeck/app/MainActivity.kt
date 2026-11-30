@@ -2,6 +2,8 @@ package dev.rommdeck.app
 
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Display
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -31,7 +33,14 @@ class MainActivity : FlutterActivity() {
     // Session-end signals (design 04 §4.7): coming back to RommDeck may mean the game ended.
     override fun onResume() {
         super.onResume()
+        resumed = true
         reportResumed()
+    }
+
+    override fun onPause() {
+        resumed = false
+        handler.removeCallbacks(recheckResumed)
+        super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -39,8 +48,27 @@ class MainActivity : FlutterActivity() {
         if (hasFocus) reportResumed()
     }
 
+    private val handler = Handler(Looper.getMainLooper())
+    private var resumed = false
+
+    // The core ignores a resume in a launch's first seconds (TrackerConfig.resume_grace,
+    // 2 s), because some devices bring the launcher back while switching to the game.
+    // If RommDeck is still in front once that has passed, the game is not running (it
+    // closed at once, or never started), so report again and let its session end.
+    private val recheckResumed = Runnable { if (resumed) sendResumed() }
+
     private fun reportResumed() {
+        sendResumed()
+        handler.removeCallbacks(recheckResumed)
+        handler.postDelayed(recheckResumed, RESUME_RECHECK_MS)
+    }
+
+    private fun sendResumed() {
         if (RommDeckNative.isReady) RommDeckNative.launcherResumed(displayId())
+    }
+
+    private companion object {
+        const val RESUME_RECHECK_MS = 2_500L
     }
 
     private fun displayId(): Int =
