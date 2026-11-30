@@ -195,10 +195,13 @@ pub(super) fn build(files: Vec<SourceFile>) -> Result<Catalog, Vec<Problem>> {
         };
         let platform = platform(raw, &emulators, &mut report);
         for alias in &platform.aliases {
-            if let Some(owner) = slug_owner.get(alias) {
-                report.add(format!("alias {alias} is already used by {owner}"));
-            } else {
-                slug_owner.insert(alias.clone(), path.clone());
+            match slug_owner.get(alias) {
+                // Its own id or a repeat in the same file: reported by `platform`.
+                Some(owner) if *owner == path => {}
+                Some(owner) => report.add(format!("alias {alias} is already used by {owner}")),
+                None => {
+                    slug_owner.insert(alias.clone(), path.clone());
+                }
             }
         }
         let index = out_platforms.len();
@@ -241,7 +244,9 @@ fn platform(
                 "alias {alias:?} must be lower-case letters, digits, '-', '_', '+' and '.'"
             ));
         }
-        if alias == &raw.id || !seen.insert(alias.as_str()) {
+        if alias == &raw.id {
+            report.add(format!("alias {alias} is the platform's own id"));
+        } else if !seen.insert(alias.as_str()) {
             report.add(format!("alias {alias} is listed twice"));
         }
     }

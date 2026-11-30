@@ -286,6 +286,16 @@ fn ids_aliases_and_bios_are_checked() {
         ),
     ]);
     assert!(p.contains("alias \"Bad Alias\""), "{p}");
+    let p = problems(&[
+        ("emulators/emu.yaml", EMU),
+        (
+            "platforms/snes.yaml",
+            &with_platform(("aliases: [sfc2]", "aliases: [snes, sfc2, sfc2]")),
+        ),
+    ]);
+    assert!(p.contains("alias snes is the platform's own id"), "{p}");
+    assert!(p.contains("alias sfc2 is listed twice"), "{p}");
+    assert!(!p.contains("already used"), "{p}");
     let bios = "\nbios:\n  - { file: bios.bin, md5: NOTAHASH }\n  - { file: ../x.bin, md5: 0123456789abcdef0123456789abcdef }\n";
     let p = problems(&[
         ("emulators/emu.yaml", EMU),
