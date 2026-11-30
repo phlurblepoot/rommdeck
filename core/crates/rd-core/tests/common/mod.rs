@@ -13,13 +13,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use rd_core::{Core, CoreOptions, PairPoll, PlayResult, Timings};
+use rd_core::{Core, CoreEvent, CoreOptions, GameQuery, PairPoll, PlayResult, Timings};
 use rd_db::rusqlite::{Connection, params};
 use rd_emu::host::HostEnv;
-use rd_model::{GameId, Os};
+use rd_model::{GameId, InstallState, Os};
 use rd_platform::{AppPaths, MemoryCredentialStore};
 use rd_romm::{ClientConfig, DEFAULT_SCOPES, Rom, RommClient, ServerUrl};
 use serde_json::{Value, json};
+use tokio::sync::broadcast::error::RecvError;
 
 pub const ADMIN_USER: &str = "admin";
 pub const ADMIN_PASS: &str = "rommdeck-test";
@@ -93,6 +94,46 @@ impl Admin {
         roms.into_iter()
             .find(|r| r.fs_name == fs_name)
             .unwrap_or_else(|| panic!("seed game {fs_name} missing"))
+    }
+}
+
+/// Revokes, when dropped (also after a failure), the client tokens that
+/// pairing created for a run's devices: RomM allows 25 per user, and
+/// device-flow tokens count toward it on the shared testbed.
+pub struct RevokeTokens {
+    pub url: String,
+    /// Part of every device name of the run.
+    pub tag: String,
+}
+
+impl Drop for RevokeTokens {
+    fn drop(&mut self) {
+        let Ok(rt) = tokio::runtime::Runtime::new() else {
+            return;
+        };
+        rt.block_on(async {
+            let http = reqwest::Client::new();
+            let api = format!("{}/api/client-tokens", self.url.trim_end_matches('/'));
+            let Ok(resp) = http
+                .get(&api)
+                .basic_auth(ADMIN_USER, Some(ADMIN_PASS))
+                .send()
+                .await
+            else {
+                return;
+            };
+            let tokens: Vec<Value> = resp.json().await.unwrap_or_default();
+            for t in tokens {
+                let name = t["name"].as_str().unwrap_or_default();
+                if let Some(id) = t["id"].as_i64().filter(|_| name.contains(&self.tag)) {
+                    let _ = http
+                        .delete(format!("{api}/{id}"))
+                        .basic_auth(ADMIN_USER, Some(ADMIN_PASS))
+                        .send()
+                        .await;
+                }
+            }
+        });
     }
 }
 
@@ -244,12 +285,94 @@ impl Device {
         assert!(core.block_on(core.wait_until_started(WAIT)));
     }
 
-    /// What the library would have mirrored and installed: the game's rows
-    /// and the file itself (rd-library and rd-download are built in parallel).
-    pub fn install(&self, rom: &Rom) {
+    /// The test emulator, chosen by hand ("Browse…").
+    pub fn use_test_emulator(&self) {
+        self.core()
+            .set_emulator_location("custom.rdtest", self.script().to_str().unwrap())
+            .expect("emulator location");
+    }
+
+    /// A game of the synced library, by its file name on the server.
+    pub fn library_game(&self, fs_name: &str) -> GameId {
+        let core = self.core();
+        assert!(
+            core.status().library_ready,
+            "{}: no library yet",
+            self.label
+        );
+        let (total, games) = core.games(&GameQuery::default(), 0, 500).expect("games");
+        assert!(total > 0, "{}: the library is empty", self.label);
+        let id = games
+            .iter()
+            .find(|g| g.game.fs_name == fs_name)
+            .unwrap_or_else(|| panic!("{fs_name} is not in the library"))
+            .game
+            .id;
+        GameId(id)
+    }
+
+    /// Download a game the way the UI does, and wait until it is installed.
+    pub fn install(&self, game: GameId) {
+        let core = self.core();
+        self.wait(core.download_game(game, false))
+            .expect("download");
+        let deadline = Instant::now() + WAIT;
+        loop {
+            let tile = core.game(game).unwrap().expect("game tile");
+            match tile.game.install_state {
+                InstallState::Installed => break,
+                InstallState::Failed => panic!("download failed: {:?}", tile.install_error),
+                _ => {
+                    assert!(
+                        Instant::now() < deadline,
+                        "{}: not installed in time",
+                        self.label
+                    );
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+            }
+        }
+        assert!(
+            core.downloads().unwrap().is_empty(),
+            "the queue is empty again"
+        );
+    }
+
+    /// "Download and play": the core launches the game once installed. The
+    /// dummy appends `line`. Waits until the session's save work is done.
+    pub fn download_and_play(&self, game: GameId, line: &str) {
+        self.next_line(line);
+        let core = self.core();
+        let mut rx = core.subscribe();
+        self.wait(core.download_game(game, true)).expect("download");
+        self.wait(async {
+            tokio::time::timeout(WAIT, async {
+                loop {
+                    match rx.recv().await {
+                        Ok(CoreEvent::SessionEnded { game: g }) if g == game => return,
+                        Ok(CoreEvent::Notice { message, .. }) => eprintln!("notice: {message}"),
+                        Ok(_) | Err(RecvError::Lagged(_)) => {}
+                        Err(RecvError::Closed) => panic!("the core stopped"),
+                    }
+                }
+            })
+            .await
+        })
+        .expect("the downloaded game was launched and ended");
+        assert!(
+            self.wait(core.wait_until_idle(WAIT)),
+            "the session's save work did not end"
+        );
+    }
+
+    /// Without a server: write the mirror and install rows `rd-library`
+    /// and `rd-download` would have written, and the file itself.
+    pub fn seed_install(&self, rom: &Rom) {
         let server = self.core().server_id().expect("paired").0;
-        let rom_path = self.dir.join("library/snes").join(&rom.fs_name);
-        std::fs::write(&rom_path, b"synthetic test rom, not a real game").unwrap();
+        let rel = format!("snes/{}", rom.fs_name);
+        let rom_path = self.dir.join("library").join(&rel);
+        let bytes = b"synthetic test rom, not a real game";
+        std::fs::write(&rom_path, bytes).unwrap();
         let conn = self.open_db();
         conn.execute(
             "INSERT OR REPLACE INTO platform (server_id, id, slug, fs_slug, name, rom_count)
@@ -291,8 +414,10 @@ impl Device {
                 params![server, f.id.0, rom.id.0, f.file_name, f.file_size_bytes, f.sha1_hash],
             )
             .unwrap();
-            files.push(json!({"file_id": f.id.0, "rel_path": f.file_name,
-                              "size": f.file_size_bytes, "sha1": f.sha1_hash, "verified": true}));
+            files.push(
+                json!({"file_id": f.id.0, "rel_path": format!("snes/{}", f.file_name),
+                              "size": bytes.len(), "sha1": f.sha1_hash, "verified": true}),
+            );
         }
         conn.execute(
             "INSERT OR IGNORE INTO library_root (path, created_at) VALUES (?1, '2026-11-30T00:00:00Z')",
@@ -311,16 +436,13 @@ impl Device {
                 server,
                 rom.id.0,
                 root,
-                format!("snes/{}", rom.fs_name),
+                rel,
                 serde_json::to_string(&files).unwrap(),
-                rom.fs_size_bytes
+                bytes.len() as i64
             ],
         )
         .unwrap();
-        // The test emulator, chosen by hand ("Browse…").
-        self.core()
-            .set_emulator_location("custom.rdtest", self.script().to_str().unwrap())
-            .expect("emulator location");
+        self.use_test_emulator();
     }
 
     pub fn script(&self) -> PathBuf {

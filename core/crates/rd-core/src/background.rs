@@ -1,20 +1,28 @@
 //! Background work (design 03 §3.9, 02 §2.4): what runs at start and after
-//! pairing (heartbeat, crash recovery, reconcile, play-session upload,
-//! library sync), the periodic loops (reconcile every 6 h, library refresh
-//! every 15 min, session heartbeats), and reconnecting when the server comes
-//! back.
+//! pairing (the account's download workers and artwork fetcher, checking
+//! installs on disk, crash recovery, heartbeat, queued favourites, library
+//! sync, reconcile, play-session upload), the periodic loops (reconcile
+//! every 6 h, library refresh every 15 min, session heartbeats), and
+//! reconnecting when the server comes back.
 
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, Weak};
+use std::time::{Duration, Instant};
 
 use chrono::Utc;
 use rd_emu::detect;
+use rd_library::{SyncProgress, SyncReport, install};
 use rd_model::GameId;
 use rd_sync::pending::PendingReason;
 use rd_sync::{GameReport, SyncStatus, Transfer};
 
+use crate::account::Account;
 use crate::error::{CoreError, Result};
 use crate::events::{CoreEvent, NoticeLevel};
-use crate::{Shared, queries, server_record};
+use crate::{Shared, browse, queries, server_record};
+
+/// Sync progress triggers at most one `LibraryChanged` this often (and one
+/// per platform).
+const PROGRESS_EVERY: Duration = Duration::from_secs(1);
 
 /// Starts the background work of a new core.
 pub fn start(s: &Arc<Shared>, handle: &tokio::runtime::Handle, detect_emulators: bool) {
@@ -55,13 +63,23 @@ pub fn after_connect(s: &Arc<Shared>) {
     tokio::spawn(connected(s.clone()));
 }
 
-/// Heartbeat, crash recovery, reconcile, play sessions, library sync.
+/// Downloads and artwork, installs on disk, crash recovery, heartbeat,
+/// queued favourites, library sync, reconcile, play sessions.
 async fn connected(s: Arc<Shared>) {
     let Some(a) = s.account() else {
         s.mark_recovered();
         s.mark_started();
         return;
     };
+    a.start(&s);
+    match s.with_db(|c| install::verify_on_disk(c, a.server_id).map_err(CoreError::from_anyhow)) {
+        Ok(0) => {}
+        Ok(n) => {
+            tracing::info!(missing = n, "installed games are missing from disk");
+            s.events.emit(CoreEvent::LibraryChanged);
+        }
+        Err(e) => tracing::warn!(error = %e, "could not check installs on disk"),
+    }
     // Recovery first: launches wait for it, and it needs no heartbeat (the
     // stored capabilities pick the 5.4 or 5.5 path).
     let pending: Vec<_> = s
@@ -95,12 +113,32 @@ async fn connected(s: Arc<Shared>) {
         }
     }
     s.mark_recovered();
-    heartbeat(&s).await;
+    if heartbeat(&s).await {
+        flush_intents(&s, &a).await;
+    }
+    // The library first: a new pairing shows nothing until it is there.
+    if let Err(e) = library_sync(&s).await {
+        tracing::warn!(error = %e, "start-up library sync failed");
+    }
     if let Err(e) = reconcile(&s).await {
         tracing::warn!(error = %e, "start-up reconcile failed");
     }
-    library_sync(&s).await;
+    if let Err(e) = browse::prefetch_likely(&s, &a) {
+        tracing::debug!(error = %e, "artwork prefetch skipped");
+    }
     s.mark_started();
+}
+
+/// Send favourite changes made while offline.
+async fn flush_intents(s: &Shared, a: &Account) {
+    match a.library.service().flush_intents().await {
+        Ok(0) => {}
+        Ok(n) => {
+            tracing::info!(sent = n, "queued library changes sent");
+            s.events.emit(CoreEvent::LibraryChanged);
+        }
+        Err(e) => tracing::debug!(error = %format!("{e:#}"), "queued library changes wait"),
+    }
 }
 
 /// `GET /api/heartbeat`: reachability, and the version and capabilities.
@@ -170,43 +208,95 @@ pub async fn reconcile(s: &Arc<Shared>) -> Result<Vec<GameReport>> {
     Ok(reports)
 }
 
-/// The first library sync after pairing, else a delta refresh.
-async fn library_sync(s: &Arc<Shared>) {
-    let Some(a) = s.account() else {
-        return;
-    };
-    let full = match a.library.needs_full_sync() {
-        Ok(f) => f,
-        Err(e) => {
-            tracing::warn!(error = %e, "library state unknown");
-            return;
+/// The first library sync after pairing (with progress on Home), else a
+/// delta refresh (design 02 §2.4).
+pub async fn library_sync(s: &Arc<Shared>) -> Result<SyncReport> {
+    let a = s.require_account()?;
+    let service = a.library.service();
+    let full = service.needs_full_sync().map_err(CoreError::from_anyhow)?;
+    if full {
+        s.set_library_progress(Some(SyncProgress {
+            done: 0,
+            total: 0,
+            label: "Connecting".into(),
+        }));
+        s.events.emit(CoreEvent::LibraryChanged);
+    }
+    let weak = Arc::downgrade(s);
+    let last: Mutex<Option<(Instant, String)>> = Mutex::new(None);
+    let on_progress = move |p: SyncProgress| {
+        let Some(s) = weak.upgrade() else { return };
+        let emit = last.lock().is_ok_and(|mut l| {
+            let due = l
+                .as_ref()
+                .is_none_or(|(t, label)| *label != p.label || t.elapsed() >= PROGRESS_EVERY);
+            if due {
+                *l = Some((Instant::now(), p.label.clone()));
+            }
+            due
+        });
+        if full {
+            s.set_library_progress(Some(p));
+        }
+        if emit {
+            s.events.emit(CoreEvent::LibraryChanged);
         }
     };
     let result = if full {
-        a.library.full_sync().await
+        service.full_sync(&on_progress).await
     } else {
-        a.library.refresh().await
+        service.refresh(&on_progress).await
     };
-    match result {
-        Ok(()) => {
-            // The library may have recorded its first full sync.
-            if let Ok(Some(r)) = s.with_db(|c| server_record::get(c, a.server_id)) {
-                let ready_before = a.record().last_full_sync_at.is_some();
-                let ready_now = r.last_full_sync_at.is_some();
-                a.update_record(|rec| {
-                    rec.last_full_sync_at = r.last_full_sync_at.clone();
-                    rec.last_refresh_at = r.last_refresh_at.clone();
-                });
-                if ready_before != ready_now {
-                    s.events.emit(CoreEvent::StatusChanged);
-                }
-            }
-            s.events.emit(CoreEvent::LibraryChanged);
-        }
-        // WIRE-LIBRARY: expected until rd-library is merged.
-        Err(CoreError::LibraryNotWired) => tracing::debug!("library sync skipped: not wired"),
-        Err(e) => tracing::warn!(error = %e, "library sync failed"),
+    if full {
+        s.set_library_progress(None);
     }
+    let report = match result {
+        Ok(r) => r,
+        Err(e) => {
+            let e = CoreError::from_anyhow(e);
+            if e.is_offline() {
+                s.set_online(false);
+            }
+            if full {
+                s.events.emit(CoreEvent::LibraryChanged);
+            }
+            return Err(e);
+        }
+    };
+    s.set_online(true);
+    tracing::info!(?report, "library synced");
+    if report.removals_held > 0 {
+        // Design 02 §2.4: more than a fifth of the library would vanish at
+        // once. Nothing is removed until the user agrees.
+        s.events.notice(
+            NoticeLevel::Warning,
+            format!(
+                "{} games are no longer listed by RomM. RommDeck keeps them until you confirm.",
+                report.removals_held
+            ),
+        );
+    }
+    // The library may have recorded its first full sync.
+    if let Ok(Some(r)) = s.with_db(|c| server_record::get(c, a.server_id)) {
+        let ready_before = a.record().last_full_sync_at.is_some();
+        let ready_now = r.last_full_sync_at.is_some();
+        a.update_record(|rec| {
+            rec.last_full_sync_at = r.last_full_sync_at.clone();
+            rec.last_refresh_at = r.last_refresh_at.clone();
+        });
+        if ready_before != ready_now {
+            s.events.emit(CoreEvent::StatusChanged);
+        }
+    }
+    let changed = report.full
+        || report.platforms > 0
+        || report.games_added > 0
+        || report.games_updated > 0
+        || report.games_removed > 0;
+    if changed {
+        s.events.emit(CoreEvent::LibraryChanged);
+    }
+    Ok(report)
 }
 
 /// The periodic work. Stops when the core is dropped.
@@ -248,11 +338,21 @@ async fn loops(weak: Weak<Shared>) {
                     tracing::warn!(error = %e, "periodic reconcile failed");
                 }
             }
-            Tick::Refresh => library_sync(&s).await,
+            Tick::Refresh => {
+                if s.account().is_some()
+                    && let Err(e) = library_sync(&s).await
+                {
+                    tracing::debug!(error = %e, "periodic library refresh failed");
+                }
+            }
             Tick::Probe => {
                 // Reconnect: the server answers again after being offline.
-                if s.account().is_some() && !s.is_online() && heartbeat(&s).await {
+                if let Some(a) = s.account()
+                    && !s.is_online()
+                    && heartbeat(&s).await
+                {
                     tracing::info!("reconnected to the server");
+                    flush_intents(&s, &a).await;
                     if let Err(e) = reconcile(&s).await {
                         tracing::warn!(error = %e, "reconnect reconcile failed");
                     }

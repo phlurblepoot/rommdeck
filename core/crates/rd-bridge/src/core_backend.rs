@@ -1,31 +1,21 @@
 //! The real backend (`StartConfig.demo_mode = false`): every API function
 //! through `rd-core`, and rd-core's events forwarded as [`AppEvent`]s.
-//!
-//! WIRE-LIBRARY: library browsing, downloads, installs and library roots come
-//! from `rd-library`, `rd-download` and `rd-media`, which are being built in
-//! parallel. Until they are wired in, those functions return
-//! [`LIBRARY_NOT_WIRED`]. Each placeholder is marked `WIRE-LIBRARY` below.
 
+use std::path::PathBuf;
 use std::sync::{Arc, Weak};
 
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 use chrono::{DateTime, SecondsFormat, Utc};
 use rd_core::{
-    ConflictAnswer, ConflictView, Core, CoreEvent, CoreOptions, CoreStatus, PairPoll, PlayResult,
+    ConflictAnswer, ConflictView, Core, CoreEvent, CoreOptions, CoreStatus, GameQuery,
+    GameTileView, PairPoll, PlayResult,
 };
-use rd_model::{ConflictContext, GameId};
+use rd_model::{ConflictContext, GameId, InstallState, SaveSource};
 use rd_platform::AppPaths;
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::api::app::emit;
 use crate::api::types::*;
-
-/// What the library placeholders answer.
-pub const LIBRARY_NOT_WIRED: &str = "library not wired yet";
-
-fn not_wired<T>() -> Result<T> {
-    Err(anyhow!(LIBRARY_NOT_WIRED))
-}
 
 pub struct CoreBackend {
     core: Arc<Core>,
@@ -82,6 +72,134 @@ pub(crate) fn play_outcome(r: PlayResult) -> PlayOutcome {
             conflict: conflict_info(*conflict),
         },
         PlayResult::Error { message } => PlayOutcome::Error { message },
+    }
+}
+
+fn path(p: PathBuf) -> String {
+    p.to_string_lossy().into_owned()
+}
+
+fn sync_badge(b: rd_core::SyncBadge) -> SyncBadge {
+    match b {
+        rd_core::SyncBadge::None => SyncBadge::None,
+        rd_core::SyncBadge::Synced => SyncBadge::Synced,
+        rd_core::SyncBadge::Pending => SyncBadge::Pending,
+        rd_core::SyncBadge::Conflict => SyncBadge::Conflict,
+        rd_core::SyncBadge::Offline => SyncBadge::Offline,
+    }
+}
+
+pub(crate) fn install_status(t: &GameTileView) -> InstallStatus {
+    let progress = t.game.install_progress.unwrap_or(0.0);
+    match t.game.install_state {
+        InstallState::NotInstalled => InstallStatus::NotInstalled,
+        InstallState::Queued => InstallStatus::Queued,
+        InstallState::Downloading => InstallStatus::Downloading { progress },
+        // Checking and unpacking come after the bytes: show a full bar.
+        InstallState::Verifying | InstallState::Extracting => {
+            InstallStatus::Downloading { progress: 1.0 }
+        }
+        InstallState::Paused => InstallStatus::Paused { progress },
+        InstallState::Installed => InstallStatus::Installed,
+        InstallState::Failed => InstallStatus::Failed {
+            message: t
+                .install_error
+                .clone()
+                .unwrap_or_else(|| "The download failed".into()),
+        },
+        InstallState::Missing => InstallStatus::Missing,
+        InstallState::Orphaned => InstallStatus::Orphaned,
+    }
+}
+
+pub(crate) fn game_tile(t: GameTileView) -> GameTile {
+    let install = install_status(&t);
+    GameTile {
+        id: t.game.id,
+        platform_id: t.game.platform_id,
+        platform_slug: t.game.platform_slug,
+        platform_name: t.game.platform_name,
+        name: t.game.name,
+        cover_path: t.cover_path.map(path),
+        color: t.color,
+        install,
+        sync: sync_badge(t.sync),
+        favorite: t.game.favorite,
+        last_played: t.game.last_played,
+    }
+}
+
+fn platform_tile(p: rd_core::PlatformView) -> PlatformTile {
+    PlatformTile {
+        id: p.platform.id,
+        slug: p.platform.slug,
+        name: p.platform.name,
+        game_count: p.platform.game_count,
+        installed_count: p.platform.installed_count,
+        logo_path: p.logo_path.map(path),
+        color: p.color,
+    }
+}
+
+fn save_source(s: SaveSource) -> &'static str {
+    match s {
+        SaveSource::Session => "session",
+        SaveSource::Download => "download",
+        SaveSource::Adopted => "adopted",
+        SaveSource::Restore => "restore",
+        SaveSource::Import => "import",
+    }
+}
+
+fn save_line(l: rd_core::SaveLineView) -> SaveLineInfo {
+    SaveLineInfo {
+        slot: l.slot,
+        emulator: l.emulator,
+        status: sync_badge(l.status),
+        last_synced: l.last_synced.map(time),
+        versions: l
+            .versions
+            .into_iter()
+            .map(|v| SaveVersionInfo {
+                id: v.id.0,
+                created_at: time(v.created_at),
+                device: v.device,
+                source: save_source(v.source).into(),
+                size: v.size,
+                is_head: v.is_head,
+                pinned: v.pinned,
+                on_server: v.on_server,
+            })
+            .collect(),
+    }
+}
+
+pub(crate) fn game_query(q: &LibraryQuery) -> GameQuery {
+    GameQuery {
+        platform_id: q.platform_id,
+        collection_id: q.collection_id,
+        search: q.search.clone().filter(|s| !s.trim().is_empty()),
+        installed_only: q.installed_only,
+        favorites_only: q.favorites_only,
+        sort: match q.sort {
+            LibrarySort::Name => rd_core::LibrarySort::Name,
+            LibrarySort::LastPlayed => rd_core::LibrarySort::LastPlayed,
+            LibrarySort::RecentlyAdded => rd_core::LibrarySort::RecentlyAdded,
+            LibrarySort::ReleaseDate => rd_core::LibrarySort::ReleaseDate,
+        },
+    }
+}
+
+/// The Downloads screen's state word.
+fn download_state(s: InstallState) -> &'static str {
+    match s {
+        InstallState::Queued => "queued",
+        InstallState::Downloading => "downloading",
+        InstallState::Paused => "paused",
+        InstallState::Verifying => "verifying",
+        InstallState::Extracting => "extracting",
+        InstallState::Failed => "failed",
+        other => other.as_str(),
     }
 }
 
@@ -219,75 +337,113 @@ impl CoreBackend {
     // ---------- Library ----------
 
     pub async fn library_refresh(&self) -> Result<()> {
-        // WIRE-LIBRARY: rd_library::LibraryService::refresh (through rd-core's LibraryPort).
-        not_wired()
+        self.core.refresh_library().await?;
+        Ok(())
     }
 
     pub async fn home(&self) -> Result<HomeModel> {
-        // WIRE-LIBRARY: rd_library::query::{recently_played, recently_added, platforms}.
-        not_wired()
+        let h = self.core.home()?;
+        Ok(HomeModel {
+            continue_playing: h.continue_playing.map(game_tile),
+            recently_played: h.recently_played.into_iter().map(game_tile).collect(),
+            recently_added: h.recently_added.into_iter().map(game_tile).collect(),
+            platforms: h.platforms.into_iter().map(platform_tile).collect(),
+            sync_progress: h.sync_progress.map(|p| SyncProgress {
+                done: p.done,
+                total: p.total,
+                label: p.label,
+            }),
+        })
     }
 
     pub async fn platforms(&self) -> Result<Vec<PlatformTile>> {
-        // WIRE-LIBRARY: rd_library::query::platforms.
-        not_wired()
+        Ok(self
+            .core
+            .platforms()?
+            .into_iter()
+            .map(platform_tile)
+            .collect())
     }
 
     pub async fn library_page(
         &self,
-        _q: &LibraryQuery,
-        _offset: u32,
-        _limit: u32,
+        q: &LibraryQuery,
+        offset: u32,
+        limit: u32,
     ) -> Result<LibraryPage> {
-        // WIRE-LIBRARY: rd_library::query::games(GameQuery, offset, limit).
-        not_wired()
+        let (total, items) = self.core.games(&game_query(q), offset, limit)?;
+        Ok(LibraryPage {
+            total,
+            offset,
+            items: items.into_iter().map(game_tile).collect(),
+        })
     }
 
-    pub async fn game_detail(&self, _id: i64) -> Result<GameDetail> {
-        // WIRE-LIBRARY: rd_library::query::{game, game_files, detail_json} and
-        // LibraryService::fetch_detail, plus self.core.game_saves(id) and
-        // self.core.game_player(id) for `saves` and `player`.
-        not_wired()
+    pub async fn game_detail(&self, id: i64) -> Result<GameDetail> {
+        let d = self.core.game_detail(GameId(id)).await?;
+        Ok(GameDetail {
+            tile: game_tile(d.tile),
+            summary: d.summary,
+            release_year: d.release_year,
+            genres: d.genres,
+            companies: d.companies,
+            regions: d.regions,
+            size_bytes: d.size_bytes,
+            file_count: d.file_count,
+            hero_path: d.hero_path.map(path),
+            screenshot_paths: d.screenshot_paths.into_iter().map(path).collect(),
+            playtime_minutes: d.playtime_minutes,
+            player: d.player.map(|p| PlayerChoice {
+                player_id: p.player_id,
+                name: p.name,
+                installed: p.installed,
+            }),
+            saves: d.saves.into_iter().map(save_line).collect(),
+        })
     }
 
-    pub async fn set_favorite(&self, _id: i64, _fav: bool) -> Result<()> {
-        // WIRE-LIBRARY: rd_library::LibraryService::set_favorite.
-        not_wired()
+    pub async fn set_favorite(&self, id: i64, fav: bool) -> Result<()> {
+        Ok(self.core.set_favorite(GameId(id), fav).await?)
     }
 
     // ---------- Downloads ----------
 
-    pub async fn download_game(&self, _id: i64, _play: bool) -> Result<()> {
-        // WIRE-LIBRARY: rd_download::DownloadManager::enqueue_game. On
-        // DownloadEvent::Installed { play_when_ready: true }, call
-        // self.core.play(game, false), which emits SessionStarted and then
-        // SessionEnded like any other launch.
-        not_wired()
+    /// Queue a download into the default library folder. With `play`, the
+    /// core launches the game once installed (SessionStarted, then
+    /// SessionEnded, as for any launch).
+    pub async fn download_game(&self, id: i64, play: bool) -> Result<()> {
+        Ok(self.core.download_game(GameId(id), play).await?)
     }
 
     pub async fn downloads(&self) -> Result<Vec<DownloadItem>> {
-        // WIRE-LIBRARY: rd_download::DownloadManager::queue.
-        not_wired()
+        Ok(self
+            .core
+            .downloads()?
+            .into_iter()
+            .map(|d| DownloadItem {
+                state: download_state(d.status.state).into(),
+                received: d.status.received,
+                total: d.status.total,
+                error: d.status.error,
+                game: game_tile(d.tile),
+            })
+            .collect())
     }
 
-    pub async fn download_pause(&self, _id: i64) -> Result<()> {
-        // WIRE-LIBRARY: rd_download::DownloadManager::pause.
-        not_wired()
+    pub async fn download_pause(&self, id: i64) -> Result<()> {
+        Ok(self.core.pause_download(GameId(id))?)
     }
 
-    pub async fn download_resume(&self, _id: i64) -> Result<()> {
-        // WIRE-LIBRARY: rd_download::DownloadManager::resume.
-        not_wired()
+    pub async fn download_resume(&self, id: i64) -> Result<()> {
+        Ok(self.core.resume_download(GameId(id))?)
     }
 
-    pub async fn download_cancel(&self, _id: i64) -> Result<()> {
-        // WIRE-LIBRARY: rd_download::DownloadManager::cancel.
-        not_wired()
+    pub async fn download_cancel(&self, id: i64) -> Result<()> {
+        Ok(self.core.cancel_download(GameId(id))?)
     }
 
-    pub async fn uninstall_game(&self, _id: i64) -> Result<()> {
-        // WIRE-LIBRARY: rd_library::install::uninstall.
-        not_wired()
+    pub async fn uninstall_game(&self, id: i64) -> Result<()> {
+        Ok(self.core.uninstall_game(GameId(id))?)
     }
 
     // ---------- Playing ----------
@@ -324,16 +480,25 @@ impl CoreBackend {
             server_url: s.server_url,
             username: s.username,
             device_name: Some(s.device_name),
-            // WIRE-LIBRARY: rd_library::roots::{list, free_bytes}.
-            library_roots: Vec::new(),
+            library_roots: self
+                .core
+                .library_roots()?
+                .into_iter()
+                .map(|r| LibraryRootInfo {
+                    id: r.id,
+                    path: r.path,
+                    free_bytes: r.free_bytes,
+                    used_by_games: r.used_by_games,
+                })
+                .collect(),
             emulators: s.emulators.into_iter().map(emulator_info).collect(),
             states_mode: s.states_mode,
         })
     }
 
-    pub async fn add_library_root(&self, _path: &str) -> Result<()> {
-        // WIRE-LIBRARY: rd_library::roots::add.
-        not_wired()
+    pub async fn add_library_root(&self, path: &str) -> Result<()> {
+        self.core.add_library_root(path)?;
+        Ok(())
     }
 
     pub async fn set_emulator_location(&self, id: &str, loc: &str) -> Result<()> {
@@ -364,7 +529,7 @@ mod tests {
     }
 
     #[test]
-    fn real_mode_starts_unpaired_and_library_calls_are_placeholders() {
+    fn real_mode_starts_unpaired_and_needs_a_server() {
         let dir = tempfile::tempdir().unwrap();
         let rt = tokio::runtime::Runtime::new().unwrap();
         // Started from inside an async runtime, as flutter_rust_bridge does.
@@ -372,7 +537,9 @@ mod tests {
         let status = rt.block_on(backend.status()).unwrap();
         assert!(!status.paired && !status.demo_mode && !status.online);
         let err = rt.block_on(backend.home()).unwrap_err();
-        assert_eq!(err.to_string(), LIBRARY_NOT_WIRED);
+        assert!(err.to_string().contains("not signed in"), "{err}");
+        let err = rt.block_on(backend.download_game(1, true)).unwrap_err();
+        assert!(err.to_string().contains("not signed in"), "{err}");
         let err = rt.block_on(backend.pair_poll()).unwrap_err();
         assert!(err.to_string().contains("no pairing"), "{err}");
         let err = rt
@@ -435,5 +602,72 @@ mod tests {
             }),
             PlayOutcome::NeedsEmulator { platform_name } if platform_name == "SNES"
         ));
+    }
+
+    fn tile(state: InstallState, progress: Option<f32>) -> GameTileView {
+        GameTileView {
+            game: rd_core::GameRow {
+                id: 7,
+                platform_id: 2,
+                platform_slug: "snes".into(),
+                platform_name: "Super Nintendo".into(),
+                name: "Sky Garden".into(),
+                fs_name: "Sky Garden (USA).sfc".into(),
+                cover_small: None,
+                cover_large: None,
+                install_state: state,
+                install_progress: progress,
+                favorite: true,
+                last_played: Some("2026-11-30T10:00:00.000000Z".into()),
+                release_year: None,
+                size_bytes: 4,
+                has_multiple_files: false,
+            },
+            cover_path: Some("/cache/a.webp".into()),
+            color: 0xFF11_2233,
+            sync: rd_core::SyncBadge::Pending,
+            install_error: Some("disk full".into()),
+        }
+    }
+
+    #[test]
+    fn tiles_and_queries_map_to_bridge_types() {
+        let t = game_tile(tile(InstallState::Downloading, Some(0.25)));
+        assert!(matches!(t.install, InstallStatus::Downloading { progress } if progress == 0.25));
+        assert_eq!(
+            (t.id, t.cover_path.as_deref(), t.color, t.sync, t.favorite),
+            (
+                7,
+                Some("/cache/a.webp"),
+                0xFF11_2233,
+                SyncBadge::Pending,
+                true
+            )
+        );
+        assert!(matches!(
+            install_status(&tile(InstallState::Verifying, Some(0.5))),
+            InstallStatus::Downloading { progress } if progress == 1.0
+        ));
+        assert!(matches!(
+            install_status(&tile(InstallState::Failed, None)),
+            InstallStatus::Failed { message } if message == "disk full"
+        ));
+        assert!(matches!(
+            install_status(&tile(InstallState::Paused, None)),
+            InstallStatus::Paused { progress } if progress == 0.0
+        ));
+        assert_eq!(download_state(InstallState::Extracting), "extracting");
+        let q = game_query(&LibraryQuery {
+            platform_id: Some(3),
+            collection_id: None,
+            search: Some("  ".into()),
+            installed_only: true,
+            favorites_only: false,
+            sort: LibrarySort::RecentlyAdded,
+        });
+        assert_eq!(q.platform_id, Some(3));
+        assert_eq!(q.search, None, "blank searches list everything");
+        assert!(q.installed_only);
+        assert_eq!(q.sort, rd_core::LibrarySort::RecentlyAdded);
     }
 }

@@ -342,7 +342,6 @@ capabilities:
             id: GameId(5),
             name: "Sky Garden".into(),
             fs_name: "Sky Garden (USA).sfc".into(),
-            fs_name_no_ext: "Sky Garden (USA)".into(),
             platform_id: 4,
             platform_slug: "super-nintendo".into(),
             platform_fs_slug: "sfc".into(),

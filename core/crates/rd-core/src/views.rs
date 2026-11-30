@@ -4,6 +4,9 @@
 use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
+pub use rd_download::DownloadStatus;
+pub use rd_library::query::{GameQuery, GameRow, PlatformRow, Sort as LibrarySort};
+pub use rd_library::{SyncProgress, SyncReport};
 use rd_model::{ConflictContext, GameId, SaveSource, SaveVersionId};
 
 /// What the shell needs to know at a glance.
@@ -178,7 +181,7 @@ pub struct EmulatorView {
     pub issues: Vec<String>,
 }
 
-/// The Settings screen, minus the library roots (WIRE-LIBRARY).
+/// The Settings screen (library folders: [`crate::Core::library_roots`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SettingsView {
     pub server_url: Option<String>,
@@ -187,4 +190,76 @@ pub struct SettingsView {
     pub emulators: Vec<EmulatorView>,
     /// `all | auto | off` (states sync is Milestone 4; always `off` now).
     pub states_mode: String,
+}
+
+/// A game as tiles and lists show it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GameTileView {
+    pub game: GameRow,
+    /// The cached cover thumbnail (fetched in the background when missing).
+    pub cover_path: Option<PathBuf>,
+    /// Placeholder and accent colour (ARGB): the cover's dominant colour,
+    /// else one derived from the name.
+    pub color: u32,
+    pub sync: SyncBadge,
+    /// Why the last download failed, when it did.
+    pub install_error: Option<String>,
+}
+
+/// A platform folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlatformView {
+    pub platform: PlatformRow,
+    /// The cached logo (fetched in the background when missing).
+    pub logo_path: Option<PathBuf>,
+    /// Folder colour (ARGB).
+    pub color: u32,
+}
+
+/// The Home screen.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HomeView {
+    pub continue_playing: Option<GameTileView>,
+    pub recently_played: Vec<GameTileView>,
+    pub recently_added: Vec<GameTileView>,
+    pub platforms: Vec<PlatformView>,
+    /// Set while a library sync runs.
+    pub sync_progress: Option<SyncProgress>,
+}
+
+/// A game page.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GameDetailView {
+    pub tile: GameTileView,
+    pub summary: Option<String>,
+    pub release_year: Option<i32>,
+    pub genres: Vec<String>,
+    pub companies: Vec<String>,
+    pub regions: Vec<String>,
+    pub size_bytes: u64,
+    /// Game content files (DLC, manuals and the like left out).
+    pub file_count: u32,
+    pub hero_path: Option<PathBuf>,
+    pub screenshot_paths: Vec<PathBuf>,
+    /// Across all devices when the server answered, else on this one.
+    pub playtime_minutes: u32,
+    pub player: Option<PlayerView>,
+    pub saves: Vec<SaveLineView>,
+}
+
+/// A game in the download queue.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DownloadView {
+    pub tile: GameTileView,
+    pub status: DownloadStatus,
+}
+
+/// A library folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RootView {
+    pub id: i64,
+    pub path: String,
+    pub free_bytes: u64,
+    /// Installed games in it.
+    pub used_by_games: u64,
 }

@@ -1,16 +1,22 @@
-//! The paired server: its record, the RomM client, the sync engine and the
-//! library port. Replaced on pairing, dropped on sign-out.
+//! The paired server: its record, the RomM client, the sync engine, the
+//! library (mirror and artwork) and the download queue. Replaced on pairing,
+//! dropped on sign-out (which stops its downloads; they resume from their
+//! part files at the next pairing with the same server).
 
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use rd_model::{DeviceId, ServerId};
+use rd_download::{DownloadEvent, DownloadManager};
+use rd_model::{DeviceId, GameId, ServerId};
 use rd_romm::{ClientConfig, RommClient, ServerInfo, ServerUrl};
 use rd_sync::{SyncConfig, SyncEngine};
+use tokio::sync::mpsc;
 
 use crate::Shared;
 use crate::adapters::{EmuSaveLocator, RommSaveServer};
+use crate::art::Artwork;
 use crate::error::{CoreError, Result};
-use crate::library::{self, LibraryPort};
+use crate::library::Library;
 use crate::server_record::ServerRecord;
 
 pub struct Account {
@@ -19,7 +25,15 @@ pub struct Account {
     pub client: RommClient,
     pub device_id: DeviceId,
     pub sync: Arc<SyncEngine>,
-    pub library: Arc<dyn LibraryPort>,
+    pub library: Arc<Library>,
+    pub downloads: DownloadManager,
+    pub art: Artwork,
+    /// Download events until [`Account::start`] takes them.
+    download_events: Mutex<Option<mpsc::UnboundedReceiver<DownloadEvent>>>,
+    /// Games whose detail was fetched from the server in this run.
+    pub(crate) details_fetched: Mutex<HashSet<GameId>>,
+    /// Play time on the server (all devices), in minutes, as last fetched.
+    pub(crate) server_playtime: Mutex<HashMap<GameId, u32>>,
 }
 
 impl std::fmt::Debug for Account {
@@ -46,11 +60,21 @@ impl Account {
             // Offline at start: the stored heartbeat decides 5.4 or 5.5.
             client.set_server_info(info);
         }
-        let library: Arc<dyn LibraryPort> = Arc::from(library::connect(
+        let library = Arc::new(Library::new(
             shared.db.clone(),
             client.clone(),
             server_id,
+            shared.paths.media_dir(),
         ));
+        let (tx, rx) = mpsc::unbounded_channel();
+        let downloads = DownloadManager::new(
+            shared.db.clone(),
+            Arc::new(client.clone()),
+            server_id,
+            shared.paths.tmp_dir().join("downloads"),
+            tx,
+        );
+        let art = Artwork::new(library.media().clone());
         let locator = EmuSaveLocator::new(
             shared.db.clone(),
             server_id,
@@ -76,7 +100,27 @@ impl Account {
             device_id,
             sync: Arc::new(sync),
             library,
+            downloads,
+            art,
+            download_events: Mutex::new(Some(rx)),
+            details_fetched: Mutex::new(HashSet::new()),
+            server_playtime: Mutex::new(HashMap::new()),
         })
+    }
+
+    /// Start the background parts (on the core's runtime): the download
+    /// workers, the artwork fetcher and the download event forwarder. Later
+    /// calls do nothing.
+    pub(crate) fn start(self: &Arc<Self>, shared: &Arc<Shared>) {
+        self.downloads.start();
+        self.art.start(shared);
+        if let Some(rx) = self.download_events.lock().ok().and_then(|mut r| r.take()) {
+            tokio::spawn(crate::downloads::forward_events(
+                Arc::downgrade(shared),
+                Arc::downgrade(self),
+                rx,
+            ));
+        }
     }
 
     /// Restores the signed-in server from its record and the keystore token.
