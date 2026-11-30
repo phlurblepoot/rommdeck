@@ -5,13 +5,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+# rd-sync deliberately does not depend on rd-romm or rd-emu. It defines the
+# `SaveServer` and `SaveLocator` traits; the integration layer adapts the RomM
+# client and the emulator crate to them.
 [dependencies]
 rd-model.workspace = true
 rd-db.workspace = true
-rd-romm.workspace = true
-rd-emu.workspace = true
-rd-platform.workspace = true
-anyhow.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
@@ -23,3 +22,6 @@ sha1.workspace = true
 hex.workspace = true
 zip.workspace = true
 uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

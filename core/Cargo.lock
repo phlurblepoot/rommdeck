@@ -1887,18 +1887,15 @@ dependencies = [
 name = "rd-sync"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "chrono",
  "hex",
  "md-5 0.11.0",
  "rd-db",
- "rd-emu",
  "rd-model",
- "rd-platform",
- "rd-romm",
  "serde",
  "serde_json",
  "sha1",
+ "tempfile",
  "thiserror",
  "tokio",
  "tracing",

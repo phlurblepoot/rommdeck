@@ -19,6 +19,7 @@ pub use rusqlite;
 /// version it produces; gaps are allowed (see the module docs).
 pub const MIGRATIONS: &[(u32, &str)] = &[
     (1, include_str!("../migrations/0001_init.sql")),
+    (2, include_str!("../migrations/0002_sync.sql")),
     (3, include_str!("../migrations/0003_emu.sql")),
 ];
 

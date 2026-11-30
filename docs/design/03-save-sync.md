@@ -277,3 +277,15 @@ Settings fall into two classes:
 | RommDeck killed mid-session | On the next start, session recovery caches and pushes the save |
 | Hash mismatch after download | Discard, retry once, then report |
 | 401 from the server | Stop syncing, keep the queue, and prompt to reconnect |
+
+## 3.19 Details settled during implementation
+
+These came out of building `rd-sync` (Milestone 1) and are now part of the spec.
+
+1. **Superseded versions count as confirmed.** When a version uploads, its earlier dirty ancestors on this device (tracked through `save_version.parent_id`) are marked clean too, so mid-session saves are not kept forever. A local version abandoned by "Use theirs" stays dirty, so it is kept.
+2. **An open conflict holds its line.** While a conflict is open, nothing on that line uploads or downloads automatically. If both sides later end up with identical bytes, the conflict closes as `obsolete`.
+3. **"Use theirs" and "Keep both" take the server's current save.** On 5.4 they negotiate again and download the server's current save, which may be newer than the one shown in the prompt.
+4. **"Has played here" means RommDeck saw it.** A recorded play session or a session-produced version counts. A save that was only adopted from disk does not.
+5. **The hash table wins.** If the server's verdict and the hash table disagree, the table decides. A server verdict of download, conflict or delete can only turn a planned upload into a conflict.
+6. **Missing saves are refilled.** Negotiate always sends `restore_unlisted=true`, so a save missing locally comes back as a download rather than counting as a deletion.
+7. **RomM 5.4.1's upload guard covers the whole slot.** It does not distinguish emulator or file type, so two devices using different emulators on the same `autosave` slot would keep getting 409s, which show up as conflicts. RomM 5.5 narrows the guard to emulator and core. Until the server is on 5.5, keep each game on one emulator lineage across devices.
