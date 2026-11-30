@@ -15,7 +15,7 @@ use rd_db::rusqlite::params;
 use rd_emu::session::{EndedSession, ProcessRef, TrackerConfig};
 use rd_model::GameId;
 use rd_platform::{SessionSignal, signals};
-use rd_sync::{DiskOutcome, SessionEnd};
+use rd_sync::{DiskOutcome, GameReport, SessionEnd, SyncStatus, Transfer};
 
 use crate::Shared;
 use crate::account::Account;
@@ -107,6 +107,10 @@ async fn end_work(s: &Arc<Shared>, ended: &EndedSession) -> Result<()> {
             Ok(())
         })?;
     }
+    // Where the save was looked for, at info level: with the outcome below,
+    // a diagnostics export says why a session uploaded nothing.
+    a.locator
+        .log_session_lookup(ended.id.0, ended.game_id, &ended.player_id);
     let report = a
         .sync
         .end_session(
@@ -120,6 +124,12 @@ async fn end_work(s: &Arc<Shared>, ended: &EndedSession) -> Result<()> {
             },
         )
         .await?;
+    tracing::info!(
+        session = ended.id.0,
+        game = ended.game_id.0,
+        "session end: {}",
+        save_outcome(&report)
+    );
     let wrote = report.disk == Some(DiskOutcome::Cached);
     s.with_db(|c| {
         if short && wrote {
@@ -145,6 +155,54 @@ async fn end_work(s: &Arc<Shared>, ended: &EndedSession) -> Result<()> {
     }
     clear_presence(&a).await;
     Ok(())
+}
+
+/// What the session-end save work did, in words for the log. Details that
+/// may quote the server are kept free of URLs (info level).
+fn save_outcome(r: &GameReport) -> String {
+    let pending = |reason: &rd_sync::pending::PendingReason| match reason.detail() {
+        Some(d) => format!("{}: {}", reason.code(), without_urls(d)),
+        None => reason.code().to_owned(),
+    };
+    match (&r.status, r.transfer, r.disk) {
+        (SyncStatus::NotSynced, ..) => "no save sync for this player; nothing uploaded".into(),
+        (SyncStatus::Pending(reason), _, Some(DiskOutcome::Absent)) => format!(
+            "no save file to upload; the server check is pending ({})",
+            pending(reason)
+        ),
+        (SyncStatus::Pending(reason), ..) => {
+            format!("save not uploaded yet: sync pending ({})", pending(reason))
+        }
+        (SyncStatus::Conflict(id), ..) => {
+            format!("save not uploaded: conflict {id} with the server's save waits for the user")
+        }
+        (SyncStatus::Synced, Transfer::Uploaded, _) => "save uploaded".into(),
+        (SyncStatus::Synced, Transfer::Downloaded, _) => "the server's save was downloaded".into(),
+        (SyncStatus::Synced, Transfer::Agreed, _) => {
+            "the server already holds this save; nothing uploaded".into()
+        }
+        (SyncStatus::Synced, Transfer::FollowedDeletion, _) => {
+            "the server deleted this save; the local copy moved to the vault".into()
+        }
+        (SyncStatus::Synced, Transfer::None, None | Some(DiskOutcome::Absent)) => {
+            "no save file to upload".into()
+        }
+        (SyncStatus::Synced, Transfer::None, Some(DiskOutcome::Unchanged)) => {
+            "save unchanged since the last sync; nothing to upload".into()
+        }
+        (SyncStatus::Synced, Transfer::None, Some(other)) => {
+            format!("nothing uploaded (disk check: {other:?})")
+        }
+    }
+}
+
+/// `text` with every word that holds a URL replaced, so it can be logged at
+/// info level.
+fn without_urls(text: &str) -> String {
+    text.split(' ')
+        .map(|w| if w.contains("://") { "<url>" } else { w })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// "Now playing" is best effort: it never delays anything.
@@ -176,4 +234,107 @@ pub fn spawn_presence(s: &Arc<Shared>, a: Arc<Account>, session: i64, game: Game
             tokio::time::sleep(every).await;
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use rd_model::GameId;
+    use rd_sync::pending::PendingReason;
+
+    use super::*;
+
+    fn report(status: SyncStatus, transfer: Transfer, disk: Option<DiskOutcome>) -> GameReport {
+        GameReport {
+            game: GameId(1),
+            disk,
+            transfer,
+            status,
+            row: None,
+        }
+    }
+
+    #[test]
+    fn session_end_outcomes_say_why_nothing_was_uploaded() {
+        use DiskOutcome::*;
+        let rows = [
+            (
+                SyncStatus::Synced,
+                Transfer::None,
+                Some(Absent),
+                "no save file to upload",
+            ),
+            (
+                SyncStatus::Synced,
+                Transfer::Uploaded,
+                Some(Cached),
+                "save uploaded",
+            ),
+            (
+                SyncStatus::Synced,
+                Transfer::None,
+                Some(Unchanged),
+                "save unchanged since the last sync; nothing to upload",
+            ),
+            (
+                SyncStatus::NotSynced,
+                Transfer::None,
+                None,
+                "no save sync for this player; nothing uploaded",
+            ),
+            (
+                SyncStatus::Pending(PendingReason::Offline),
+                Transfer::None,
+                Some(Cached),
+                "save not uploaded yet: sync pending (offline)",
+            ),
+            (
+                SyncStatus::Pending(PendingReason::Offline),
+                Transfer::None,
+                Some(Absent),
+                "no save file to upload; the server check is pending (offline)",
+            ),
+            (
+                SyncStatus::Pending(PendingReason::ServerUnknown(
+                    "the server rejected the request (400) at https://romm.example/api/sync/negotiate".into(),
+                )),
+                Transfer::None,
+                Some(Cached),
+                "save not uploaded yet: sync pending (server_unknown: the server rejected the request (400) at <url>)",
+            ),
+            (
+                SyncStatus::Pending(PendingReason::Unreadable("C:/RA/saves: denied".into())),
+                Transfer::None,
+                None,
+                "save not uploaded yet: sync pending (unreadable: C:/RA/saves: denied)",
+            ),
+            (
+                SyncStatus::Conflict(7),
+                Transfer::None,
+                Some(Cached),
+                "save not uploaded: conflict 7 with the server's save waits for the user",
+            ),
+            (
+                SyncStatus::Synced,
+                Transfer::Agreed,
+                Some(Cached),
+                "the server already holds this save; nothing uploaded",
+            ),
+        ];
+        for (status, transfer, disk, want) in rows {
+            let r = report(status, transfer, disk);
+            assert_eq!(save_outcome(&r), want, "{r:?}");
+        }
+    }
+
+    #[test]
+    fn urls_are_removed_from_logged_details() {
+        for (text, want) in [
+            ("plain words", "plain words"),
+            ("see http://h:8080/x now", "see <url> now"),
+            ("(https://h/api)", "<url>"),
+            ("", ""),
+        ] {
+            assert_eq!(without_urls(text), want, "{text}");
+        }
+    }
 }

@@ -25,6 +25,8 @@ pub struct Account {
     pub client: RommClient,
     pub device_id: DeviceId,
     pub sync: Arc<SyncEngine>,
+    /// The engine's save locator, also used to log session-end lookups.
+    pub locator: Arc<EmuSaveLocator>,
     pub library: Arc<Library>,
     pub downloads: DownloadManager,
     pub art: Artwork,
@@ -75,12 +77,12 @@ impl Account {
             tx,
         );
         let art = Artwork::new(library.media().clone());
-        let locator = EmuSaveLocator::new(
+        let locator = Arc::new(EmuSaveLocator::new(
             shared.db.clone(),
             server_id,
             shared.env.clone(),
             library.clone(),
-        );
+        ));
         let config = SyncConfig::new(
             server_id,
             device_id.0.clone(),
@@ -91,7 +93,7 @@ impl Account {
             config,
             shared.db.clone(),
             Arc::new(RommSaveServer::new(client.clone())),
-            Arc::new(locator),
+            locator.clone(),
         );
         Ok(Self {
             server_id,
@@ -99,6 +101,7 @@ impl Account {
             client,
             device_id,
             sync: Arc::new(sync),
+            locator,
             library,
             downloads,
             art,

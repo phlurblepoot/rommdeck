@@ -15,11 +15,13 @@
 //! (rule 4: no server action). A game that is not installed, or whose player
 //! has no save profile yet, is [`Located::Unsupported`].
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use rd_db::rusqlite::{Connection, params};
-use rd_emu::retroarch::content_stem;
+use rd_emu::host::{HostFs, RealFs};
+use rd_emu::locations::config_candidates;
+use rd_emu::retroarch::{SaveSettings, SaveUnit, content_stem};
 use rd_emu::save::{SaveContext, game_save_files};
 use rd_model::{GameId, InstallState, Lineage, ServerId, Slot};
 use rd_sync::unit::UnitLayout;
@@ -56,32 +58,53 @@ impl EmuSaveLocator {
         f(&conn)
     }
 
-    fn try_locate(&self, game: GameId, player: Option<&str>) -> Result<Located> {
+    fn try_locate(
+        &self,
+        game: GameId,
+        player: Option<&str>,
+        trace: &mut LookupTrace,
+    ) -> Result<Located> {
         let Some(info) = self.library.game(game)? else {
-            return Ok(Located::Unsupported);
+            return Ok(trace.skip("the game is not in the library"));
         };
         let Some(install) = self.library.install(game)? else {
-            return Ok(Located::Unsupported);
+            return Ok(trace.skip("the game is not installed"));
         };
         let Some(game_files) = install
             .files
             .filter(|_| install.state == InstallState::Installed)
         else {
-            return Ok(Located::Unsupported);
+            return Ok(trace.skip(format!(
+                "the game is not installed (state {})",
+                install.state.as_str()
+            )));
         };
         let chosen = self.with_db(|c| match player {
             Some(id) => self.env.named(c, id),
             None => Ok(self.env.choose(c, self.server_id, &info)?.ok()),
         })?;
         let Some(chosen) = chosen else {
-            return Ok(Located::Unsupported);
+            return Ok(trace.skip("no installed player for the game"));
         };
+        trace.player = Some(chosen.player.id());
         let Some(emulator) = self.env.emulator(&chosen.player.emulator) else {
-            return Ok(Located::Unsupported);
+            return Ok(trace.skip("the player is not in the catalog"));
         };
         let discovered = self.env.discover(emulator, &chosen.install.location);
+        trace.config_file = discovered.locations.config_file.clone();
+        trace.config_read = discovered.config.is_some();
+        if !trace.config_read {
+            trace.config_candidates = config_candidates(
+                emulator,
+                self.env.os,
+                &chosen.install.location,
+                &self.env.host,
+            );
+        }
         let ctx = SaveContext::from_discovered(&discovered);
+        trace.settings = Some(ctx.settings.clone());
         let content = self.env.content(&chosen.player, &game_files);
+        trace.content = Some(content.clone());
         let files = match game_save_files(
             &self.env.catalog,
             &chosen.player,
@@ -92,9 +115,10 @@ impl EmuSaveLocator {
             Ok(f) => f,
             Err(e) => {
                 tracing::debug!(game = game.0, error = %e, "no save sync for this player");
-                return Ok(Located::Unsupported);
+                return Ok(trace.skip(e.to_string()));
             }
         };
+        trace.unit = Some(files.unit.clone());
         let unit = &files.unit;
         if let Some(reason) = unreadable(&unit.dir).or_else(|| unreadable_file(&unit.primary)) {
             return Ok(Located::Unreadable { reason });
@@ -136,6 +160,141 @@ impl EmuSaveLocator {
             rom_file_id: install.primary_file_id,
         }))
     }
+
+    /// Locates a game's save like [`SaveLocator::locate`], and says what it
+    /// looked at on the way.
+    pub fn lookup(&self, game: GameId, player: Option<&str>) -> (Located, LookupTrace) {
+        let mut trace = LookupTrace::default();
+        let located = match self.try_locate(game, player, &mut trace) {
+            Ok(located) => located,
+            // Not knowing is not "nothing to sync": take no server action.
+            Err(e) => Located::Unreadable {
+                reason: e.to_string(),
+            },
+        };
+        (located, trace)
+    }
+
+    /// Logs, at info level, where a session's save was looked for: the
+    /// config read, the save folder and file, and whether they exist. A
+    /// diagnostics export then shows why a session uploaded nothing.
+    pub fn log_session_lookup(&self, session: i64, game: GameId, player: &str) {
+        let (located, trace) = self.lookup(game, Some(player));
+        for line in trace.describe(&located, &RealFs) {
+            tracing::info!(session, game = game.0, "session end: {line}");
+        }
+    }
+}
+
+/// What a save lookup looked at, step by step (design 03 §3.5).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LookupTrace {
+    /// The player used (`retroarch:snes9x`).
+    pub player: Option<String>,
+    /// The player's config: the first catalog candidate that exists, else the first.
+    pub config_file: Option<PathBuf>,
+    /// Whether that config was read. When not, RetroArch's defaults applied.
+    pub config_read: bool,
+    /// Every candidate config, when none could be read.
+    pub config_candidates: Vec<PathBuf>,
+    /// The save settings used.
+    pub settings: Option<SaveSettings>,
+    /// The file the player was given.
+    pub content: Option<PathBuf>,
+    /// Where the save unit should be.
+    pub unit: Option<SaveUnit>,
+    /// Why the game has no save target, when it has none.
+    pub skipped: Option<String>,
+}
+
+impl LookupTrace {
+    fn skip(&mut self, reason: impl Into<String>) -> Located {
+        self.skipped = Some(reason.into());
+        Located::Unsupported
+    }
+
+    /// The trace as log lines, checking on `fs` whether the save is there.
+    pub fn describe(&self, located: &Located, fs: &dyn HostFs) -> Vec<String> {
+        let mut lines = Vec::new();
+        let player = self.player.as_deref().unwrap_or("none");
+        if let Some(reason) = &self.skipped {
+            lines.push(format!(
+                "no save sync for this game (player {player}): {reason}"
+            ));
+            return lines;
+        }
+        match (&self.config_file, self.config_read) {
+            (Some(cfg), true) => lines.push(format!(
+                "player {player} config read from {}",
+                cfg.display()
+            )),
+            (_, false) if self.settings.is_some() => lines.push(format!(
+                "player {player} config not read (tried {}); RetroArch's defaults assumed",
+                list(&self.config_candidates)
+            )),
+            _ => {}
+        }
+        if let Some(s) = &self.settings {
+            lines.push(format!(
+                "save settings: savefile_directory {}, sort by core {}, sort by content folder {}, saves beside content {}",
+                s.savefile_directory
+                    .as_ref()
+                    .map_or("unset (default folder)".to_owned(), |d| d.display().to_string()),
+                s.sort_savefiles_enable,
+                s.sort_savefiles_by_content_enable,
+                s.savefiles_in_content_dir,
+            ));
+        }
+        if let Some(content) = &self.content {
+            lines.push(format!("content {}", content.display()));
+        }
+        if let Some(unit) = &self.unit {
+            let primary = fs.is_file(&unit.primary);
+            lines.push(format!(
+                "save folder {} ({})",
+                unit.dir.display(),
+                if fs.is_dir(&unit.dir) {
+                    "exists"
+                } else {
+                    "missing"
+                }
+            ));
+            lines.push(format!(
+                "save file {} ({})",
+                unit.primary.display(),
+                if primary { "exists" } else { "missing" }
+            ));
+            let companions: Vec<PathBuf> = unit
+                .companions
+                .iter()
+                .filter(|c| fs.is_file(c))
+                .cloned()
+                .collect();
+            if !companions.is_empty() {
+                lines.push(format!("companion files {}", list(&companions)));
+            }
+            if !primary && companions.is_empty() {
+                lines.push("no save file to upload".to_owned());
+            }
+        }
+        if let Located::Unreadable { reason } = located {
+            lines.push(format!(
+                "save location unreadable, no server action: {reason}"
+            ));
+        }
+        lines
+    }
+}
+
+fn list(paths: &[PathBuf]) -> String {
+    if paths.is_empty() {
+        return "nothing".to_owned();
+    }
+    paths
+        .iter()
+        .map(|p| p.display().to_string())
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// A save file that exists but cannot be opened.
@@ -160,13 +319,7 @@ fn has_zip_line(conn: &Connection, server: ServerId, game: GameId, label: &str) 
 
 impl SaveLocator for EmuSaveLocator {
     fn locate(&self, game: GameId, player: Option<&str>) -> Located {
-        match self.try_locate(game, player) {
-            Ok(located) => located,
-            // Not knowing is not "nothing to sync": take no server action.
-            Err(e) => Located::Unreadable {
-                reason: e.to_string(),
-            },
-        }
+        self.lookup(game, player).0
     }
 }
 
@@ -393,6 +546,79 @@ capabilities:
             .execute("UPDATE install SET state = 'missing'", [])
             .unwrap();
         assert_eq!(f.locate(), Located::Unsupported);
+    }
+
+    /// What the session-end log says for each case (design 03 §3.5).
+    #[test]
+    fn lookup_traces_say_what_was_checked() {
+        let f = fixture();
+        let cfg = f.path("emu/retroarch.cfg");
+        let saves = f.path("saves");
+        let srm = f.path("saves/Sky Garden (USA).srm");
+        let content = f.path("lib/snes/Sky Garden (USA).sfc");
+        let common = |file: &str| {
+            vec![
+                format!(
+                    "player custom.ra:testcore config read from {}",
+                    cfg.display()
+                ),
+                format!(
+                    "save settings: savefile_directory {}, sort by core false, sort by content folder false, saves beside content false",
+                    saves.display()
+                ),
+                format!("content {}", content.display()),
+                format!("save folder {} (exists)", saves.display()),
+                format!("save file {} ({file})", srm.display()),
+            ]
+        };
+        // No save written: the file is missing and the log says so.
+        let (located, trace) = f.locator.lookup(GameId(11), Some("custom.ra:testcore"));
+        assert!(matches!(located, Located::Found(_)));
+        let mut want = common("missing");
+        want.push("no save file to upload".into());
+        assert_eq!(trace.describe(&located, &RealFs), want);
+        // A save on disk.
+        std::fs::write(&srm, "sram").unwrap();
+        let (located, trace) = f.locator.lookup(GameId(11), None);
+        assert_eq!(trace.describe(&located, &RealFs), common("exists"));
+        // A player without a save profile says why.
+        let (located, trace) = f.locator.lookup(GameId(11), Some("custom.plain"));
+        assert_eq!(located, Located::Unsupported);
+        assert_eq!(
+            trace.describe(&located, &RealFs),
+            [
+                "no save sync for this game (player custom.plain): RommDeck cannot find custom.plain's saves yet"
+            ]
+        );
+    }
+
+    /// Without a config, RetroArch's defaults apply (sorted by core, since
+    /// 1.16) and the log lists the config files tried.
+    #[test]
+    fn without_a_config_the_trace_lists_the_candidates() {
+        let f = fixture();
+        std::fs::remove_file(f.path("emu/retroarch.cfg")).unwrap();
+        let (located, trace) = f.locator.lookup(GameId(11), None);
+        let Located::Found(t) = &located else {
+            panic!("expected Found, got {located:?}")
+        };
+        // The test emulator has no default save folder: beside the content,
+        // in the core's folder.
+        assert_eq!(
+            t.layout,
+            UnitLayout::File(f.path("lib/snes/TestCore/Sky Garden (USA).srm"))
+        );
+        assert!(!trace.config_read);
+        assert_eq!(trace.config_candidates, [f.path("emu/retroarch.cfg")]);
+        let lines = trace.describe(&located, &RealFs);
+        assert_eq!(
+            lines[0],
+            format!(
+                "player custom.ra:testcore config not read (tried {}); RetroArch's defaults assumed",
+                f.path("emu/retroarch.cfg").display()
+            )
+        );
+        assert_eq!(lines.last().unwrap(), "no save file to upload");
     }
 
     #[test]
