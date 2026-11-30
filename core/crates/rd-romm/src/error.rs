@@ -17,8 +17,9 @@ pub type Result<T, E = RommError> = std::result::Result<T, E>;
 /// Why a TLS handshake failed, as far as the UI needs to know.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TlsFailure {
-    /// The certificate is not trusted by the platform (self-signed or an
-    /// unknown CA). The UI can offer "trust this certificate?".
+    /// The certificate is not trusted by the platform (self-signed, an
+    /// unknown CA, or a CA certificate used as the server's own). The UI can
+    /// offer "trust this certificate?".
     Untrusted,
     /// The server's certificate does not match the pinned fingerprint.
     PinMismatch,
@@ -259,7 +260,19 @@ fn classify_tls(err: &rustls::Error) -> TlsFailure {
             | C::NotValidYetContext { .. } => TlsFailure::Expired,
             C::NotValidForName | C::NotValidForNameContext { .. } => TlsFailure::WrongHost,
             C::ApplicationVerificationFailure => TlsFailure::PinMismatch,
-            C::Other(other) if other.to_string().contains("UnknownIssuer") => TlsFailure::Untrusted,
+            // webpki reports a typical `openssl req -x509` certificate (a CA
+            // certificate used as the server's own) as `CaUsedAsEndEntity`.
+            C::Other(other) => {
+                let text = format!("{other:?}");
+                if ["UnknownIssuer", "CaUsedAsEndEntity", "SelfSigned"]
+                    .iter()
+                    .any(|k| text.contains(k))
+                {
+                    TlsFailure::Untrusted
+                } else {
+                    TlsFailure::Other
+                }
+            }
             _ => TlsFailure::Other,
         },
         _ => TlsFailure::Other,
