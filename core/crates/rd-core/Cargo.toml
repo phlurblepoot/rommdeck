@@ -1,0 +1,27 @@
+[package]
+name = "rd-core"
+description = "RommDeck application core: wires every service together and exposes commands, queries and events."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rd-model.workspace = true
+rd-platform.workspace = true
+rd-db.workspace = true
+rd-romm.workspace = true
+rd-media.workspace = true
+rd-library.workspace = true
+rd-download.workspace = true
+rd-emu.workspace = true
+rd-sync.workspace = true
+rd-input.workspace = true
+rd-display.workspace = true
+rd-theme.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true

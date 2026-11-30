@@ -1,0 +1,11 @@
+[package]
+name = "rd-display"
+description = "Display registry, profiles, screen roles and launch-target resolution (pure logic)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rd-model.workspace = true
+serde.workspace = true
+serde_json.workspace = true

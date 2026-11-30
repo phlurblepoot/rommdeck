@@ -1,0 +1,13 @@
+[package]
+name = "rd-platform"
+description = "Traits for OS services (paths, credentials, launching apps) and their per-OS implementations."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rd-model.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+tracing.workspace = true

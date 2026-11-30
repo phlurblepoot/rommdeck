@@ -1,0 +1,8 @@
+# Rust
+core/target/
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store

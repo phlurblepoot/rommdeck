@@ -66,8 +66,10 @@ flowchart TB
 core/
   Cargo.toml            (workspace)
   crates/
+    rd-model/           plain shared types: ids, enums, value objects (no I/O)
     rd-core/            app container, command handlers, event bus, settings
-    rd-bridge/          flutter_rust_bridge API surface (thin wrappers and DTOs only)
+    rd-bridge/          flutter_rust_bridge API surface (thin wrappers and DTOs only);
+                        package name `rd_bridge`, because cargokit uses it as the library name
     rd-db/              SQLite schema, migrations, typed queries, FTS5 search
     rd-romm/            RomM HTTP client, auth, capability detection, per-version DTOs
     rd-library/         catalog mirror, installs, media references

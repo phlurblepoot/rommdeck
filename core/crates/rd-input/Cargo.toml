@@ -1,0 +1,11 @@
+[package]
+name = "rd-input"
+description = "Gamepad input hub: backends, normalised navigation events and routing to the Control surface."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rd-model.workspace = true
+serde.workspace = true
+tracing.workspace = true

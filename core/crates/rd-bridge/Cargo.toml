@@ -1,0 +1,21 @@
+[package]
+name = "rd_bridge"
+description = "flutter_rust_bridge API surface: thin wrappers and DTOs over rd-core."
+# cargokit uses the package name as the library name, so it must use an underscore.
+version.workspace = true
+# Generated bridge code targets edition 2021.
+edition = "2021"
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+rd-core.workspace = true
+rd-model.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

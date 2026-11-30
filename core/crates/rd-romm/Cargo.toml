@@ -1,0 +1,20 @@
+[package]
+name = "rd-romm"
+description = "HTTP client for the RomM server API: auth, capability detection, library, downloads, saves, play sessions."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rd-model.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+url.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+futures.workspace = true
+uuid.workspace = true

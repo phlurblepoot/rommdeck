@@ -1,0 +1,379 @@
+//! Data types that cross the bridge. They are read models shaped for screens
+//! (design 01 §1.4), not database rows. flutter_rust_bridge generates a Dart
+//! class for each.
+
+/// Passed by the Flutter host at start-up.
+#[derive(Debug, Clone)]
+pub struct StartConfig {
+    /// Private app-data folder (database, caches, vault, logs).
+    pub data_dir: String,
+    /// Suggested default folder for downloaded games.
+    pub default_library_dir: String,
+    /// Serve built-in sample data instead of a real server (UI development, screenshots, tests).
+    pub demo_mode: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct AppStatus {
+    pub paired: bool,
+    pub server_url: Option<String>,
+    pub username: Option<String>,
+    pub server_version: Option<String>,
+    pub online: bool,
+    /// The first library sync has finished at least once.
+    pub library_ready: bool,
+    pub demo_mode: bool,
+}
+
+// ---------- Pairing ----------
+
+#[derive(Debug, Clone)]
+pub struct ServerCheck {
+    pub url: String,
+    pub version: String,
+    /// Meets the minimum version (RomM 5.4).
+    pub supported: bool,
+    /// RomM 5.5+ channel/snapshot save sync is available.
+    pub save_sync_v2: bool,
+    /// Human-readable problem, when `supported` is false.
+    pub message: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct PairingCode {
+    /// Short code shown in large type, e.g. "K7QD-M2XP".
+    pub user_code: String,
+    /// Full URL to encode in the QR code.
+    pub verification_url: String,
+    pub expires_in_secs: u32,
+    pub interval_secs: u32,
+}
+
+#[derive(Debug, Clone)]
+pub enum PairState {
+    Pending,
+    Approved { username: String },
+    Denied,
+    Expired,
+    Failed { message: String },
+}
+
+// ---------- Library ----------
+
+#[derive(Debug, Clone)]
+pub enum InstallStatus {
+    NotInstalled,
+    Queued,
+    Downloading {
+        progress: f32,
+    },
+    Paused {
+        progress: f32,
+    },
+    Installed,
+    Failed {
+        message: String,
+    },
+    /// Installed earlier, but the files are gone.
+    Missing,
+    /// Installed, but the game was removed from the server.
+    Orphaned,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncBadge {
+    None,
+    Synced,
+    Pending,
+    Conflict,
+    Offline,
+}
+
+#[derive(Debug, Clone)]
+pub struct PlatformTile {
+    pub id: i64,
+    pub slug: String,
+    pub name: String,
+    pub game_count: u32,
+    pub installed_count: u32,
+    /// Local file path of the platform logo, when cached.
+    pub logo_path: Option<String>,
+    /// Folder colour (ARGB).
+    pub color: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct GameTile {
+    pub id: i64,
+    pub platform_id: i64,
+    pub platform_slug: String,
+    pub platform_name: String,
+    pub name: String,
+    /// Local file path of the cover thumbnail, when cached.
+    pub cover_path: Option<String>,
+    /// Placeholder / accent colour (ARGB) from the cover's dominant colour.
+    pub color: u32,
+    pub install: InstallStatus,
+    pub sync: SyncBadge,
+    pub favorite: bool,
+    /// ISO-8601 UTC.
+    pub last_played: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LibrarySort {
+    Name,
+    LastPlayed,
+    RecentlyAdded,
+    ReleaseDate,
+}
+
+#[derive(Debug, Clone)]
+pub struct LibraryQuery {
+    pub platform_id: Option<i64>,
+    pub collection_id: Option<i64>,
+    pub search: Option<String>,
+    pub installed_only: bool,
+    pub favorites_only: bool,
+    pub sort: LibrarySort,
+}
+
+#[derive(Debug, Clone)]
+pub struct LibraryPage {
+    pub total: u32,
+    pub offset: u32,
+    pub items: Vec<GameTile>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SyncProgress {
+    pub done: u32,
+    pub total: u32,
+    pub label: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct HomeModel {
+    pub continue_playing: Option<GameTile>,
+    pub recently_played: Vec<GameTile>,
+    pub recently_added: Vec<GameTile>,
+    pub platforms: Vec<PlatformTile>,
+    /// Set while a library sync is running.
+    pub sync_progress: Option<SyncProgress>,
+}
+
+#[derive(Debug, Clone)]
+pub struct PlayerChoice {
+    /// e.g. "retroarch:snes9x".
+    pub player_id: String,
+    pub name: String,
+    pub installed: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct SaveVersionInfo {
+    pub id: i64,
+    pub created_at: String,
+    pub device: Option<String>,
+    /// session | download | adopted | restore | import
+    pub source: String,
+    pub size: u64,
+    pub is_head: bool,
+    pub pinned: bool,
+    pub on_server: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct SaveLineInfo {
+    pub slot: String,
+    pub emulator: String,
+    pub status: SyncBadge,
+    pub last_synced: Option<String>,
+    pub versions: Vec<SaveVersionInfo>,
+}
+
+#[derive(Debug, Clone)]
+pub struct GameDetail {
+    pub tile: GameTile,
+    pub summary: Option<String>,
+    pub release_year: Option<i32>,
+    pub genres: Vec<String>,
+    pub companies: Vec<String>,
+    pub regions: Vec<String>,
+    pub size_bytes: u64,
+    pub file_count: u32,
+    /// Local file path of the hero (background) art, when cached.
+    pub hero_path: Option<String>,
+    pub screenshot_paths: Vec<String>,
+    /// Total across all devices.
+    pub playtime_minutes: u32,
+    pub player: Option<PlayerChoice>,
+    pub saves: Vec<SaveLineInfo>,
+}
+
+// ---------- Downloads and storage ----------
+
+#[derive(Debug, Clone)]
+pub struct DownloadItem {
+    pub game: GameTile,
+    pub received: u64,
+    pub total: u64,
+    /// queued | downloading | paused | verifying | extracting | failed
+    pub state: String,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct LibraryRootInfo {
+    pub id: i64,
+    pub path: String,
+    pub free_bytes: u64,
+    pub used_by_games: u64,
+}
+
+// ---------- Playing and conflicts ----------
+
+#[derive(Debug, Clone)]
+pub struct PlayOptions {
+    /// Launch without pre-launch save sync ("Play without syncing").
+    pub skip_sync: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct ConflictSide {
+    pub device: Option<String>,
+    pub time: Option<String>,
+    pub playtime_minutes: Option<u32>,
+    pub screenshot_path: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ConflictInfo {
+    pub id: i64,
+    pub game_id: i64,
+    pub game_name: String,
+    pub slot: String,
+    pub local: ConflictSide,
+    pub server: ConflictSide,
+    /// pre_launch | session_end | background
+    pub context: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConflictChoiceDto {
+    KeepMine,
+    UseTheirs,
+    KeepBoth,
+    /// Only valid before a launch: start the game without syncing.
+    PlayWithoutSync,
+}
+
+#[derive(Debug, Clone)]
+pub enum PlayOutcome {
+    Launched,
+    /// Not installed: the UI should offer "Download and play".
+    NeedsDownload,
+    /// No emulator installed for this platform.
+    NeedsEmulator {
+        platform_name: String,
+    },
+    /// A save conflict must be answered first.
+    Conflict {
+        conflict: ConflictInfo,
+    },
+    Error {
+        message: String,
+    },
+}
+
+// ---------- Settings ----------
+
+#[derive(Debug, Clone)]
+pub struct EmulatorInfo {
+    pub id: String,
+    pub name: String,
+    pub installed: bool,
+    pub location: Option<String>,
+    pub platforms: Vec<String>,
+    /// Setup problems, e.g. "RetroArch keeps saves in a folder RommDeck can't read".
+    pub issues: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SettingsModel {
+    pub server_url: Option<String>,
+    pub username: Option<String>,
+    pub device_name: Option<String>,
+    pub library_roots: Vec<LibraryRootInfo>,
+    pub emulators: Vec<EmulatorInfo>,
+    /// all | auto | off
+    pub states_mode: String,
+}
+
+// ---------- Events ----------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoticeLevel {
+    Info,
+    Success,
+    Warning,
+    Error,
+}
+
+/// Normalised controller navigation (design 05 §5.6), delivered only to the Control surface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NavAction {
+    Up,
+    Down,
+    Left,
+    Right,
+    Confirm,
+    Back,
+    Options,
+    Search,
+    TabPrev,
+    TabNext,
+    PanelLeft,
+    PanelRight,
+    Start,
+    Select,
+    SwapScreens,
+    LetterPrev,
+    LetterNext,
+}
+
+#[derive(Debug, Clone)]
+pub enum AppEvent {
+    /// Library data changed; re-query what is on screen.
+    LibraryChanged,
+    StatusChanged {
+        status: AppStatus,
+    },
+    DownloadProgress {
+        game_id: i64,
+        received: u64,
+        total: u64,
+    },
+    InstallChanged {
+        game_id: i64,
+    },
+    SyncChanged {
+        game_id: Option<i64>,
+    },
+    ConflictDetected {
+        conflict: ConflictInfo,
+    },
+    SessionStarted {
+        game_id: i64,
+    },
+    SessionEnded {
+        game_id: i64,
+    },
+    Notice {
+        level: NoticeLevel,
+        message: String,
+    },
+    Nav {
+        action: NavAction,
+    },
+}

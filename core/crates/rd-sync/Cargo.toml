@@ -1,0 +1,25 @@
+[package]
+name = "rd-sync"
+description = "Save and state sync: vault, ledger, hashing, decision function, RomM 5.4 and 5.5 strategies, play sessions."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rd-model.workspace = true
+rd-db.workspace = true
+rd-romm.workspace = true
+rd-emu.workspace = true
+rd-platform.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+md-5.workspace = true
+sha1.workspace = true
+hex.workspace = true
+zip.workspace = true
+uuid.workspace = true
