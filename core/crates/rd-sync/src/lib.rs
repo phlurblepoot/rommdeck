@@ -17,15 +17,20 @@
 //! * [`play`]: play-session recording and upload.
 
 pub mod clock;
+pub mod conflict;
 pub mod decision;
 pub mod error;
 pub mod fake;
 pub mod hash;
 pub mod ledger;
 pub mod locator;
+pub mod pending;
+pub mod play;
 pub mod server;
 pub mod unit;
 pub mod vault;
 pub mod writer;
 
 pub use error::{Result, SyncError};
+pub use locator::{Located, SaveLocator, SaveTarget};
+pub use server::{SaveServer, ServerCapabilities, ServerError};
