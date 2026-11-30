@@ -360,12 +360,22 @@ pub(crate) mod tests {
         pub corrupt_writes: AtomicUsize,
     }
 
+    /// Decrement `counter` if it is above zero; true when it was.
+    fn take_one(counter: &AtomicUsize) -> bool {
+        let mut current = counter.load(Ordering::SeqCst);
+        while current > 0 {
+            match counter.compare_exchange(current, current - 1, Ordering::SeqCst, Ordering::SeqCst)
+            {
+                Ok(_) => return true,
+                Err(actual) => current = actual,
+            }
+        }
+        false
+    }
+
     impl FsOps for FlakyFs {
         fn write_temp(&self, target: &Path, bytes: &[u8]) -> io::Result<PathBuf> {
-            let corrupt = self
-                .corrupt_writes
-                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
-                .is_ok();
+            let corrupt = take_one(&self.corrupt_writes);
             if corrupt {
                 let mut b = bytes.to_vec();
                 b.push(0xFF);
