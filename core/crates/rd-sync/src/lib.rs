@@ -20,7 +20,11 @@ pub mod clock;
 pub mod decision;
 pub mod error;
 pub mod hash;
+pub mod ledger;
+pub mod locator;
 pub mod server;
 pub mod unit;
+pub mod vault;
+pub mod writer;
 
 pub use error::{Result, SyncError};
