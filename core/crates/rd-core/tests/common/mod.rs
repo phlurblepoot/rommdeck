@@ -131,8 +131,39 @@ impl Device {
         }
     }
 
+    /// Before the first start: a server paired earlier, with its token in
+    /// the keystore (as a restart finds it).
+    pub fn seed_paired(&self, url: &str, version: &str) {
+        let conn = self.open_db();
+        conn.execute(
+            "INSERT INTO server (name, base_urls, version, capabilities, user_id, username, device_id,
+                 client_device_identifier, token_ref, paired_at)
+             VALUES ('seeded', ?1, ?2, ?3, 1, 'admin', 'dev-seeded', 'install', 'romm-token/1',
+                 '2026-11-30T00:00:00Z')",
+            params![
+                serde_json::to_string(&[url]).unwrap(),
+                version,
+                json!({"SYSTEM": {"VERSION": version}}).to_string()
+            ],
+        )
+        .unwrap();
+        use rd_platform::CredentialStore;
+        self.creds.set("romm-token/1", "rmm_seeded_token").unwrap();
+    }
+
     pub fn core(&self) -> &Core {
         self.core.as_ref().expect("the device is running")
+    }
+
+    /// Run `f` on the core's runtime and wait for it, from a plain test or
+    /// from inside a (multi-thread) test runtime.
+    pub fn wait<F: std::future::Future>(&self, f: F) -> F::Output {
+        let core = self.core();
+        if tokio::runtime::Handle::try_current().is_ok() {
+            tokio::task::block_in_place(|| core.block_on(f))
+        } else {
+            core.block_on(f)
+        }
     }
 
     pub fn start(&mut self) {
@@ -151,19 +182,18 @@ impl Device {
             probe_every: Duration::from_secs(3600),
             ..Timings::default()
         };
-        let core = Core::new(options).expect("core starts");
+        self.core = Some(Core::new(options).expect("core starts"));
         assert!(
-            core.block_on(core.wait_until_started(WAIT)),
+            self.wait(self.core().wait_until_started(WAIT)),
             "{}: start-up work did not finish",
             self.label
         );
-        self.core = Some(core);
     }
 
     pub fn stop(&mut self) {
-        if let Some(core) = self.core.take() {
-            assert!(core.block_on(core.wait_until_idle(WAIT)));
-            drop(core);
+        if self.core.is_some() {
+            assert!(self.wait(self.core().wait_until_idle(WAIT)));
+            self.core = None;
         }
     }
 
@@ -451,6 +481,17 @@ echo end >> "{dir}/dummy.log"
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
+}
+
+/// A synthetic SNES game as the RomM API lists it.
+pub fn fake_rom() -> Rom {
+    serde_json::from_value(json!({
+        "id": 12, "platform_id": 7, "platform_slug": "snes", "platform_fs_slug": "snes",
+        "name": "Sky Garden", "fs_name": GAME_FILE, "fs_name_no_ext": "Sky Garden (USA)",
+        "fs_extension": "sfc", "fs_size_bytes": 35,
+        "files": [{"id": 120, "rom_id": 12, "file_name": GAME_FILE, "file_size_bytes": 35}]
+    }))
+    .unwrap()
 }
 
 /// `lines` joined as the dummy writes them.
