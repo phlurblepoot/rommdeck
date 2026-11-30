@@ -58,6 +58,7 @@ This is the part of RommDeck that must never be wrong. The design takes its rule
 - **RetroArch** (Milestone 1):
   - RommDeck parses `retroarch.cfg` for `savefile_directory`, `savestate_directory`, `savefiles_in_content_dir` and the "sort saves by core / by content directory" flags, plus their state equivalents.
   - The save path is `<base>/[<content dir>/][<core folder>/]<rom stem>.srm`. The core folder is the libretro *core name* (for example `Snes9x`), not the core id.
+  - A flag the config leaves out, or no readable config at all, takes RetroArch's own default (`config.def.h`). Since RetroArch 1.16 that sorts saves and states by core, so a default Windows install keeps a zipped SNES game's save in `<RetroArch>\saves\Snes9x\<zip stem>.srm`.
   - A real-time-clock companion (`.rtc`) makes the unit multi-file.
 - **Standalone emulators** (Milestone 4):
   - Through **sigil** (argosy-sigil, MPL-2.0) where it supports the emulator: title-id systems, folder saves, and shared memory cards from which one game's saves are extracted.

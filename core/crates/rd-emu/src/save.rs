@@ -70,13 +70,14 @@ pub struct SaveContext {
 }
 
 impl SaveContext {
+    /// Without a readable config, RetroArch's own defaults apply.
     pub fn from_discovered(d: &Discovered) -> Self {
         Self {
             settings: d
                 .config
                 .as_ref()
                 .map(retroarch::RetroArchConfig::save_settings)
-                .unwrap_or_default(),
+                .unwrap_or_else(SaveSettings::retroarch_defaults),
             default_saves: d.locations.default_saves.clone(),
             default_states: d.locations.default_states.clone(),
             info_dir: d.locations.info_dir.clone(),
@@ -199,6 +200,38 @@ mod tests {
             PathBuf::from("/ra/saves/mGBA/Advance Game (USA).srm")
         );
         assert_eq!(files.states.dir, PathBuf::from("/ra/states/mGBA"));
+    }
+
+    /// No config found: RetroArch's defaults, so the catalog's default save
+    /// folder with the core folder below it.
+    #[test]
+    fn without_a_config_retroarch_defaults_apply() {
+        let d = Discovered {
+            locations: crate::locations::Locations {
+                default_saves: Some("/home/u/.config/retroarch/saves".into()),
+                default_states: Some("/home/u/.config/retroarch/states".into()),
+                ..Default::default()
+            },
+            config: None,
+        };
+        let ctx = SaveContext::from_discovered(&d);
+        assert_eq!(ctx.settings, SaveSettings::retroarch_defaults());
+        let files = game_save_files(
+            catalog(),
+            &p("retroarch:snes9x"),
+            Path::new("/roms/snes/Sky Garden (USA).zip"),
+            &ctx,
+            &MemFs::new(),
+        )
+        .unwrap();
+        assert_eq!(
+            files.unit.primary,
+            PathBuf::from("/home/u/.config/retroarch/saves/Snes9x/Sky Garden (USA).srm")
+        );
+        assert_eq!(
+            files.states.dir,
+            PathBuf::from("/home/u/.config/retroarch/states/Snes9x")
+        );
     }
 
     #[test]

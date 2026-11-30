@@ -15,7 +15,9 @@
 //!
 //! "Unset" covers an empty value and RetroArch's `default`. When the config leaves a
 //! folder unset, the catalog's `default_dirs` (RetroArch's built-in default for that
-//! OS) is used before falling back to the content folder.
+//! OS) is used before falling back to the content folder. A flag the config leaves
+//! out (or no config at all) takes RetroArch's own default from `config.def.h`:
+//! since RetroArch 1.16, saves and states are sorted into a folder per core.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -53,6 +55,20 @@ pub struct SaveSettings {
     pub sort_savefiles_by_content_enable: bool,
     pub sort_savestates_enable: bool,
     pub sort_savestates_by_content_enable: bool,
+}
+
+impl SaveSettings {
+    /// What RetroArch does when its config does not say (`config.def.h`): no
+    /// folder set, nothing kept beside the content, and saves and states sorted
+    /// by core name (`DEFAULT_SORT_SAVEFILES_ENABLE` and
+    /// `DEFAULT_SORT_SAVESTATES_ENABLE` are `true` since RetroArch 1.16).
+    pub fn retroarch_defaults() -> Self {
+        Self {
+            sort_savefiles_enable: true,
+            sort_savestates_enable: true,
+            ..Self::default()
+        }
+    }
 }
 
 impl RetroArchConfig {
@@ -163,17 +179,28 @@ impl RetroArchConfig {
         }
     }
 
+    /// The save settings, with RetroArch's defaults for flags the config leaves out.
     pub fn save_settings(&self) -> SaveSettings {
-        let flag = |k| self.bool(k).unwrap_or(false);
+        let d = SaveSettings::retroarch_defaults();
+        let flag = |k, default| self.bool(k).unwrap_or(default);
         SaveSettings {
             savefile_directory: self.dir("savefile_directory"),
             savestate_directory: self.dir("savestate_directory"),
-            savefiles_in_content_dir: flag("savefiles_in_content_dir"),
-            savestates_in_content_dir: flag("savestates_in_content_dir"),
-            sort_savefiles_enable: flag("sort_savefiles_enable"),
-            sort_savefiles_by_content_enable: flag("sort_savefiles_by_content_enable"),
-            sort_savestates_enable: flag("sort_savestates_enable"),
-            sort_savestates_by_content_enable: flag("sort_savestates_by_content_enable"),
+            savefiles_in_content_dir: flag("savefiles_in_content_dir", d.savefiles_in_content_dir),
+            savestates_in_content_dir: flag(
+                "savestates_in_content_dir",
+                d.savestates_in_content_dir,
+            ),
+            sort_savefiles_enable: flag("sort_savefiles_enable", d.sort_savefiles_enable),
+            sort_savefiles_by_content_enable: flag(
+                "sort_savefiles_by_content_enable",
+                d.sort_savefiles_by_content_enable,
+            ),
+            sort_savestates_enable: flag("sort_savestates_enable", d.sort_savestates_enable),
+            sort_savestates_by_content_enable: flag(
+                "sort_savestates_by_content_enable",
+                d.sort_savestates_by_content_enable,
+            ),
         }
     }
 
@@ -491,8 +518,83 @@ sort_savestates_by_content_enable = "true"
         );
         assert_eq!(
             RetroArchConfig::parse("").save_settings(),
-            SaveSettings::default()
+            SaveSettings::retroarch_defaults()
         );
+    }
+
+    /// A flag the config leaves out takes RetroArch's default (`config.def.h`):
+    /// sort by core is on since 1.16, everything else is off.
+    #[test]
+    fn missing_flags_take_retroarch_defaults() {
+        let rows: [(&str, bool, bool, bool, bool); 5] = [
+            // (config, sort saves by core, sort states by core, by content, in content dir)
+            ("", true, true, false, false),
+            (
+                "sort_savefiles_enable = \"false\"",
+                false,
+                true,
+                false,
+                false,
+            ),
+            (
+                "sort_savestates_enable = \"false\"",
+                true,
+                false,
+                false,
+                false,
+            ),
+            (
+                "sort_savefiles_by_content_enable = \"true\"",
+                true,
+                true,
+                true,
+                false,
+            ),
+            (
+                "savefiles_in_content_dir = \"true\"",
+                true,
+                true,
+                false,
+                true,
+            ),
+        ];
+        for (text, by_core, states_by_core, by_content, in_content) in rows {
+            let s = RetroArchConfig::parse(text).save_settings();
+            assert_eq!(
+                (
+                    s.sort_savefiles_enable,
+                    s.sort_savestates_enable,
+                    s.sort_savefiles_by_content_enable,
+                    s.savefiles_in_content_dir
+                ),
+                (by_core, states_by_core, by_content, in_content),
+                "{text:?}"
+            );
+        }
+    }
+
+    /// RetroArch's own Windows layout (`frontend_win32_env_get`, a fresh
+    /// `retroarch.cfg`): a zipped SNES game loaded with Snes9x saves to
+    /// `<RetroArch>\saves\Snes9x\<zip stem>.srm`.
+    #[test]
+    fn windows_default_layout_files_a_zip_under_the_core_folder() {
+        let text = "savefile_directory = \":\\saves\"\r\nsort_savefiles_enable = \"true\"\r\n";
+        let c = RetroArchConfig::parse(text).with_paths(PathContext {
+            config_dir: Some("C:/RetroArch-Win64".into()),
+            app_dir: Some("C:/RetroArch-Win64".into()),
+            home: None,
+        });
+        let unit = save_unit(
+            &c.save_settings(),
+            None,
+            Path::new("C:/Games/snes/Sky Garden (USA) (Rev 1).zip"),
+            "Snes9x",
+        );
+        let want = PathBuf::from("C:/RetroArch-Win64")
+            .join("saves")
+            .join("Snes9x")
+            .join("Sky Garden (USA) (Rev 1).srm");
+        assert_eq!(unit.primary, want);
     }
 
     const CONTENT: &str = "/roms/Super Nintendo/Chrono Trigger (USA).sfc";
