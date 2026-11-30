@@ -90,7 +90,7 @@ pub use play::{ActivityEntry, PlaySession, PlaySessionEntry, PlaySessionIngest, 
 pub use saves::{
     ClientSave, DeviceSync, NegotiateRequest, NegotiateResponse, Save, SaveDownloadOptions,
     SaveQuery, SaveUpload, State, StateQuery, StateUpload, SyncAction, SyncComplete,
-    SyncCompleteResponse, SyncOperation, SyncSession,
+    SyncCompleteResponse, SyncOperation, SyncSession, SyncSessionStatus,
 };
 pub use server::ServerUrl;
 pub use snapshots::{

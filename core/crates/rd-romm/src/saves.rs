@@ -314,15 +314,45 @@ pub struct SyncComplete {
     pub play_sessions: Option<Vec<PlaySessionEntry>>,
 }
 
+/// Where a sync session is in its life cycle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SyncSessionStatus {
+    Pending,
+    InProgress,
+    Completed,
+    Failed,
+    Cancelled,
+    /// A status this client version does not know.
+    #[default]
+    Unknown,
+}
+
+fn session_status<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<SyncSessionStatus, D::Error> {
+    let raw: Option<String> = Option::deserialize(d)?;
+    Ok(
+        match raw.unwrap_or_default().to_ascii_lowercase().as_str() {
+            "pending" => SyncSessionStatus::Pending,
+            "in_progress" => SyncSessionStatus::InProgress,
+            "completed" => SyncSessionStatus::Completed,
+            "failed" => SyncSessionStatus::Failed,
+            "cancelled" | "canceled" => SyncSessionStatus::Cancelled,
+            _ => SyncSessionStatus::Unknown,
+        },
+    )
+}
+
 /// A sync session.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct SyncSession {
     pub id: SyncSessionId,
     #[serde(default, deserialize_with = "crate::de::nullable")]
     pub device_id: String,
-    /// `pending`, `in_progress`, `completed`, `failed` or `cancelled`.
-    #[serde(default, deserialize_with = "crate::de::nullable")]
-    pub status: String,
+    /// RomM sends it upper-case (`COMPLETED`); any case is accepted.
+    #[serde(default, deserialize_with = "session_status")]
+    pub status: SyncSessionStatus,
     #[serde(default, deserialize_with = "crate::de::nullable")]
     pub operations_planned: i64,
     #[serde(default, deserialize_with = "crate::de::nullable")]
