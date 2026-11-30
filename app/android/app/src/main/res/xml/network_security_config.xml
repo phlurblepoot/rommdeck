@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Replaces the config from rustls-platform-verifier's Android component (see the
+     tools:replace in AndroidManifest.xml). Rust's networking does not read this file;
+     the platform TLS verifier does, through Android's default TrustManager. -->
+<network-security-config>
+    <!-- Plain HTTP to a RomM server is gated in Rust: allowed only after an explicit
+         warning, for LAN setups (design 01 §1.7). Permitting cleartext here also keeps
+         the verifier's certificate revocation fetches over HTTP working, which its own
+         config allowed per CRL host. -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <!-- Self-hosted servers often use a private CA the user installed (design 01 §1.7). -->
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

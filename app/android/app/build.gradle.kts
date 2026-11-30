@@ -47,3 +47,75 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// ---------- rustls-platform-verifier's Kotlin component ----------
+// The Rust core checks TLS certificates with Android's trust manager through
+// rustls-platform-verifier (design 01 §1.7), which needs this AAR in the app and
+// is initialised from RommDeckNative.init. Set up as the crate's README describes:
+// the AAR version must equal the version of the rustls-platform-verifier-android
+// crate in core/Cargo.lock. (The README's dependency line says group "rustls"; the
+// published group is "org.rustls".)
+repositories {
+    // Offline or sandboxed builds can use a local copy of the Maven repository: a checkout
+    // of the crate repository's maven-archive branch, directory android-release-support/maven,
+    // given as -PrustlsPlatformVerifierMaven=<dir> or RUSTLS_PLATFORM_VERIFIER_MAVEN=<dir>.
+    val localVerifierMaven = providers.gradleProperty("rustlsPlatformVerifierMaven")
+        .orElse(providers.environmentVariable("RUSTLS_PLATFORM_VERIFIER_MAVEN"))
+        .orNull
+    if (localVerifierMaven != null) {
+        maven {
+            url = uri(localVerifierMaven)
+            content { includeGroup("org.rustls") }
+        }
+    }
+    maven {
+        url = uri("https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/")
+        content { includeGroup("org.rustls") }
+    }
+}
+
+abstract class RustlsVersion : ValueSource<String, RustlsVersion.Params> {
+    interface Params : ValueSourceParameters {
+        val lockFile: RegularFileProperty
+    }
+
+    companion object {
+        const val CRATE_NAME = "rustls-platform-verifier-android"
+    }
+
+    override fun obtain(): String {
+        val version = parameters.lockFile.get().asFile.readLines().let { lines ->
+            val nameIdx = lines.indexOfFirst { it.trim() == "name = \"$CRATE_NAME\"" }
+            if (nameIdx < 0) {
+                null
+            } else {
+                lines.drop(nameIdx + 1)
+                    .firstOrNull { it.trimStart().startsWith("version = ") }
+                    ?.substringAfter('"', "")
+                    ?.substringBefore('"', "")
+                    ?.takeIf { it.isNotEmpty() }
+            }
+        }
+        return version ?: error("$CRATE_NAME not found in Cargo.lock")
+    }
+}
+
+val rustlsPlatformVerifierVersion = providers.of(RustlsVersion::class.java) {
+    parameters.lockFile.set(layout.projectDirectory.file("../../../core/Cargo.lock"))
+}
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.rustls" && requested.name == "rustls-platform-verifier") {
+            useVersion(rustlsPlatformVerifierVersion.get())
+            because("native component version must be identical to version of ${RustlsVersion.CRATE_NAME}")
+        }
+    }
+}
+
+dependencies {
+    // Unversioned on purpose: the version comes from core/Cargo.lock (above).
+    implementation("org.rustls:rustls-platform-verifier")
+    // FileProvider, for the content:// URIs handed to emulators (Launcher.kt).
+    implementation("androidx.core:core:1.13.1")
+}

@@ -1117,6 +1117,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "ndk-context"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "27b02d87554356db9e9a873add8782d4ea6e3e58ea071a9adb9a2e8ddb884a8b"
+
+[[package]]
 name = "nix"
 version = "0.32.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1384,8 +1390,10 @@ name = "rd-platform"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "jni",
  "rd-model",
  "serde",
+ "serde_json",
  "thiserror",
  "tracing",
 ]
@@ -1447,8 +1455,13 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "flutter_rust_bridge",
+ "jni",
+ "ndk-context",
  "rd-core",
+ "rd-input",
  "rd-model",
+ "rd-platform",
+ "rustls-platform-verifier",
  "tokio",
 ]
 
