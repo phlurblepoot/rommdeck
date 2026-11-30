@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files RommDeck can hand to emulators as content:// URIs (authority dev.rommdeck.app.files,
+     see Launcher.kt). FileProvider uses the longest matching root. -->
+<paths>
+    <!-- Shared internal storage: /storage/emulated/0 -->
+    <external-path name="external" path="." />
+    <!-- SD cards and USB drives (/storage/XXXX-XXXX) lie outside external-path. -->
+    <root-path name="root" path="." />
+    <files-path name="files" path="." />
+    <cache-path name="cache" path="." />
+</paths>
