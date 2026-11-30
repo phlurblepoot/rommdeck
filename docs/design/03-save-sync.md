@@ -203,6 +203,8 @@ Notes:
 - On 5.4, **Keep mine** uploads with `overwrite=true`, and **Keep both** uploads the local version to a new slot name.
 - Slot history on the server is capped at 50 versions per lineage. Autosave uploads ask the server to auto-clean beyond that.
 - The `emulator` label never changes between uploads for the same line (§3.4).
+- **Negotiate rarely reports conflicts between devices on a real server.** Every slotted upload creates a new save row, and a device has no baseline for another device's row, so negotiate falls back to timestamps. The guard that works is the upload itself: `overwrite=false` with `device_id` answers 409 when the slot has moved since this device last synced, including a first upload into a slot another device filled. RommDeck therefore trusts its own hash table (§3.10) and the 409, never negotiate's verdict alone.
+- **Server timestamps have one-second resolution.** Changes within the same second as a sync can look unchanged to negotiate, so hashes decide.
 
 ## 3.13 RomM 5.5: channels and snapshots
 
@@ -231,7 +233,7 @@ Used when the heartbeat reports `SAVE_SYNC`.
 - **What syncs:** the auto state and numbered slots. A setting offers *All*, *Auto state only* or *Off*. States can be large (PS2, GameCube), so there is a size warning, and an option to sync states only on Wi-Fi.
 - **On 5.5:** states travel in the snapshot's state bank, together with the save they belong to. A state and its save are therefore always consistent.
 - **On 5.4:** `/api/states` has no history and no conflict check, and a re-upload with the same file name overwrites the server copy.
-  - RommDeck keeps a ledger row per state file and applies the same decision table using `content_hash` from `GET /api/states?rom_id=…`. If a 5.4 server turns out not to report it, RommDeck downloads and hashes instead; this must be verified against 5.4.1 in Milestone 1.
+  - RommDeck keeps a ledger row per state file and applies the same decision table. **RomM 5.4.1 reports no `content_hash`, `origin_device_id` or `channel_id` for states** (verified against 5.4.1), so RommDeck downloads and hashes server states itself on 5.4. 5.5 reports all three.
   - **Keep both** uploads ours under a distinct name (`<stem>.<device>-<date>.state`).
 - **Core guard:** a state recorded by a different core is never applied. RommDeck checks the server's `core` field and, for RetroArch, the state file header.
 - **Auto state versus a newer save.** If RommDeck pulls a save that is newer than the local auto state, that old auto state could load and silently roll back progress. On 5.4, RommDeck therefore moves it into the vault and removes it from disk; on 5.5 the snapshot keeps the two consistent anyway.

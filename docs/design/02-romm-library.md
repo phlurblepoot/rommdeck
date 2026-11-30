@@ -37,9 +37,9 @@ Reference: `docs/research/romm-api.md` (the RomM server API as of 5.4.1 and 5.5.
 
 ### The API client (`rd-romm`)
 
-- A hand-written client with typed requests and `serde` DTOs.
-  - The DTOs are generated with `typify` from the `/openapi.json` of each supported version (5.4.1 and 5.5.x) and checked in.
-  - The docs and the code disagree in places, so the code (and its OpenAPI) wins.
+- A hand-written client with typed requests and hand-written `serde` DTOs covering only the fields RommDeck stores.
+  - Fixture tests replay about 40 real responses recorded from each supported version (5.4.1 and 5.5.x).
+  - The docs and the code disagree in places, so the server code wins.
 - Deserialisation is tolerant: unknown fields are ignored and missing optional fields default.
 - Every DTO has fixture tests recorded from both server versions.
 
@@ -128,6 +128,8 @@ Details:
 2. For each platform, smallest first, so the UI fills in quickly:
    1. `GET /roms?platform_ids=<id>&with_rom_id_index=true&limit=1&with_char_index=false` to get the ordered ID list.
    2. Hydrate in batches of 500 with `GET /roms?rom_ids=…&with_files=true&with_provider_metadata=false`.
+
+      **RomM 5.4.1 ignores both `rom_ids` and `with_provider_metadata`**; they work from 5.5.0-beta.1. On 5.4 the client pages through the platform by id instead, and fetches any missing ids one at a time.
 
    The UI can browse each platform as soon as it arrives. A progress card on Home shows the overall count.
 3. `GET /collections`, then `GET /collections/smart`. If no favorites collection exists, RommDeck creates one the first time the user favourites a game.
