@@ -13,6 +13,11 @@ pub trait HostFs: Send + Sync {
     fn is_file(&self, path: &Path) -> bool;
     fn is_dir(&self, path: &Path) -> bool;
     fn read_to_string(&self, path: &Path) -> io::Result<String>;
+    /// The immediate subfolders of `path` (none when it cannot be read).
+    fn list_dirs(&self, path: &Path) -> Vec<PathBuf> {
+        let _ = path;
+        Vec::new()
+    }
 }
 
 /// The real file system.
@@ -28,6 +33,16 @@ impl HostFs for RealFs {
     }
     fn read_to_string(&self, path: &Path) -> io::Result<String> {
         std::fs::read_to_string(path)
+    }
+    fn list_dirs(&self, path: &Path) -> Vec<PathBuf> {
+        let Ok(entries) = std::fs::read_dir(path) else {
+            return Vec::new();
+        };
+        entries
+            .flatten()
+            .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+            .map(|e| e.path())
+            .collect()
     }
 }
 
@@ -77,6 +92,21 @@ impl HostFs for MemFs {
             .cloned()
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, path.display().to_string()))
     }
+    fn list_dirs(&self, path: &Path) -> Vec<PathBuf> {
+        self.dirs
+            .iter()
+            .filter(|d| d.parent() == Some(path))
+            .cloned()
+            .collect()
+    }
+}
+
+/// A program from Windows' installed-programs list (the Uninstall registry keys).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstalledProgram {
+    pub name: String,
+    /// `InstallLocation`, or the folder of `DisplayIcon` when that is missing.
+    pub location: Option<PathBuf>,
 }
 
 /// Facts about the machine that catalog locations are resolved against.
@@ -94,6 +124,11 @@ pub struct HostEnv {
     pub flatpak_apps: Vec<String>,
     /// Android's primary shared storage, `/storage/emulated/0`.
     pub primary_storage: Option<PathBuf>,
+    /// Installed programs registered with the OS (Windows only).
+    pub installed_programs: Vec<InstalledProgram>,
+    /// Folders searched two levels deep for portable installs: fixed drives on
+    /// Windows, plus the user's home everywhere.
+    pub search_roots: Vec<PathBuf>,
 }
 
 impl HostEnv {
@@ -107,6 +142,8 @@ impl HostEnv {
             steam_libraries: Vec::new(),
             flatpak_apps: Vec::new(),
             primary_storage: (os == Os::Android).then(|| PathBuf::from("/storage/emulated/0")),
+            installed_programs: Vec::new(),
+            search_roots: Vec::new(),
         }
     }
 
@@ -127,6 +164,14 @@ impl HostEnv {
         env.steam_libraries = steam_libraries(&env, &RealFs);
         if os == Os::Linux {
             env.flatpak_apps = installed_flatpaks();
+        }
+        #[cfg(windows)]
+        {
+            env.installed_programs = windows_host::installed_programs();
+            env.search_roots = windows_host::fixed_drives();
+        }
+        if let Some(home) = env.home.clone() {
+            env.search_roots.push(home);
         }
         env
     }
@@ -426,5 +471,154 @@ mod tests {
             Some("/home/u/.var/app/org.libretro.RetroArch/config".into())
         );
         assert_eq!(env.xdg_data(None), Some("/home/u/.local/share".into()));
+    }
+}
+
+/// Windows-only machine facts: the installed-programs registry and fixed drives.
+#[cfg(windows)]
+mod windows_host {
+    use std::path::PathBuf;
+
+    use windows::Win32::Foundation::ERROR_SUCCESS;
+    use windows::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives};
+    use windows::Win32::System::Registry::{
+        HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
+        RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW,
+    };
+    use windows::core::{HSTRING, PCWSTR, PWSTR};
+
+    use super::InstalledProgram;
+
+    const UNINSTALL_KEYS: [(HKEY, &str); 3] = [
+        (
+            HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\CurrentVersion\Uninstall",
+        ),
+        (
+            HKEY_LOCAL_MACHINE,
+            r"Software\Microsoft\Windows\CurrentVersion\Uninstall",
+        ),
+        (
+            HKEY_LOCAL_MACHINE,
+            r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",
+        ),
+    ];
+    const DRIVE_FIXED: u32 = 3;
+
+    pub fn installed_programs() -> Vec<InstalledProgram> {
+        let mut out = Vec::new();
+        for (root, path) in UNINSTALL_KEYS {
+            let mut key = HKEY::default();
+            // SAFETY: valid key handle out-parameter and a null-terminated path.
+            if unsafe { RegOpenKeyExW(root, &HSTRING::from(path), None, KEY_READ, &mut key) }
+                != ERROR_SUCCESS
+            {
+                continue;
+            }
+            let mut index = 0u32;
+            loop {
+                let mut name = [0u16; 256];
+                let mut len = name.len() as u32;
+                // SAFETY: `name` holds `len` u16s; the other outputs are unused.
+                let status = unsafe {
+                    RegEnumKeyExW(
+                        key,
+                        index,
+                        Some(PWSTR(name.as_mut_ptr())),
+                        &mut len,
+                        None,
+                        None,
+                        None,
+                        None,
+                    )
+                };
+                if status != ERROR_SUCCESS {
+                    break;
+                }
+                index += 1;
+                let sub = HSTRING::from_wide(&name[..len as usize]);
+                let Some(display) = string_value(key, &sub, "DisplayName") else {
+                    continue;
+                };
+                let location = string_value(key, &sub, "InstallLocation")
+                    .filter(|s| !s.trim().is_empty())
+                    .map(|s| PathBuf::from(s.trim().trim_matches('"')))
+                    .or_else(|| {
+                        string_value(key, &sub, "DisplayIcon").and_then(|icon| {
+                            let icon = icon
+                                .split(',')
+                                .next()
+                                .unwrap_or_default()
+                                .trim()
+                                .trim_matches('"')
+                                .to_owned();
+                            PathBuf::from(icon).parent().map(PathBuf::from)
+                        })
+                    });
+                out.push(InstalledProgram {
+                    name: display,
+                    location,
+                });
+            }
+            // SAFETY: `key` was opened above.
+            unsafe {
+                let _ = RegCloseKey(key);
+            }
+        }
+        out
+    }
+
+    fn string_value(key: HKEY, sub: &HSTRING, value: &str) -> Option<String> {
+        let value = HSTRING::from(value);
+        let mut bytes = 0u32;
+        let flags = RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ;
+        // SAFETY: a size query with no data buffer.
+        let status = unsafe {
+            RegGetValueW(
+                key,
+                PCWSTR(sub.as_ptr()),
+                PCWSTR(value.as_ptr()),
+                flags,
+                None,
+                None,
+                Some(&mut bytes),
+            )
+        };
+        if status != ERROR_SUCCESS || bytes < 2 {
+            return None;
+        }
+        let mut buf = vec![0u16; (bytes as usize).div_ceil(2)];
+        // SAFETY: `buf` holds `bytes` bytes.
+        let status = unsafe {
+            RegGetValueW(
+                key,
+                PCWSTR(sub.as_ptr()),
+                PCWSTR(value.as_ptr()),
+                flags,
+                None,
+                Some(buf.as_mut_ptr().cast()),
+                Some(&mut bytes),
+            )
+        };
+        if status != ERROR_SUCCESS {
+            return None;
+        }
+        let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+        Some(String::from_utf16_lossy(&buf[..len]))
+    }
+
+    /// Root folders of fixed (non-removable, non-network) drives.
+    pub fn fixed_drives() -> Vec<PathBuf> {
+        // SAFETY: plain query with no arguments.
+        let mask = unsafe { GetLogicalDrives() };
+        (0..26u8)
+            .filter(|i| mask & (1 << i) != 0)
+            .map(|i| format!("{}:\\", (b'A' + i) as char))
+            .filter(|root| {
+                // SAFETY: a null-terminated drive root.
+                unsafe { GetDriveTypeW(&HSTRING::from(root.as_str())) == DRIVE_FIXED }
+            })
+            .map(PathBuf::from)
+            .collect()
     }
 }

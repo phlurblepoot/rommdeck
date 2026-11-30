@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -22,7 +24,11 @@ Future<void> main() async {
   final status = await bridge.start(
     StartConfig(
       dataDir: support.path,
-      defaultLibraryDir: '$libraryBase/RommDeck/Library',
+      defaultLibraryDir: [
+        libraryBase,
+        'RommDeck',
+        'Library',
+      ].join(Platform.pathSeparator),
       demoMode: kDemoMode,
     ),
   );

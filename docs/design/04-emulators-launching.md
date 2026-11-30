@@ -93,7 +93,7 @@ Android intents use explicit components and typed extras, the same model Cocoon'
 | OS | How |
 |---|---|
 | Android | Query the catalog's package names. The manifest lists them under `<queries>`, and the sideload build also declares `QUERY_ALL_PACKAGES` so user-added players work. RetroArch's installed cores cannot be listed (they live in its private folder), so a missing core surfaces as a launch error with a "how to install the core" hint. |
-| Windows | Catalog paths, `PATH`, uninstall registry entries, Steam libraries, Scoop and winget folders, and "Browse…". RetroArch cores are listed from its cores folder. |
+| Windows | In order: catalog paths, `PATH`, the installed-programs registry (Uninstall keys, matched by name), then a bounded search two folder levels below each fixed drive and the user's home for a folder named after the emulator (portable installs such as `C:\Apps\RetroArch`). Steam libraries and Scoop are among the catalog paths. Settings → Emulators → **Locate…** picks the executable by hand. RetroArch cores are listed from its cores folder. |
 | macOS | `/Applications` and `~/Applications` app bundles, and "Browse…" |
 | Linux | `PATH`, Flatpak (`flatpak run <id>`), AppImages in a user folder, and "Browse…" |
 

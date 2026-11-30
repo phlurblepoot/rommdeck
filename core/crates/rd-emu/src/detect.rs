@@ -181,7 +181,9 @@ pub fn detect_desktop(catalog: &Catalog, host: &HostEnv, fs: &dyn HostFs) -> Vec
                         .map(|dir| dir.join(name))
                         .find(|p| fs.is_file(p))
                 })
-            });
+            })
+            .or_else(|| find_registered(&emulator.name, &spec.path_names, host, fs))
+            .or_else(|| search_folders(&emulator.id, &spec.path_names, host, fs));
         let location = match executable {
             Some(path) => Some(InstallLocation::Executable(path)),
             None => spec
@@ -312,6 +314,106 @@ pub fn remove_install(conn: &Connection, id: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// Lowercase letters and digits only, for loose name matching ("RetroArch 1.21" → "retroarch121").
+fn squash(s: &str) -> String {
+    s.chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .map(|c| c.to_ascii_lowercase())
+        .collect()
+}
+
+/// An emulator registered with the OS's installed-programs list (Windows), found by name.
+fn find_registered(
+    name: &str,
+    path_names: &[String],
+    host: &HostEnv,
+    fs: &dyn HostFs,
+) -> Option<PathBuf> {
+    let wanted = squash(name);
+    if wanted.is_empty() {
+        return None;
+    }
+    host.installed_programs
+        .iter()
+        .filter(|p| squash(&p.name).contains(&wanted))
+        .filter_map(|p| p.location.as_ref())
+        .flat_map(|dir| path_names.iter().map(move |n| dir.join(n)))
+        .find(|p| fs.is_file(p))
+}
+
+/// Folder names never searched for portable installs.
+const SKIP_DIRS: &[&str] = &[
+    "windows",
+    "$recycle.bin",
+    "system volume information",
+    "recovery",
+    "perflogs",
+];
+/// Upper bound on folders listed per search, so a huge drive cannot stall start-up.
+const MAX_LISTINGS: usize = 4000;
+
+/// A portable install: a folder whose name contains the emulator id, up to two
+/// levels below a search root (for example `C:/RetroArch-Win64`,
+/// `D:/Emulators/RetroArch` or `~/Desktop/RetroArch`).
+fn search_folders(
+    id: &str,
+    path_names: &[String],
+    host: &HostEnv,
+    fs: &dyn HostFs,
+) -> Option<PathBuf> {
+    let wanted = squash(id);
+    if wanted.is_empty() || path_names.is_empty() {
+        return None;
+    }
+    let mut listings = 0usize;
+    let mut list = |dir: &Path| -> Vec<PathBuf> {
+        if listings >= MAX_LISTINGS {
+            return Vec::new();
+        }
+        listings += 1;
+        let mut dirs: Vec<PathBuf> = fs
+            .list_dirs(dir)
+            .into_iter()
+            .filter(|d| {
+                let name = d
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or_default()
+                    .to_ascii_lowercase();
+                !name.starts_with('.') && !SKIP_DIRS.contains(&name.as_str())
+            })
+            .collect();
+        dirs.sort();
+        dirs
+    };
+    let matches = |d: &Path| {
+        d.file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| squash(n).contains(&wanted))
+    };
+    let has_exe = |d: &Path| path_names.iter().map(|n| d.join(n)).find(|p| fs.is_file(p));
+    for root in &host.search_roots {
+        let level1 = list(root);
+        if let Some(found) = level1
+            .iter()
+            .filter(|d| matches(d))
+            .find_map(|d| has_exe(d))
+        {
+            return Some(found);
+        }
+        for parent in &level1 {
+            if let Some(found) = list(parent)
+                .iter()
+                .filter(|d| matches(d))
+                .find_map(|d| has_exe(d))
+            {
+                return Some(found);
+            }
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::Mutex;
@@ -327,6 +429,66 @@ mod tests {
 
     fn found(list: &[DetectedInstall], id: &str) -> Option<InstallLocation> {
         list.iter().find(|d| d.id == id).map(|d| d.location.clone())
+    }
+
+    #[test]
+    fn windows_finds_a_portable_retroarch_two_levels_below_a_drive() {
+        let mut host = HostEnv::new(Os::Windows);
+        host.search_roots = vec![PathBuf::from("C:/"), PathBuf::from("C:/Users/me")];
+        for (exe, why) in [
+            (
+                "C:/Apps/RetroArch/retroarch.exe",
+                "a folder under a top-level folder",
+            ),
+            (
+                "C:/RetroArch-Win64-1.21/retroarch.exe",
+                "a versioned top-level folder",
+            ),
+            (
+                "C:/Users/me/Desktop/retroarch_portable/retroarch.exe",
+                "under the home folder",
+            ),
+        ] {
+            let fs = MemFs::new()
+                .file(exe, "")
+                .dir("C:/Windows/System32")
+                .dir("C:/Games/Other");
+            assert_eq!(
+                found(&detect_desktop(catalog(), &host, &fs), "retroarch"),
+                Some(InstallLocation::Executable(exe.into())),
+                "{why}"
+            );
+        }
+        // Three levels down is out of reach, and a folder without the exe is ignored.
+        let fs = MemFs::new()
+            .file("C:/a/b/RetroArch/retroarch.exe", "")
+            .dir("C:/Apps/RetroArch");
+        assert_eq!(
+            found(&detect_desktop(catalog(), &host, &fs), "retroarch"),
+            None
+        );
+    }
+
+    #[test]
+    fn windows_finds_retroarch_from_the_installed_programs_list() {
+        let mut host = HostEnv::new(Os::Windows);
+        host.installed_programs = vec![
+            crate::host::InstalledProgram {
+                name: "Some Game".into(),
+                location: Some("E:/Game".into()),
+            },
+            crate::host::InstalledProgram {
+                name: "RetroArch 1.21.0".into(),
+                location: Some("E:/Tools/Emulation/RA".into()),
+            },
+        ];
+        let fs = MemFs::new().file("E:/Tools/Emulation/RA/retroarch.exe", "");
+        assert_eq!(
+            found(&detect_desktop(catalog(), &host, &fs), "retroarch"),
+            Some(InstallLocation::Executable(
+                "E:/Tools/Emulation/RA/retroarch.exe".into()
+            ))
+        );
     }
 
     #[test]

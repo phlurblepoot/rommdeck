@@ -40,6 +40,9 @@ abstract interface class RommBridge {
   Future<SettingsModel> settings();
   Future<void> addLibraryRoot(String path);
   Future<List<EmulatorInfo>> rescanEmulators();
+
+  /// Point RommDeck at an emulator by hand: an executable path on desktop.
+  Future<void> setEmulatorLocation(String emulatorId, String location);
 }
 
 /// The real bridge: forwards to the generated flutter_rust_bridge functions.
@@ -137,4 +140,8 @@ class RustBridge implements RommBridge {
 
   @override
   Future<List<EmulatorInfo>> rescanEmulators() => core.rescanEmulators();
+
+  @override
+  Future<void> setEmulatorLocation(String emulatorId, String location) =>
+      core.setEmulatorLocation(emulatorId: emulatorId, location: location);
 }

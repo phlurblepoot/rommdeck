@@ -65,7 +65,8 @@ class GameActions {
             message:
                 'RommDeck starts games in an emulator installed on this device, and none of the ones it knows '
                 'can run $platformName games here yet. Install one (RetroArch covers most systems), then open '
-                'Settings → Emulators and choose Rescan.',
+                'Settings → Emulators and choose Rescan. If it is already installed somewhere RommDeck '
+                'did not look, choose Locate there instead.',
             actions: [
               RdButton(
                 id: 'settings',

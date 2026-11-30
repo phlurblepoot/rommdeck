@@ -17,6 +17,14 @@ serde_yaml_ng.workspace = true
 tracing.workspace = true
 chrono.workspace = true
 
+# Installed-programs registry and fixed-drive listing for detection (src/host.rs).
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Registry",
+] }
+
 [build-dependencies]
 serde_json.workspace = true
 serde_yaml_ng.workspace = true

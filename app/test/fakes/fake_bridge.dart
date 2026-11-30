@@ -298,6 +298,11 @@ class FakeBridge implements RommBridge {
 
   @override
   Future<List<EmulatorInfo>> rescanEmulators() async => const [];
+
+  @override
+  Future<void> setEmulatorLocation(String emulatorId, String location) async {
+    calls.add('setEmulatorLocation $emulatorId $location');
+  }
 }
 
 /// Desktop-like platform services: no all-files permission to ask for.

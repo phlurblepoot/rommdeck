@@ -52,6 +52,9 @@ pub fn get(conn: &Connection, id: RootId) -> anyhow::Result<Option<RootRow>> {
 pub fn add(conn: &Connection, path: &str) -> anyhow::Result<RootId> {
     let path = normalize(path);
     anyhow::ensure!(!path.is_empty(), "a library folder needs a path");
+    if let Some(existing) = find_normalized(conn, &path)? {
+        return Ok(existing);
+    }
     conn.execute(
         "INSERT OR IGNORE INTO library_root (path, created_at) VALUES (?1, ?2)",
         params![path, now()],
@@ -69,10 +72,10 @@ pub fn add(conn: &Connection, path: &str) -> anyhow::Result<RootId> {
 /// user has folders but not the default one, the first of theirs.
 pub fn ensure_default(conn: &Connection, default_dir: &Path) -> anyhow::Result<RootId> {
     let default = normalize(&default_dir.to_string_lossy());
-    let roots = list(conn)?;
-    if let Some(r) = roots.iter().find(|r| r.path == default) {
-        return Ok(RootId(r.id));
+    if let Some(existing) = find_normalized(conn, &default)? {
+        return Ok(existing);
     }
+    let roots = list(conn)?;
     if let Some(first) = roots.first() {
         return Ok(RootId(first.id));
     }
@@ -97,8 +100,39 @@ pub fn free_bytes(path: &Path) -> anyhow::Result<u64> {
     os_free_bytes(probe)
 }
 
+/// The root whose path equals `normalized` once normalized itself. Rows saved
+/// before normalization covered separators are rewritten in place.
+fn find_normalized(conn: &Connection, normalized: &str) -> anyhow::Result<Option<RootId>> {
+    let Some(row) = list(conn)?
+        .into_iter()
+        .find(|r| normalize(&r.path) == normalized)
+    else {
+        return Ok(None);
+    };
+    if row.path != normalized {
+        conn.execute(
+            "UPDATE library_root SET path = ?1 WHERE id = ?2",
+            params![normalized, row.id],
+        )?;
+    }
+    Ok(Some(RootId(row.id)))
+}
+
 fn normalize(path: &str) -> String {
     let trimmed = path.trim();
+    // Windows paths (a drive letter or any backslash) use one separator, so the
+    // same folder typed as `C:\Games/Library` and `C:\Games\Library` is one root.
+    let is_windows = trimmed.contains('\\')
+        || (trimmed.len() >= 2
+            && trimmed.as_bytes()[1] == b':'
+            && trimmed.as_bytes()[0].is_ascii_alphabetic());
+    let unified;
+    let trimmed = if is_windows {
+        unified = trimmed.replace('/', "\\");
+        unified.as_str()
+    } else {
+        trimmed
+    };
     let stripped = trimmed.trim_end_matches(['/', '\\']);
     if stripped.is_empty() && !trimmed.is_empty() {
         // The file-system root itself.
@@ -150,6 +184,35 @@ fn os_free_bytes(_path: &Path) -> anyhow::Result<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_paths_with_mixed_separators_are_one_root() {
+        let conn = rd_db::open_in_memory().unwrap();
+        // Saved by an older build that joined the default folder with `/`.
+        conn.execute(
+            "INSERT INTO library_root (path, created_at) VALUES ('C:\\Users\\someone\\Documents/RommDeck/Library', 'x')",
+            [],
+        )
+        .unwrap();
+        let id = ensure_default(
+            &conn,
+            Path::new(r"C:\Users\someone\Documents\RommDeck\Library"),
+        )
+        .unwrap();
+        let roots = list(&conn).unwrap();
+        assert_eq!(roots.len(), 1, "no duplicate root");
+        assert_eq!(roots[0].id, id.0);
+        assert_eq!(
+            roots[0].path,
+            r"C:\Users\someone\Documents\RommDeck\Library"
+        );
+        assert_eq!(
+            add(&conn, "C:/Users/someone/Documents/RommDeck/Library/").unwrap(),
+            id
+        );
+        assert_eq!(normalize("D:/"), r"D:\");
+        assert_eq!(normalize("/home/someone/Games/"), "/home/someone/Games");
+    }
 
     #[test]
     fn add_is_idempotent_by_path() {

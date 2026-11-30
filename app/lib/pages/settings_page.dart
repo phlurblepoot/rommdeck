@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -104,17 +107,32 @@ class SettingsPage extends ConsumerWidget {
             for (final emu in s.emulators) _EmulatorCard(emu: emu),
             Align(
               alignment: Alignment.centerLeft,
-              child: RdButton(
-                id: 'rescan',
-                label: 'Rescan',
-                icon: Icons.refresh_rounded,
-                onPressed: () async {
-                  await ref.read(bridgeProvider).rescanEmulators();
-                  ref.invalidate(settingsProvider);
-                  ref
-                      .read(toastProvider.notifier)
-                      .show(NoticeLevel.success, 'Emulators rescanned');
-                },
+              child: Wrap(
+                spacing: RdSpace.md,
+                runSpacing: RdSpace.sm,
+                children: [
+                  RdButton(
+                    id: 'rescan',
+                    label: 'Rescan',
+                    icon: Icons.refresh_rounded,
+                    onPressed: () async {
+                      await ref.read(bridgeProvider).rescanEmulators();
+                      ref.invalidate(settingsProvider);
+                      ref
+                          .read(toastProvider.notifier)
+                          .show(NoticeLevel.success, 'Emulators rescanned');
+                    },
+                  ),
+                  // Desktop: point at an emulator RommDeck did not find.
+                  if (_isDesktop)
+                    for (final emu in s.emulators)
+                      RdButton(
+                        id: 'locate:${emu.id}',
+                        label: 'Locate ${emu.name}…',
+                        icon: Icons.folder_open_rounded,
+                        onPressed: () => _locateEmulator(ref, emu),
+                      ),
+                ],
               ),
             ),
             const SizedBox(height: RdSpace.xl),
@@ -396,5 +414,30 @@ class _EmulatorCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+bool get _isDesktop =>
+    Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+
+/// Let the user pick an emulator's executable with the OS file dialog.
+Future<void> _locateEmulator(WidgetRef ref, EmulatorInfo emu) async {
+  final file = await openFile(
+    confirmButtonText: 'Use this program',
+    acceptedTypeGroups: [
+      if (Platform.isWindows)
+        const XTypeGroup(label: 'Programs', extensions: ['exe'])
+      else
+        const XTypeGroup(label: 'Programs'),
+    ],
+  );
+  if (file == null) return;
+  final toast = ref.read(toastProvider.notifier);
+  try {
+    await ref.read(bridgeProvider).setEmulatorLocation(emu.id, file.path);
+    ref.invalidate(settingsProvider);
+    toast.show(NoticeLevel.success, '${emu.name} set to ${file.path}');
+  } catch (e) {
+    toast.show(NoticeLevel.error, 'Could not use that file: $e');
   }
 }
