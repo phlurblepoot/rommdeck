@@ -55,25 +55,47 @@ pub mod auth;
 pub mod capabilities;
 pub mod client;
 pub(crate) mod de;
+pub mod download;
 pub mod error;
 pub mod ids;
+pub mod library;
+pub mod play;
+pub mod saves;
 pub mod server;
 pub mod time;
 pub mod tls;
+pub mod upload;
 
 pub use auth::{
-    ApiToken, DEFAULT_SCOPES, Device, DeviceAuthRequest, DeviceAuthorization, DeviceCode, DevicePoll,
-    DevicePollOptions, DeviceRegistration, DeviceToken, ExchangedToken, OAuthTokens, RegisteredDevice,
-    User,
+    ApiToken, DEFAULT_SCOPES, Device, DeviceAuthRequest, DeviceAuthorization, DeviceCode,
+    DevicePoll, DevicePollOptions, DeviceRegistration, DeviceToken, ExchangedToken,
+    RegisteredDevice, User,
 };
 pub use capabilities::{MINIMUM_VERSION, RommVersion, ServerInfo};
 pub use client::{ClientConfig, RommClient};
 pub use de::Tri;
+pub use download::{Download, DownloadKind, DownloadRequest, Validator};
 pub use error::{Result, RommError, TlsFailure};
 pub use ids::{
-    ChannelId, FirmwareId, PlaySessionId, SaveId, SnapshotId, StateId, SyncSessionId, TokenId, UserId,
+    ChannelId, FirmwareId, PlaySessionId, SaveId, SnapshotId, StateId, SyncSessionId, TokenId,
+    UserId,
+};
+pub use library::{
+    Collection, Firmware, NewCollection, Platform, ProviderIds, Rom, RomDetail, RomFetcher,
+    RomFile, RomFilter, RomIdIndex, RomMetadatum, RomPage, RomUser, RomUserPatch, RomUserStatus,
+    SiblingRom, SortDir,
+};
+pub use play::{ActivityEntry, PlaySession, PlaySessionEntry, PlaySessionIngest, PlaySessionQuery};
+pub use saves::{
+    ClientSave, DeviceSync, NegotiateRequest, NegotiateResponse, Save, SaveDownloadOptions,
+    SaveQuery, SaveUpload, State, StateQuery, StateUpload, SyncAction, SyncComplete,
+    SyncCompleteResponse, SyncOperation, SyncSession,
 };
 pub use server::ServerUrl;
 pub use tls::{
     CertFingerprint, ServerCertificate, TrustPolicy, fetch_certificate, install_crypto_provider,
 };
+pub use upload::{UploadFile, UploadSource};
+
+/// Re-exported so callers can name the chunk type of a [`Download`] stream.
+pub use bytes::Bytes;
