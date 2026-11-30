@@ -62,6 +62,7 @@ pub mod library;
 pub mod play;
 pub mod saves;
 pub mod server;
+pub mod snapshots;
 pub mod time;
 pub mod tls;
 pub mod upload;
@@ -92,6 +93,10 @@ pub use saves::{
     SyncCompleteResponse, SyncOperation, SyncSession,
 };
 pub use server::ServerUrl;
+pub use snapshots::{
+    Channel, ChannelQuery, ConflictReason, HistoryQuery, ManifestSave, PushOutcome, SaveFormat,
+    SaveShape, Snapshot, SnapshotKind, SnapshotManifest, SnapshotPush,
+};
 pub use tls::{
     CertFingerprint, ServerCertificate, TrustPolicy, fetch_certificate, install_crypto_provider,
 };
