@@ -1,0 +1,56 @@
+# Milestone 1 device checklist
+
+Run this on real hardware before tagging `v0.1.0`: a Windows PC, the AYN Thor (as a single screen for now), a single-screen Android handheld and an Android phone. Builds come from the CI artifacts of the `m1-core-slice` branch: **rommdeck-android** (APK) and **rommdeck-windows** (zip).
+
+Mark each line ✅ / ❌ and add a note for anything odd. On Android, keep a log running:
+
+```bash
+adb logcat -s RommDeckNative RommDeckLauncher RommDeckSecrets rustls-platform-verifier-android flutter
+```
+
+## Before you start
+
+- [ ] Your RomM server is on **5.4.x** or **5.5.x**, and reachable from both devices.
+- [ ] RetroArch is installed on both devices, with the cores for the systems you test (for example `snes9x`, `mgba`, `swanstation`).
+- [ ] **Android:** set RetroArch's *Settings → Directory → Save Files* (and *Save States*) to a shared folder, for example `/storage/emulated/0/RetroArch/saves`. RommDeck cannot read RetroArch's private folder.
+
+## A. Acceptance scenario (design 09 §9.2)
+
+1. [ ] **Windows:** fresh install. Pair by scanning the QR code with your phone. The library appears, and is still browsable with the network off.
+2. [ ] Download a SNES game, launch it in RetroArch, save in the game, quit. In RomM's web UI the save is in the `autosave` slot, emulator `snes9x`.
+3. [ ] **Android handheld:** pair, download the same game, launch. The PC's save is there before the game starts. Play, save, quit; the save uploads.
+4. [ ] **PC:** launch again. The handheld's save is there.
+5. [ ] Play offline on both devices, then reconnect. A conflict prompt appears. Try **Keep mine**, **Use theirs** and **Keep both** (one per conflict). Each does what it says, and the game page's Saves tab still lists every version.
+6. [ ] **Android:** force-stop RommDeck while a game runs (Settings → Apps → RommDeck → Force stop). On the next start the session is recovered and its save uploads.
+7. [ ] A multi-disc PlayStation game downloads with an `.m3u` and launches.
+8. [ ] Everything above works with only a controller, and again with only touch (Android) or only the mouse (Windows).
+
+## B. Android platform checks (AYN Thor)
+
+1. [ ] The app starts, and the log has no "Native core failed to start" line.
+2. **Built-in controls:**
+   - [ ] D-pad, A/B/X/Y, L1/R1, L2/R2, Start/Select and L3/R3 drive RommDeck's menus.
+   - [ ] Flutter does not also react: focus never jumps twice.
+   - [ ] Holding Select for about half a second triggers the swap action. It does nothing visible in M1, but it should not open the Select menu.
+   - [ ] Note: does the vendor A/B swap / Nintendo-layout toggle behave positionally?
+   - [ ] Note: does the D-pad arrive as key events or as HAT motion? Both should work.
+   - [ ] Note: what do the Thor's back and home keys do?
+3. [ ] A Bluetooth keyboard still types into text fields, and the on-screen keyboard works. Touch works on both screens.
+4. [ ] Connecting and disconnecting a Bluetooth or USB controller while the app is open works.
+5. [ ] HTTPS to your RomM server works. If you use a private CA, install it in Android settings first. A self-signed certificate should offer "trust this certificate".
+6. [ ] Returning from RetroArch ends the session: the Now Playing overlay disappears and the save syncs.
+7. [ ] **All-files access:** onboarding shows it as off; "Allow" opens the per-app toggle; after enabling it and coming back it shows as on.
+8. [ ] The token survives an app restart: no re-pairing. Clearing the app's storage asks you to pair again.
+9. [ ] Repeat steps 1, 2 and 6 on the release APK. Release builds strip unused code, so this checks nothing needed was removed.
+
+## C. Windows checks
+
+1. [ ] The app opens and finds RetroArch automatically (Settings → Emulators shows it as installed). If not, "Browse…" works.
+2. [ ] A USB or Bluetooth controller drives the menus, including when the RommDeck window is not focused.
+3. [ ] With two monitors: the game opens on the monitor RommDeck is on. (Choosing the screen comes in M3.)
+4. [ ] Quitting RetroArch ends the session and syncs the save within a few seconds.
+5. [ ] The token survives a restart. It is stored in Windows Credential Manager under `dev.rommdeck.app`.
+
+## Reporting
+
+For each ❌, note the device, the step, what happened, and the log lines around it if on Android. In Settings → About → **Export diagnostics**, send the zip, which contains no tokens.
