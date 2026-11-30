@@ -559,6 +559,13 @@ impl SyncEngine {
         let Some(unit) = unit::collect(&target.layout)? else {
             return Ok((DiskOutcome::Absent, head));
         };
+        // The file may have been rewritten since it was hashed; trust the bytes read.
+        if head
+            .as_ref()
+            .is_some_and(|h| h.content_hash == unit.content_hash)
+        {
+            return Ok((DiskOutcome::Unchanged, head));
+        }
         let now = self.now();
         let session_parent = |sid: i64| -> Result<Option<SaveVersionId>> {
             Ok(vault::history(c, line)?
@@ -1145,6 +1152,17 @@ impl SyncEngine {
     /// server (`PATCH /api/snapshots/{id} {is_pinned}`).
     pub fn pin(&self, version: SaveVersionId, pinned: bool) -> Result<()> {
         self.with_db(|c| vault::set_pinned(c, version, pinned))
+    }
+
+    /// Export a version to a file (§3.6): the unit's bytes as stored, so a
+    /// multi-file unit exports as its zip. Returns the bytes written.
+    pub fn export_version(&self, version: SaveVersionId, dest: &std::path::Path) -> Result<u64> {
+        let v = self
+            .with_db(|c| vault::get(c, version))?
+            .ok_or_else(|| SyncError::NotFound(format!("save version {version}")))?;
+        let unit = self.vault.load(&v)?;
+        std::fs::write(dest, &unit.bytes)?;
+        Ok(unit.size())
     }
 
     /// Restore a version from history (§3.6): written as a new head and

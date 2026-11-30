@@ -847,6 +847,22 @@ async fn restoring_a_version_uploads_it_as_a_new_head() {
     // Other devices follow.
     b.launch_ok().await;
     assert_eq!(b.read_save().unwrap(), V1);
+    // Any version can be exported to a file.
+    let dest = a.dir.path().join("export.srm");
+    assert_eq!(
+        a.engine.export_version(v1.id, &dest).unwrap(),
+        V1.len() as u64
+    );
+    assert_eq!(std::fs::read(dest).unwrap(), V1);
+    // Pinned versions survive any retention.
+    a.engine.pin(v1.id, true).unwrap();
+    assert!(
+        a.engine
+            .history(GAME)
+            .unwrap()
+            .iter()
+            .any(|v| v.id == v1.id && v.pinned)
+    );
 }
 
 #[test]
