@@ -51,7 +51,7 @@ void main() {
       await settle(tester);
 
       expect(container.read(statusProvider).paired, isTrue);
-      expect(find.text('Recently played'), findsOneWidget);
+      expect(find.text('RECENTLY PLAYED'), findsOneWidget); // Home's widget
       expect(find.text('Connected to RomM as player1'), findsOneWidget);
     },
   );
@@ -105,7 +105,7 @@ void main() {
     await tapText(tester, 'Connect');
 
     expect(container.read(statusProvider).paired, isTrue);
-    expect(find.text('Recently played'), findsOneWidget);
+    expect(find.text('RECENTLY PLAYED'), findsOneWidget); // Home's widget
   });
 
   testWidgets('on Android, asks for all-files access before pairing', (

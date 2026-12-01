@@ -47,6 +47,15 @@ impl Backend {
         Ok(Backend::Core(CoreBackend::start(&config)?))
     }
 
+    /// Appearance: preferences, design tokens and performance mode
+    /// (`api::theme`). Both backends keep their own.
+    pub fn appearance(&self) -> &rd_core::appearance::Appearance {
+        match self {
+            Backend::Demo(b) => b.appearance(),
+            Backend::Core(b) => b.appearance(),
+        }
+    }
+
     pub async fn status(&self) -> Result<AppStatus> {
         dispatch!(self, status)
     }
@@ -67,9 +76,6 @@ impl Backend {
     }
     pub async fn library_refresh(&self) -> Result<()> {
         dispatch!(self, library_refresh)
-    }
-    pub async fn home(&self) -> Result<HomeModel> {
-        dispatch!(self, home)
     }
     pub async fn platforms(&self) -> Result<Vec<PlatformTile>> {
         dispatch!(self, platforms)

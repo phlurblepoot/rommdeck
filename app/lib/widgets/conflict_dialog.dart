@@ -6,6 +6,7 @@ import '../theme/tokens.dart';
 import 'buttons.dart';
 import 'dialogs.dart';
 import 'glass.dart';
+import 'rd_icon_view.dart';
 
 /// Asks how to resolve a save conflict (design 03 §3.11). Resolves to null
 /// when dismissed with Back, which leaves the conflict open.
@@ -48,13 +49,13 @@ class ConflictDialog extends StatelessWidget {
     final c = context.rd;
     final mine = _SideCard(
       title: 'On this device',
-      icon: Icons.sports_esports_rounded,
+      icon: RdIcons.gamepad,
       side: conflict.local,
       fallbackDevice: 'This device',
       button: RdButton(
         id: 'conflict:keepMine',
         label: 'Keep mine',
-        icon: Icons.upload_rounded,
+        icon: RdIcons.upload,
         kind: defaultChoice == ConflictChoiceDto.keepMine
             ? RdButtonKind.primary
             : RdButtonKind.secondary,
@@ -65,13 +66,13 @@ class ConflictDialog extends StatelessWidget {
     );
     final theirs = _SideCard(
       title: 'On RomM',
-      icon: Icons.cloud_rounded,
+      icon: RdIcons.cloud,
       side: conflict.server,
       fallbackDevice: 'Another device',
       button: RdButton(
         id: 'conflict:useTheirs',
         label: 'Use theirs',
-        icon: Icons.download_rounded,
+        icon: RdIcons.download,
         kind: defaultChoice == ConflictChoiceDto.useTheirs
             ? RdButtonKind.primary
             : RdButtonKind.secondary,
@@ -82,7 +83,7 @@ class ConflictDialog extends StatelessWidget {
     );
     return RdDialogBody(
       title: 'Save conflict',
-      icon: Icons.sync_problem_rounded,
+      icon: RdIcons.syncProblem,
       iconColor: c.warning,
       message:
           '${conflict.gameName} (${conflict.slot}) changed here and on another device since the last sync. '
@@ -116,14 +117,14 @@ class ConflictDialog extends StatelessWidget {
                   RdButton(
                     id: 'conflict:keepBoth',
                     label: 'Keep both',
-                    icon: Icons.call_split_rounded,
+                    icon: RdIcons.split,
                     onPressed: () => onChoice(ConflictChoiceDto.keepBoth),
                   ),
                   if (isPreLaunch)
                     RdButton(
                       id: 'conflict:playWithoutSync',
                       label: 'Play without syncing',
-                      icon: Icons.sync_disabled_rounded,
+                      icon: RdIcons.syncOff,
                       kind: RdButtonKind.ghost,
                       onPressed: () =>
                           onChoice(ConflictChoiceDto.playWithoutSync),
@@ -157,9 +158,9 @@ class _SideCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.rd;
     return GlassPanel(
-      radius: RdRadius.lg,
+      radius: context.radii.lg,
       strong: true,
-      tint: RdAccent.primary,
+      tint: context.rd.accentColor,
       padding: const EdgeInsets.all(RdSpace.lg),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -167,7 +168,7 @@ class _SideCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: c.textMuted),
+              RdIconView(icon, size: 18, color: c.textMuted),
               const SizedBox(width: RdSpace.xs + 2),
               Text(
                 title.toUpperCase(),
@@ -182,13 +183,13 @@ class _SideCard extends StatelessWidget {
           Text(side.device ?? fallbackDevice, style: context.text.titleLarge),
           const SizedBox(height: RdSpace.md),
           _Fact(
-            icon: Icons.schedule_rounded,
+            icon: RdIcons.clock,
             label: 'Saved',
             value: formatDateTime(side.time),
           ),
           const SizedBox(height: RdSpace.xs),
           _Fact(
-            icon: Icons.timer_outlined,
+            icon: RdIcons.timer,
             label: 'Played',
             value: formatPlaytime(side.playtimeMinutes),
           ),
@@ -212,7 +213,7 @@ class _Fact extends StatelessWidget {
     final c = context.rd;
     return Row(
       children: [
-        Icon(icon, size: 16, color: c.textFaint),
+        RdIconView(icon, size: 16, color: c.textFaint),
         const SizedBox(width: RdSpace.xs + 2),
         Text(
           '$label ',

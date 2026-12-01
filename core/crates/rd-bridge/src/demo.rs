@@ -98,10 +98,23 @@ pub struct DemoBackend {
     state: Arc<Mutex<DemoState>>,
     /// The host's folders: the log is real in demo mode too.
     paths: AppPaths,
+    /// Appearance preferences, kept in a database of the demo's own.
+    appearance: rd_core::appearance::Appearance,
+    /// Home layouts, in memory (`home_backend`).
+    home: crate::home_backend::DemoHome,
 }
 
 /// The demo's pretend server.
 const DEMO_SERVER: &str = "https://romm.example";
+
+/// The demo keeps its appearance preferences in its own small database in
+/// the app folder, so they survive a restart without touching the real one.
+fn demo_appearance(paths: &AppPaths) -> rd_core::appearance::Appearance {
+    let path = paths.data_dir.join("demo-appearance.sqlite");
+    rd_core::appearance::Appearance::open(&path)
+        .or_else(|_| rd_core::appearance::Appearance::in_memory())
+        .expect("an in-memory database opens")
+}
 
 fn color_for(name: &str) -> u32 {
     // Stable pleasant colour from the name: hue from a hash, fixed saturation/lightness.
@@ -224,10 +237,20 @@ impl DemoBackend {
                 downloads,
                 conflicts: Vec::new(),
             })),
+            appearance: demo_appearance(&paths),
+            home: crate::home_backend::DemoHome::default(),
             paths,
         };
         backend.run_download(downloading_id, false);
         backend
+    }
+
+    pub fn appearance(&self) -> &rd_core::appearance::Appearance {
+        &self.appearance
+    }
+
+    pub(crate) fn home(&self) -> &crate::home_backend::DemoHome {
+        &self.home
     }
 
     fn lock(&self) -> Result<std::sync::MutexGuard<'_, DemoState>> {
@@ -308,16 +331,6 @@ impl DemoBackend {
         });
     }
 
-    fn tiles(&self, filter: impl Fn(&DemoGame) -> bool) -> Result<Vec<GameTile>> {
-        Ok(self
-            .lock()?
-            .games
-            .iter()
-            .filter(|g| filter(g))
-            .map(|g| g.tile.clone())
-            .collect())
-    }
-
     // ---------- App ----------
 
     pub fn status(&self) -> Result<AppStatus> {
@@ -386,20 +399,6 @@ impl DemoBackend {
         Ok(())
     }
 
-    pub fn home(&self) -> Result<HomeModel> {
-        let mut recent = self.tiles(|g| g.tile.last_played.is_some())?;
-        recent.sort_by(|a, b| b.last_played.cmp(&a.last_played));
-        let mut added: Vec<DemoGame> = self.lock()?.games.clone();
-        added.sort_by_key(|g| g.added_rank);
-        Ok(HomeModel {
-            continue_playing: recent.first().cloned(),
-            recently_played: recent.iter().skip(1).take(10).cloned().collect(),
-            recently_added: added.into_iter().take(10).map(|g| g.tile).collect(),
-            platforms: self.platforms()?,
-            sync_progress: None,
-        })
-    }
-
     pub fn platforms(&self) -> Result<Vec<PlatformTile>> {
         let s = self.lock()?;
         Ok(PLATFORMS
@@ -435,6 +434,11 @@ impl DemoBackend {
             .filter(|g| q.platform_id.is_none_or(|p| g.tile.platform_id == p))
             .filter(|g| !q.installed_only || matches!(g.tile.install, InstallStatus::Installed))
             .filter(|g| !q.favorites_only || g.tile.favorite)
+            .filter(|g| q.played.is_none_or(|p| g.tile.last_played.is_some() == p))
+            .filter(|g| {
+                q.collection_id
+                    .is_none_or(|c| crate::home_backend::demo_collection_has(c, &g.tile.name))
+            })
             .filter(|g| {
                 needle
                     .as_ref()

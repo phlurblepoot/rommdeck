@@ -41,6 +41,8 @@ dependencies:
   freezed_annotation: ^3.1.0
   path_provider: ^2.1.6
   flutter_riverpod: ^3.5.0
+  # Interface icons are SVG subsets of each look's icon set.
+  flutter_svg: ^2.4.0
   qr_flutter: ^4.1.0
   # The desktop file pickers only. The app-facing `file_selector` package also
   # pulls in an Android plugin whose sources crash Android lint in release
@@ -75,6 +77,24 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # The glass shader (design 05 §5.7): edge refraction and the rim highlight.
+  shaders:
+    - shaders/glass.frag
+
+  # The looks' fonts (SIL OFL 1.1, unmodified files from Google Fonts) with
+  # their licences. They are not declared under `fonts:`: the app loads only
+  # the active look's families (FontLoader), see core/crates/rd-theme/themes/
+  # fonts.json. Interface icons: one SVG subset per icon set
+  # (app/tool/icons/extract_icons.py), each with its licence. See NOTICE.md.
+  assets:
+    - assets/fonts/sora/
+    - assets/fonts/atkinson-hyperlegible/
+    - assets/fonts/fredoka/
+    - assets/fonts/figtree/
+    - assets/fonts/unbounded/
+    - assets/fonts/plus-jakarta-sans/
+    - assets/icons/tabler/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

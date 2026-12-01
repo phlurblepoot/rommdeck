@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../src/rust/api/theme.dart' show FocusStyleToken;
 import '../theme/tokens.dart';
 import 'nav_controller.dart';
 
@@ -140,8 +142,10 @@ class _NavCommandListenerState extends State<NavCommandListener> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// A focusable. When focused it scales up on the snappy spring and glows, in
-/// an overlay layer above its neighbours so nothing reflows (design 05 §5.6).
+/// A focusable. When focused it scales up on the focus spring (05 §5.8:
+/// `spring.snappy`, 1.08) with the focus ring and glow, drawn in an overlay
+/// layer above its neighbours so nothing reflows (design 05 §5.6). With
+/// reduce motion on, the ring and glow crossfade in and nothing scales.
 class NavFocusable extends StatefulWidget {
   const NavFocusable({
     super.key,
@@ -154,8 +158,9 @@ class NavFocusable extends StatefulWidget {
     this.onConfirm,
     this.onOptions,
     this.autofocus = false,
-    this.focusScale = RdMotion.focusScale,
-    this.radius = RdRadius.md,
+    this.focusScale,
+    this.radius,
+    this.continuous = false,
     this.raise = true,
     this.textFocus,
     this.handleTaps = true,
@@ -171,8 +176,16 @@ class NavFocusable extends StatefulWidget {
   final VoidCallback? onConfirm;
   final VoidCallback? onOptions;
   final bool autofocus;
-  final double focusScale;
-  final double radius;
+
+  /// How much the item grows when focused; defaults to the theme's (1.08).
+  final double? focusScale;
+
+  /// The item's corner radius, which the ring follows; defaults to the
+  /// theme's `md` radius.
+  final double? radius;
+
+  /// The item has continuous (superellipse) corners: squircle tiles.
+  final bool continuous;
 
   /// Draw the focused state in an overlay above neighbours. Turn off for
   /// stateful children (text fields) that must not be built twice.
@@ -283,10 +296,11 @@ class _NavFocusableState extends State<NavFocusable>
     if (!mounted || _disposed) return;
     final ro = context.findRenderObject();
     if (ro is! RenderBox || !ro.attached || !ro.hasSize) return;
+    final motion = context.motion;
     ro.showOnScreen(
       rect: (Offset.zero & ro.size).inflate(widget.revealMargin),
-      duration: RdMotion.medium,
-      curve: RdMotion.curve,
+      duration: motion.medium,
+      curve: motion.curve,
     );
   }
 
@@ -312,14 +326,19 @@ class _NavFocusableState extends State<NavFocusable>
     if (focused == _shownFocused) return;
     _shownFocused = focused;
     widget.onFocusChange?.call(focused);
-    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (focused && widget.raise && !_portal.isShowing) _portal.show();
-    if (reduce) {
-      _anim.value = focused ? 1 : 0;
+    final motion = context.motion;
+    if (context.reduceMotion) {
+      // Only crossfades (05 §5.8): the ring and glow fade, nothing grows.
+      _anim.animateTo(
+        focused ? 1 : 0,
+        duration: motion.fast,
+        curve: Curves.linear,
+      );
     } else {
       _anim.animateWith(
         SpringSimulation(
-          RdMotion.snappy,
+          motion.focus,
           _anim.value,
           focused ? 1 : 0,
           _anim.velocity,
@@ -357,20 +376,38 @@ class _NavFocusableState extends State<NavFocusable>
       animation: _anim,
       child: child,
       builder: (context, child) {
+        final c = context.rd;
+        final tokens = context.tokens;
+        final focus = tokens.focus;
         final t = _anim.value;
-        final scale = 1 + (widget.focusScale - 1) * t;
+        final strength = t.clamp(0.0, 1.0);
+        final grow = context.reduceMotion
+            ? 1.0
+            : (widget.focusScale ?? focus.scale);
+        final radius = widget.radius ?? tokens.radii.md;
+        final ring = _RingSpec(
+          radius: radius,
+          continuous: widget.continuous,
+          width: focus.width,
+          gap: focus.gap,
+        );
         return Transform.scale(
-          scale: scale,
+          scale: 1 + (grow - 1) * t,
           child: CustomPaint(
             painter: _GlowPainter(
-              radius: widget.radius,
-              strength: t.clamp(0.0, 1.0),
-              color: RdAccent.glow(context.rd),
+              ring: ring,
+              strength: strength,
+              color: c.focusGlow,
+              blurRadius: focus.glowRadius,
             ),
-            foregroundPainter: _RingPainter(
-              radius: widget.radius,
-              strength: t.clamp(0.0, 1.0),
-            ),
+            foregroundPainter: focus.style == FocusStyleToken.glow
+                ? null
+                : _RingPainter(
+                    ring: ring,
+                    strength: strength,
+                    gradient: c.focus,
+                    corners: focus.style == FocusStyleToken.corners,
+                  ),
             child: child,
           ),
         );
@@ -489,64 +526,169 @@ class _FixedClipper extends CustomClipper<Rect> {
   bool shouldReclip(_FixedClipper oldClipper) => oldClipper.rect != rect;
 }
 
-class _GlowPainter extends CustomPainter {
-  const _GlowPainter({
+/// The outline the focus visuals follow: the item's own, grown by the gap.
+@immutable
+class _RingSpec {
+  const _RingSpec({
     required this.radius,
-    required this.strength,
-    required this.color,
+    required this.continuous,
+    required this.width,
+    required this.gap,
   });
 
   final double radius;
+  final bool continuous;
+  final double width;
+  final double gap;
+
+  /// The ring's centre line around an item of [size].
+  Rect rectFor(Size size) => (Offset.zero & size).inflate(gap + width / 2);
+  double get ringRadius => radius + gap + width / 2;
+
+  Path path(Rect rect, double r) {
+    final radius = Radius.circular(math.max(0, r));
+    return continuous
+        ? (Path()
+            ..addRSuperellipse(RSuperellipse.fromRectAndRadius(rect, radius)))
+        : (Path()..addRRect(RRect.fromRectAndRadius(rect, radius)));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _RingSpec &&
+      other.radius == radius &&
+      other.continuous == continuous &&
+      other.width == width &&
+      other.gap == gap;
+
+  @override
+  int get hashCode => Object.hash(radius, continuous, width, gap);
+}
+
+class _GlowPainter extends CustomPainter {
+  const _GlowPainter({
+    required this.ring,
+    required this.strength,
+    required this.color,
+    required this.blurRadius,
+  });
+
+  final _RingSpec ring;
   final double strength;
   final Color color;
+  final double blurRadius;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (strength <= 0.01) return;
-    final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(radius),
-    );
+    if (strength <= 0.01 || color.a == 0) return;
     final paint = Paint()
       ..color = color.withValues(alpha: color.a * strength)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, RdAccent.glowBlur * 0.5);
-    canvas.drawRRect(rrect.shift(const Offset(0, 6)).inflate(2), paint);
+      ..maskFilter = MaskFilter.blur(
+        BlurStyle.normal,
+        Shadow.convertRadiusToSigma(blurRadius),
+      );
+    canvas.drawPath(
+      ring
+          .path(Offset.zero & size, ring.radius)
+          .shift(Offset(0, blurRadius / 3)),
+      paint,
+    );
   }
 
   @override
   bool shouldRepaint(_GlowPainter old) =>
-      old.strength != strength || old.color != color || old.radius != radius;
+      old.strength != strength ||
+      old.color != color ||
+      old.ring != ring ||
+      old.blurRadius != blurRadius;
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter({required this.radius, required this.strength});
+  const _RingPainter({
+    required this.ring,
+    required this.strength,
+    required this.gradient,
+    required this.corners,
+  });
 
-  final double radius;
+  final _RingSpec ring;
   final double strength;
+  final Gradient gradient;
+
+  /// Only the four corners (focus style `corners`).
+  final bool corners;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (strength <= 0.01) return;
-    final w = RdAccent.ringWidth;
-    final rect = (Offset.zero & size).deflate(w / 2);
-    final rrect = RRect.fromRectAndRadius(
-      rect,
-      Radius.circular(math.max(0, radius - w / 2)),
-    );
+    if (strength <= 0.01 || ring.width <= 0) return;
+    final rect = ring.rectFor(size);
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w
-      ..shader = RdAccent.gradient.createShader(rect)
-      ..color = Color.fromRGBO(0, 0, 0, strength);
+      ..strokeWidth = ring.width
+      ..strokeCap = StrokeCap.round
+      ..shader = gradient.createShader(rect);
     canvas.saveLayer(
-      Offset.zero & size,
+      rect.inflate(ring.width),
       Paint()..color = Color.fromRGBO(0, 0, 0, strength),
     );
-    canvas.drawRRect(rrect, paint);
+    final path = ring.path(rect, ring.ringRadius);
+    if (corners) {
+      // Each corner's arc plus a short run along both sides.
+      final reach = math.min(
+        rect.shortestSide / 2,
+        ring.ringRadius + rect.shortestSide * 0.12,
+      );
+      for (final metric in path.computeMetrics()) {
+        final length = metric.length;
+        // The outline starts at the top left corner's end and runs clockwise;
+        // corners sit around each quarter of the way.
+        for (var k = 0; k < 4; k++) {
+          final centre = _cornerAt(rect, k, metric);
+          final from = (centre - reach) % length;
+          final to = (centre + reach) % length;
+          if (from < to) {
+            canvas.drawPath(metric.extractPath(from, to), paint);
+          } else {
+            canvas.drawPath(metric.extractPath(from, length), paint);
+            canvas.drawPath(metric.extractPath(0, to), paint);
+          }
+        }
+      }
+    } else {
+      canvas.drawPath(path, paint);
+    }
     canvas.restore();
+  }
+
+  /// The distance along [metric] closest to corner [k] of [rect]
+  /// (0 top left, then clockwise).
+  static double _cornerAt(Rect rect, int k, ui.PathMetric metric) {
+    final target = [
+      rect.topLeft,
+      rect.topRight,
+      rect.bottomRight,
+      rect.bottomLeft,
+    ][k];
+    var best = 0.0;
+    var bestDistance = double.infinity;
+    const steps = 96;
+    for (var i = 0; i < steps; i++) {
+      final at = metric.length * i / steps;
+      final pos = metric.getTangentForOffset(at)?.position;
+      if (pos == null) continue;
+      final d = (pos - target).distanceSquared;
+      if (d < bestDistance) {
+        bestDistance = d;
+        best = at;
+      }
+    }
+    return best;
   }
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.strength != strength || old.radius != radius;
+      old.strength != strength ||
+      old.ring != ring ||
+      old.gradient != gradient ||
+      old.corners != corners;
 }

@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:rommdeck/core/bridge.dart';
 import 'package:rommdeck/core/platform_services.dart';
 
+import 'fake_appearance.dart';
+
 /// An in-memory stand-in for the Rust core, shaped like the demo backend:
 /// pairing approves on the third poll and "Harbor Lights" has a save conflict.
-class FakeBridge implements RommBridge {
+class FakeBridge with FakeAppearance implements RommBridge {
   FakeBridge({this.paired = true, this.approveOnPoll = 3, this.pollScript});
 
   bool paired;
@@ -170,18 +172,6 @@ class FakeBridge implements RommBridge {
   Future<void> libraryRefresh() async {}
 
   @override
-  Future<HomeModel> home() async {
-    final played = games.where((g) => g.lastPlayed != null).toList()
-      ..sort((a, b) => b.lastPlayed!.compareTo(a.lastPlayed!));
-    return HomeModel(
-      continuePlaying: played.first,
-      recentlyPlayed: played.skip(1).toList(),
-      recentlyAdded: games,
-      platforms: await platforms(),
-    );
-  }
-
-  @override
   Future<List<PlatformTile>> platforms() async => const [
     PlatformTile(
       id: 1,
@@ -321,6 +311,356 @@ class FakeBridge implements RommBridge {
     required bool allFilesAccess,
     String? appFilesDir,
   }) async => allFilesAccess ? '/storage/emulated/0/Download' : appFilesDir;
+
+  // ---------- Home ----------
+
+  /// Home as a scripted three-row layout. Edits are recorded in [calls] and
+  /// applied simply (a nudge swaps with an equal tile or moves into a free
+  /// cell); the real rules are the core's and are tested there.
+  late HomeLayoutModel homeModel = initialHome();
+  final List<HomeLayoutModel> homeUndoSteps = [];
+
+  static HomeFolder _folder(
+    LibraryQuery query,
+    int count, {
+    String? name,
+    String? slug,
+    int? color,
+  }) => HomeFolder(
+    name: name,
+    slug: slug,
+    color: color,
+    count: count,
+    query: query,
+  );
+
+  static LibraryQuery _query({
+    int? platformId,
+    bool favoritesOnly = false,
+    bool? played,
+    LibrarySort sort = LibrarySort.name,
+  }) => LibraryQuery(
+    platformId: platformId,
+    installedOnly: false,
+    favoritesOnly: favoritesOnly,
+    played: played,
+    sort: sort,
+  );
+
+  static HomeTile homeTile(
+    String id,
+    HomeTileRef ref,
+    int col,
+    int row,
+    HomeTileSize size,
+    HomeTileContent content, {
+    HomeTileSize? next,
+  }) => HomeTile(
+    id: id,
+    tile: ref,
+    col: col,
+    row: row,
+    width: size == HomeTileSize.oneByOne ? 1 : 2,
+    height: size == HomeTileSize.twoByTwo ? 2 : 1,
+    size: size,
+    nextSize: next,
+    content: content,
+  );
+
+  HomeTile _gameTile(int id, int col, int row) => homeTile(
+    'game/$id',
+    HomeTileRef.game(gameId: id),
+    col,
+    row,
+    HomeTileSize.oneByOne,
+    HomeTileContent.game(game: _game(id)),
+    next: HomeTileSize.twoByOne,
+  );
+
+  HomeLayoutModel initialHome({
+    HomeSizeClass sizeClass = HomeSizeClass.desktop,
+  }) => HomeLayoutModel(
+    sizeClass: sizeClass,
+    zoom: 4,
+    rows: 3,
+    scrollMode: HomeScrollMode.continuous,
+    pageColumns: 6,
+    columns: 6,
+    edited: false,
+    canUndo: false,
+    tiles: [
+      homeTile(
+        'widget/continue_playing',
+        const HomeTileRef.widget(widget: HomeWidgetKind.continuePlaying),
+        0,
+        0,
+        HomeTileSize.twoByTwo,
+        HomeTileContent.widget(
+          widget: HomeWidget.continuePlaying(game: _game(100)),
+        ),
+        next: HomeTileSize.twoByOne,
+      ),
+      homeTile(
+        'platform/2',
+        const HomeTileRef.platform(platformId: 2),
+        0,
+        2,
+        HomeTileSize.oneByOne,
+        HomeTileContent.folder(
+          folder: _folder(
+            _query(platformId: 2),
+            3,
+            name: 'Super Nintendo',
+            slug: 'snes',
+            color: 0xFF7A5CFF,
+          ),
+        ),
+      ),
+      homeTile(
+        'platform/1',
+        const HomeTileRef.platform(platformId: 1),
+        1,
+        2,
+        HomeTileSize.oneByOne,
+        HomeTileContent.folder(
+          folder: _folder(
+            _query(platformId: 1),
+            2,
+            name: 'NES',
+            slug: 'nes',
+            color: 0xFFE5484D,
+          ),
+        ),
+      ),
+      _gameTile(105, 2, 0),
+      _gameTile(106, 2, 1),
+      homeTile(
+        'smart/favorites',
+        const HomeTileRef.smartFolder(folder: HomeSmartFolder.favorites),
+        3,
+        0,
+        HomeTileSize.oneByOne,
+        HomeTileContent.folder(folder: _folder(_query(favoritesOnly: true), 1)),
+      ),
+      homeTile(
+        'smart/recently_added',
+        const HomeTileRef.smartFolder(folder: HomeSmartFolder.recentlyAdded),
+        3,
+        1,
+        HomeTileSize.oneByOne,
+        HomeTileContent.folder(
+          folder: _folder(_query(sort: LibrarySort.recentlyAdded), 5),
+        ),
+      ),
+      homeTile(
+        'widget/recently_played',
+        const HomeTileRef.widget(widget: HomeWidgetKind.recentlyPlayed),
+        4,
+        0,
+        HomeTileSize.twoByOne,
+        HomeTileContent.widget(
+          widget: HomeWidget.recentlyPlayed(
+            games: [_game(105), _game(106)],
+            query: _query(played: true, sort: LibrarySort.lastPlayed),
+          ),
+        ),
+        next: HomeTileSize.twoByTwo,
+      ),
+      homeTile(
+        'widget/downloads',
+        const HomeTileRef.widget(widget: HomeWidgetKind.downloads),
+        4,
+        1,
+        HomeTileSize.twoByOne,
+        HomeTileContent.widget(widget: const HomeWidget.downloads(active: 0)),
+        next: HomeTileSize.oneByOne,
+      ),
+    ],
+  );
+
+  HomeLayoutModel _setHome(
+    List<HomeTile> tiles, {
+    bool edited = true,
+    int? zoom,
+    int? rows,
+    HomeScrollMode? mode,
+  }) {
+    homeUndoSteps.add(homeModel);
+    final cols = tiles.fold<int>(
+      0,
+      (m, t) => t.col + t.width > m ? t.col + t.width : m,
+    );
+    final h = homeModel;
+    return homeModel = HomeLayoutModel(
+      sizeClass: h.sizeClass,
+      zoom: zoom ?? h.zoom,
+      rows: rows ?? h.rows,
+      scrollMode: mode ?? h.scrollMode,
+      pageColumns: h.pageColumns,
+      columns: cols,
+      edited: edited,
+      canUndo: true,
+      tiles: tiles,
+    );
+  }
+
+  HomeTile _at(HomeTile t, int col, int row) =>
+      homeTile(t.id, t.tile, col, row, t.size, t.content, next: t.nextSize);
+
+  @override
+  HomeSizeClass homeSizeClass(HomeDeviceKind device, double shortestSide) =>
+      device == HomeDeviceKind.desktop
+      ? HomeSizeClass.desktop
+      : shortestSide < 600
+      ? HomeSizeClass.handheld
+      : HomeSizeClass.tablet;
+
+  @override
+  Future<HomeLayoutModel> homeLayout(HomeSizeClass sizeClass) async {
+    calls.add('homeLayout ${sizeClass.name}');
+    return homeModel;
+  }
+
+  @override
+  Future<HomeLayoutModel> homeEdit(
+    HomeSizeClass sizeClass,
+    HomeEdit edit, {
+    bool continues = false,
+  }) async {
+    final tiles = [...homeModel.tiles];
+    int index(String id) => tiles.indexWhere((t) => t.id == id);
+    switch (edit) {
+      case HomeEdit_Nudge(:final tileId, :final direction):
+        calls.add('homeEdit nudge $tileId ${direction.name} $continues');
+        final i = index(tileId);
+        final t = tiles[i];
+        final (dc, dr) = switch (direction) {
+          HomeDirection.left => (-1, 0),
+          HomeDirection.right => (1, 0),
+          HomeDirection.up => (0, -1),
+          HomeDirection.down => (0, 1),
+        };
+        final col = t.col + dc;
+        final row = t.row + dr;
+        if (col < 0 || row < 0 || row + t.height > homeModel.rows) break;
+        final j = tiles.indexWhere(
+          (o) => o.col == col && o.row == row && o.size == t.size,
+        );
+        if (j >= 0) tiles[j] = _at(tiles[j], t.col, t.row);
+        tiles[i] = _at(t, col, row);
+      case HomeEdit_Move(:final tileId, :final col, :final row):
+        calls.add('homeEdit move $tileId $col $row $continues');
+        final i = index(tileId);
+        tiles[i] = _at(tiles[i], col, row);
+      case HomeEdit_Resize(:final tileId, :final size):
+        calls.add('homeEdit resize $tileId ${size.name}');
+        final t = tiles[index(tileId)];
+        tiles[index(tileId)] = homeTile(
+          t.id,
+          t.tile,
+          t.col,
+          t.row,
+          size,
+          t.content,
+        );
+      case HomeEdit_Remove(:final tileId):
+        calls.add('homeEdit remove $tileId');
+        tiles.removeAt(index(tileId));
+      case HomeEdit_Add(:final tile, :final near):
+        final what = switch (tile) {
+          HomeTileRef_SmartFolder(:final folder) => 'smart/${folder.name}',
+          HomeTileRef_Widget(:final widget) => 'widget/${widget.name}',
+          HomeTileRef_Game(:final gameId) => 'game/$gameId',
+          HomeTileRef_Platform(:final platformId) => 'platform/$platformId',
+          HomeTileRef_Collection(:final collectionId) =>
+            'collection/$collectionId',
+        };
+        calls.add('homeEdit add $what near ${near?.col},${near?.row}');
+        tiles.add(
+          homeTile(
+            what,
+            tile,
+            homeModel.columns,
+            0,
+            HomeTileSize.oneByOne,
+            HomeTileContent.folder(folder: _folder(_query(played: false), 2)),
+          ),
+        );
+    }
+    return _setHome(tiles);
+  }
+
+  @override
+  Future<HomeLayoutModel> homeUndo(HomeSizeClass sizeClass) async {
+    calls.add('homeUndo');
+    if (homeUndoSteps.isNotEmpty) homeModel = homeUndoSteps.removeLast();
+    return homeModel;
+  }
+
+  @override
+  Future<HomeLayoutModel> homeSetZoom(HomeSizeClass sizeClass, int zoom) async {
+    calls.add('homeSetZoom $zoom');
+    return _setHome(
+      homeModel.tiles,
+      edited: homeModel.edited,
+      zoom: zoom,
+      rows: 7 - zoom,
+    );
+  }
+
+  @override
+  Future<HomeLayoutModel> homeSetScrollMode(
+    HomeSizeClass sizeClass,
+    HomeScrollMode mode,
+  ) async {
+    calls.add('homeSetScrollMode ${mode.name}');
+    return _setHome(homeModel.tiles, edited: homeModel.edited, mode: mode);
+  }
+
+  @override
+  Future<HomeLayoutModel> homeReset(HomeSizeClass sizeClass) async {
+    calls.add('homeReset');
+    return _setHome(initialHome().tiles, edited: false);
+  }
+
+  @override
+  Future<HomeAddOptions> homeAddOptions(
+    HomeSizeClass sizeClass, {
+    String? search,
+  }) async {
+    calls.add('homeAddOptions $search');
+    bool on(String id) => homeModel.tiles.any((t) => t.id == id);
+    HomeAddItem smart(HomeSmartFolder f, String id) => HomeAddItem(
+      tile: HomeTileRef.smartFolder(folder: f),
+      onHome: on(id),
+      content: HomeTileContent.folder(folder: _folder(_query(), 1)),
+    );
+    return HomeAddOptions(
+      widgets: [
+        HomeAddItem(
+          tile: const HomeTileRef.widget(widget: HomeWidgetKind.clock),
+          onHome: on('widget/clock'),
+          content: const HomeTileContent.widget(widget: HomeWidget.clock()),
+        ),
+      ],
+      smartFolders: [
+        smart(HomeSmartFolder.favorites, 'smart/favorites'),
+        smart(HomeSmartFolder.neverPlayed, 'smart/never_played'),
+      ],
+      platforms: const [],
+      collections: const [],
+      games: [
+        for (final g in games)
+          if (search == null ||
+              g.name.toLowerCase().contains(search.toLowerCase()))
+            HomeAddItem(
+              tile: HomeTileRef.game(gameId: g.id),
+              onHome: on('game/${g.id}'),
+              content: HomeTileContent.game(game: g),
+            ),
+      ],
+    );
+  }
 }
 
 /// Desktop-like platform services by default: no all-files permission to

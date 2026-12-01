@@ -38,8 +38,6 @@ Future<void> signOut() => RustLib.instance.api.crateApiAppSignOut();
 Future<void> libraryRefresh() =>
     RustLib.instance.api.crateApiAppLibraryRefresh();
 
-Future<HomeModel> home() => RustLib.instance.api.crateApiAppHome();
-
 Future<List<PlatformTile>> platforms() =>
     RustLib.instance.api.crateApiAppPlatforms();
 

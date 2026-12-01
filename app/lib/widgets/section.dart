@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'rd_icon_view.dart';
 
 /// A section title with an optional trailing note.
 class SectionHeader extends StatelessWidget {
@@ -61,7 +62,7 @@ class EmptyState extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(shape: BoxShape.circle, color: c.chip),
-            child: Icon(icon, size: 30, color: c.textMuted),
+            child: RdIconView(icon, size: 30, color: c.textMuted),
           ),
           const SizedBox(height: RdSpace.md),
           Text(
@@ -103,23 +104,16 @@ class InfoChip extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: color == null ? c.chip : color!.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(RdRadius.pill),
+        borderRadius: BorderRadius.circular(context.radii.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: fg),
+            RdIconView(icon, size: 14, color: fg),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              color: fg,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          Text(label, style: context.text.labelMedium?.copyWith(color: fg)),
         ],
       ),
     );

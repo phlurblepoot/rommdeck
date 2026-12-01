@@ -16,7 +16,8 @@
 //!
 //! | Area | Commands |
 //! |---|---|
-//! | Library (02 §2.4–2.8) | [`Core::refresh_library`], [`Core::home`], [`Core::platforms`], [`Core::games`], [`Core::game`], [`Core::game_detail`], [`Core::set_favorite`] |
+//! | Home (05 §5.2) | [`Core::home_layout`], [`Core::home_edit`], [`Core::home_undo`], [`Core::home_set_zoom`], [`Core::home_set_scroll_mode`], [`Core::home_reset`], [`Core::home_add_options`] |
+//! | Library (02 §2.4–2.8) | [`Core::refresh_library`], [`Core::platforms`], [`Core::games`], [`Core::game`], [`Core::game_detail`], [`Core::set_favorite`] |
 //! | Installs (02 §2.5–2.6) | [`Core::download_game`], [`Core::downloads`], [`Core::pause_download`], [`Core::resume_download`], [`Core::cancel_download`], [`Core::uninstall_game`], [`Core::library_roots`], [`Core::add_library_root`] |
 //! | Pairing (02 §2.3) | [`Core::check_server`], [`Core::pair_start`], [`Core::pair_poll`], [`Core::pair_with_token`], [`Core::sign_out`] |
 //! | Playing (04 §4.1) | [`Core::play`], [`Core::resolve_conflict`], [`Core::resolve_and_play`], [`Core::pending_conflicts`] |
@@ -26,6 +27,7 @@
 
 pub mod account;
 pub mod adapters;
+pub mod appearance;
 pub mod art;
 mod background;
 mod browse;
@@ -34,6 +36,7 @@ mod downloads;
 pub mod emulators;
 pub mod error;
 pub mod events;
+pub mod home;
 mod launch;
 pub mod library;
 pub mod logging;
@@ -480,10 +483,6 @@ impl Core {
     pub async fn refresh_library(&self) -> Result<SyncReport> {
         self.run(|s| async move { background::library_sync(&s).await })
             .await
-    }
-
-    pub fn home(&self) -> Result<HomeView> {
-        browse::home(&self.shared)
     }
 
     pub fn platforms(&self) -> Result<Vec<PlatformView>> {

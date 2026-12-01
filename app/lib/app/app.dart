@@ -6,6 +6,9 @@ import '../nav/input.dart';
 import '../nav/nav_widgets.dart';
 import '../pages/onboarding_page.dart';
 import '../shell/shell.dart';
+import '../theme/appearance.dart';
+import '../theme/benchmark.dart';
+import '../theme/frame_monitor.dart';
 import '../theme/theme.dart';
 
 /// The app root: theme, navigation root, keyboard input and the paired gate.
@@ -16,23 +19,41 @@ class RommDeckApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Subscribe to the core's event stream once, for the app's lifetime.
     ref.watch(eventRouterProvider);
+    // Measure frame times while performance mode is on auto.
+    ref.watch(frameMonitorProvider);
     final nav = ref.watch(navControllerProvider);
+    final appearance = ref.watch(appearanceProvider);
+    final forcedReduce = appearance.forcedReduceMotion;
     return MaterialApp(
       title: 'RommDeck',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(RdColors.light),
-      darkTheme: buildTheme(RdColors.dark),
-      themeMode: ref.watch(themeModeProvider),
-      builder: (context, child) => NavRoot(
-        controller: nav,
-        child: NavKeyboardListener(child: child ?? const SizedBox.shrink()),
+      theme: appearance.lightTheme,
+      darkTheme: appearance.darkTheme,
+      themeMode: appearance.themeMode,
+      themeAnimationDuration: Duration(
+        milliseconds: appearance.light.motion.mediumMs,
       ),
+      builder: (context, child) {
+        // Reduce motion follows the OS unless the user chose (05 §5.10);
+        // every widget reads it from MediaQuery.
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: forcedReduce == null
+              ? media
+              : media.copyWith(disableAnimations: forcedReduce),
+          child: NavRoot(
+            controller: nav,
+            child: NavKeyboardListener(child: child ?? const SizedBox.shrink()),
+          ),
+        );
+      },
       home: const RootGate(),
     );
   }
 }
 
 /// Onboarding until the app is paired with a RomM server, then the shell.
+/// The first-run benchmark runs over whichever shows first.
 class RootGate extends ConsumerWidget {
   const RootGate({super.key});
 
@@ -41,11 +62,13 @@ class RootGate extends ConsumerWidget {
     final paired = ref.watch(statusProvider.select((s) => s.paired));
     return ColoredBox(
       color: context.rd.base,
-      child: AnimatedSwitcher(
-        duration: RdMotion.slow,
-        child: paired
-            ? const Shell(key: ValueKey('shell'))
-            : const OnboardingPage(key: ValueKey('onboarding')),
+      child: FirstRunBenchmark(
+        child: AnimatedSwitcher(
+          duration: context.motion.slow,
+          child: paired
+              ? const Shell(key: ValueKey('shell'))
+              : const OnboardingPage(key: ValueKey('onboarding')),
+        ),
       ),
     );
   }

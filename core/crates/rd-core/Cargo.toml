@@ -15,6 +15,7 @@ rd-library.workspace = true
 rd-download.workspace = true
 rd-emu.workspace = true
 rd-sync.workspace = true
+rd-theme.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
 tokio.workspace = true

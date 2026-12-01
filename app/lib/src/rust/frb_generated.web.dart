@@ -7,6 +7,8 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api/app.dart';
+import 'api/home.dart';
+import 'api/theme.dart';
 import 'api/types.dart';
 
 import 'dart:async';
@@ -40,16 +42,58 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppStatus dco_decode_app_status(dynamic raw);
 
   @protected
+  BenchmarkResult dco_decode_benchmark_result(dynamic raw);
+
+  @protected
+  BenchmarkVerdict dco_decode_benchmark_verdict(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
   AppStatus dco_decode_box_autoadd_app_status(dynamic raw);
 
   @protected
+  bool dco_decode_box_autoadd_bool(dynamic raw);
+
+  @protected
+  ButtonHintsPref dco_decode_box_autoadd_button_hints_pref(dynamic raw);
+
+  @protected
   ConflictInfo dco_decode_box_autoadd_conflict_info(dynamic raw);
 
   @protected
+  DownloadItem dco_decode_box_autoadd_download_item(dynamic raw);
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  FontToken dco_decode_box_autoadd_font_token(dynamic raw);
+
+  @protected
+  FrameSample dco_decode_box_autoadd_frame_sample(dynamic raw);
+
+  @protected
   GameTile dco_decode_box_autoadd_game_tile(dynamic raw);
+
+  @protected
+  HomeCell dco_decode_box_autoadd_home_cell(dynamic raw);
+
+  @protected
+  HomeEdit dco_decode_box_autoadd_home_edit(dynamic raw);
+
+  @protected
+  HomeFolder dco_decode_box_autoadd_home_folder(dynamic raw);
+
+  @protected
+  HomeTileRef dco_decode_box_autoadd_home_tile_ref(dynamic raw);
+
+  @protected
+  HomeTileSize dco_decode_box_autoadd_home_tile_size(dynamic raw);
+
+  @protected
+  HomeWidget dco_decode_box_autoadd_home_widget(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_i_32(dynamic raw);
@@ -73,7 +117,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SyncProgress dco_decode_box_autoadd_sync_progress(dynamic raw);
 
   @protected
+  int dco_decode_box_autoadd_u_16(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  UiPreferences dco_decode_box_autoadd_ui_preferences(dynamic raw);
+
+  @protected
+  ButtonHintsPref dco_decode_button_hints_pref(dynamic raw);
+
+  @protected
+  ColorTokens dco_decode_color_tokens(dynamic raw);
 
   @protected
   ConflictChoiceDto dco_decode_conflict_choice_dto(dynamic raw);
@@ -94,13 +150,85 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_32(dynamic raw);
 
   @protected
+  double dco_decode_f_64(dynamic raw);
+
+  @protected
+  FocusStyleToken dco_decode_focus_style_token(dynamic raw);
+
+  @protected
+  FocusTokens dco_decode_focus_tokens(dynamic raw);
+
+  @protected
+  FolderColor dco_decode_folder_color(dynamic raw);
+
+  @protected
+  FontFileToken dco_decode_font_file_token(dynamic raw);
+
+  @protected
+  FontToken dco_decode_font_token(dynamic raw);
+
+  @protected
+  FrameSample dco_decode_frame_sample(dynamic raw);
+
+  @protected
   GameDetail dco_decode_game_detail(dynamic raw);
 
   @protected
   GameTile dco_decode_game_tile(dynamic raw);
 
   @protected
-  HomeModel dco_decode_home_model(dynamic raw);
+  HeroStyleToken dco_decode_hero_style_token(dynamic raw);
+
+  @protected
+  HomeAddItem dco_decode_home_add_item(dynamic raw);
+
+  @protected
+  HomeAddOptions dco_decode_home_add_options(dynamic raw);
+
+  @protected
+  HomeCell dco_decode_home_cell(dynamic raw);
+
+  @protected
+  HomeDeviceKind dco_decode_home_device_kind(dynamic raw);
+
+  @protected
+  HomeDirection dco_decode_home_direction(dynamic raw);
+
+  @protected
+  HomeEdit dco_decode_home_edit(dynamic raw);
+
+  @protected
+  HomeFolder dco_decode_home_folder(dynamic raw);
+
+  @protected
+  HomeLayoutModel dco_decode_home_layout_model(dynamic raw);
+
+  @protected
+  HomeScrollMode dco_decode_home_scroll_mode(dynamic raw);
+
+  @protected
+  HomeSizeClass dco_decode_home_size_class(dynamic raw);
+
+  @protected
+  HomeSmartFolder dco_decode_home_smart_folder(dynamic raw);
+
+  @protected
+  HomeTile dco_decode_home_tile(dynamic raw);
+
+  @protected
+  HomeTileContent dco_decode_home_tile_content(dynamic raw);
+
+  @protected
+  HomeTileRef dco_decode_home_tile_ref(dynamic raw);
+
+  @protected
+  HomeTileSize dco_decode_home_tile_size(dynamic raw);
+
+  @protected
+  HomeWidget dco_decode_home_widget(dynamic raw);
+
+  @protected
+  HomeWidgetKind dco_decode_home_widget_kind(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -109,7 +237,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  IconTokens dco_decode_icon_tokens(dynamic raw);
+
+  @protected
   InstallStatus dco_decode_install_status(dynamic raw);
+
+  @protected
+  LayoutTokens dco_decode_layout_tokens(dynamic raw);
 
   @protected
   LibraryPage dco_decode_library_page(dynamic raw);
@@ -136,13 +270,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<EmulatorInfo> dco_decode_list_emulator_info(dynamic raw);
 
   @protected
+  List<FolderColor> dco_decode_list_folder_color(dynamic raw);
+
+  @protected
+  List<FontFileToken> dco_decode_list_font_file_token(dynamic raw);
+
+  @protected
   List<GameTile> dco_decode_list_game_tile(dynamic raw);
+
+  @protected
+  List<HomeAddItem> dco_decode_list_home_add_item(dynamic raw);
+
+  @protected
+  List<HomeTile> dco_decode_list_home_tile(dynamic raw);
 
   @protected
   List<LibraryRootInfo> dco_decode_list_library_root_info(dynamic raw);
 
   @protected
+  List<PageLayout> dco_decode_list_page_layout(dynamic raw);
+
+  @protected
   List<PlatformTile> dco_decode_list_platform_tile(dynamic raw);
+
+  @protected
+  Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -154,6 +306,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SaveVersionInfo> dco_decode_list_save_version_info(dynamic raw);
 
   @protected
+  List<SoundToken> dco_decode_list_sound_token(dynamic raw);
+
+  @protected
+  List<ThemeInfo> dco_decode_list_theme_info(dynamic raw);
+
+  @protected
+  MotionTokens dco_decode_motion_tokens(dynamic raw);
+
+  @protected
   NavAction dco_decode_nav_action(dynamic raw);
 
   @protected
@@ -163,7 +324,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
+  ButtonHintsPref? dco_decode_opt_box_autoadd_button_hints_pref(dynamic raw);
+
+  @protected
+  DownloadItem? dco_decode_opt_box_autoadd_download_item(dynamic raw);
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  FontToken? dco_decode_opt_box_autoadd_font_token(dynamic raw);
+
+  @protected
   GameTile? dco_decode_opt_box_autoadd_game_tile(dynamic raw);
+
+  @protected
+  HomeCell? dco_decode_opt_box_autoadd_home_cell(dynamic raw);
+
+  @protected
+  HomeTileSize? dco_decode_opt_box_autoadd_home_tile_size(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
@@ -178,13 +360,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SyncProgress? dco_decode_opt_box_autoadd_sync_progress(dynamic raw);
 
   @protected
+  int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  PageLayout dco_decode_page_layout(dynamic raw);
 
   @protected
   PairState dco_decode_pair_state(dynamic raw);
 
   @protected
   PairingCode dco_decode_pairing_code(dynamic raw);
+
+  @protected
+  PerformanceModePref dco_decode_performance_mode_pref(dynamic raw);
+
+  @protected
+  PerformanceStatus dco_decode_performance_status(dynamic raw);
 
   @protected
   PlatformTile dco_decode_platform_tile(dynamic raw);
@@ -199,6 +393,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlayerChoice dco_decode_player_choice(dynamic raw);
 
   @protected
+  RadiusTokens dco_decode_radius_tokens(dynamic raw);
+
+  @protected
+  ReduceMotionPref dco_decode_reduce_motion_pref(dynamic raw);
+
+  @protected
   SaveLineInfo dco_decode_save_line_info(dynamic raw);
 
   @protected
@@ -211,13 +411,49 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SettingsModel dco_decode_settings_model(dynamic raw);
 
   @protected
+  SoundToken dco_decode_sound_token(dynamic raw);
+
+  @protected
+  SpringToken dco_decode_spring_token(dynamic raw);
+
+  @protected
   StartConfig dco_decode_start_config(dynamic raw);
+
+  @protected
+  SurfaceMaterial dco_decode_surface_material(dynamic raw);
+
+  @protected
+  SurfaceTokens dco_decode_surface_tokens(dynamic raw);
 
   @protected
   SyncBadge dco_decode_sync_badge(dynamic raw);
 
   @protected
   SyncProgress dco_decode_sync_progress(dynamic raw);
+
+  @protected
+  ThemeInfo dco_decode_theme_info(dynamic raw);
+
+  @protected
+  ThemeModePref dco_decode_theme_mode_pref(dynamic raw);
+
+  @protected
+  ThemeSwatch dco_decode_theme_swatch(dynamic raw);
+
+  @protected
+  ThemeTokens dco_decode_theme_tokens(dynamic raw);
+
+  @protected
+  TileShapeToken dco_decode_tile_shape_token(dynamic raw);
+
+  @protected
+  TypeStyleToken dco_decode_type_style_token(dynamic raw);
+
+  @protected
+  TypographyTokens dco_decode_typography_tokens(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -227,6 +463,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_u_8(dynamic raw);
+
+  @protected
+  UiPreferences dco_decode_ui_preferences(dynamic raw);
 
   @protected
   void dco_decode_unit(dynamic raw);
@@ -249,10 +488,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppStatus sse_decode_app_status(SseDeserializer deserializer);
 
   @protected
+  BenchmarkResult sse_decode_benchmark_result(SseDeserializer deserializer);
+
+  @protected
+  BenchmarkVerdict sse_decode_benchmark_verdict(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
   AppStatus sse_decode_box_autoadd_app_status(SseDeserializer deserializer);
+
+  @protected
+  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  ButtonHintsPref sse_decode_box_autoadd_button_hints_pref(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ConflictInfo sse_decode_box_autoadd_conflict_info(
@@ -260,7 +513,43 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DownloadItem sse_decode_box_autoadd_download_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  FontToken sse_decode_box_autoadd_font_token(SseDeserializer deserializer);
+
+  @protected
+  FrameSample sse_decode_box_autoadd_frame_sample(SseDeserializer deserializer);
+
+  @protected
   GameTile sse_decode_box_autoadd_game_tile(SseDeserializer deserializer);
+
+  @protected
+  HomeCell sse_decode_box_autoadd_home_cell(SseDeserializer deserializer);
+
+  @protected
+  HomeEdit sse_decode_box_autoadd_home_edit(SseDeserializer deserializer);
+
+  @protected
+  HomeFolder sse_decode_box_autoadd_home_folder(SseDeserializer deserializer);
+
+  @protected
+  HomeTileRef sse_decode_box_autoadd_home_tile_ref(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  HomeTileSize sse_decode_box_autoadd_home_tile_size(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  HomeWidget sse_decode_box_autoadd_home_widget(SseDeserializer deserializer);
 
   @protected
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
@@ -290,7 +579,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  int sse_decode_box_autoadd_u_16(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  UiPreferences sse_decode_box_autoadd_ui_preferences(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ButtonHintsPref sse_decode_button_hints_pref(SseDeserializer deserializer);
+
+  @protected
+  ColorTokens sse_decode_color_tokens(SseDeserializer deserializer);
 
   @protected
   ConflictChoiceDto sse_decode_conflict_choice_dto(
@@ -313,13 +616,85 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
+  double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
+  FocusStyleToken sse_decode_focus_style_token(SseDeserializer deserializer);
+
+  @protected
+  FocusTokens sse_decode_focus_tokens(SseDeserializer deserializer);
+
+  @protected
+  FolderColor sse_decode_folder_color(SseDeserializer deserializer);
+
+  @protected
+  FontFileToken sse_decode_font_file_token(SseDeserializer deserializer);
+
+  @protected
+  FontToken sse_decode_font_token(SseDeserializer deserializer);
+
+  @protected
+  FrameSample sse_decode_frame_sample(SseDeserializer deserializer);
+
+  @protected
   GameDetail sse_decode_game_detail(SseDeserializer deserializer);
 
   @protected
   GameTile sse_decode_game_tile(SseDeserializer deserializer);
 
   @protected
-  HomeModel sse_decode_home_model(SseDeserializer deserializer);
+  HeroStyleToken sse_decode_hero_style_token(SseDeserializer deserializer);
+
+  @protected
+  HomeAddItem sse_decode_home_add_item(SseDeserializer deserializer);
+
+  @protected
+  HomeAddOptions sse_decode_home_add_options(SseDeserializer deserializer);
+
+  @protected
+  HomeCell sse_decode_home_cell(SseDeserializer deserializer);
+
+  @protected
+  HomeDeviceKind sse_decode_home_device_kind(SseDeserializer deserializer);
+
+  @protected
+  HomeDirection sse_decode_home_direction(SseDeserializer deserializer);
+
+  @protected
+  HomeEdit sse_decode_home_edit(SseDeserializer deserializer);
+
+  @protected
+  HomeFolder sse_decode_home_folder(SseDeserializer deserializer);
+
+  @protected
+  HomeLayoutModel sse_decode_home_layout_model(SseDeserializer deserializer);
+
+  @protected
+  HomeScrollMode sse_decode_home_scroll_mode(SseDeserializer deserializer);
+
+  @protected
+  HomeSizeClass sse_decode_home_size_class(SseDeserializer deserializer);
+
+  @protected
+  HomeSmartFolder sse_decode_home_smart_folder(SseDeserializer deserializer);
+
+  @protected
+  HomeTile sse_decode_home_tile(SseDeserializer deserializer);
+
+  @protected
+  HomeTileContent sse_decode_home_tile_content(SseDeserializer deserializer);
+
+  @protected
+  HomeTileRef sse_decode_home_tile_ref(SseDeserializer deserializer);
+
+  @protected
+  HomeTileSize sse_decode_home_tile_size(SseDeserializer deserializer);
+
+  @protected
+  HomeWidget sse_decode_home_widget(SseDeserializer deserializer);
+
+  @protected
+  HomeWidgetKind sse_decode_home_widget_kind(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -328,7 +703,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
+  IconTokens sse_decode_icon_tokens(SseDeserializer deserializer);
+
+  @protected
   InstallStatus sse_decode_install_status(SseDeserializer deserializer);
+
+  @protected
+  LayoutTokens sse_decode_layout_tokens(SseDeserializer deserializer);
 
   @protected
   LibraryPage sse_decode_library_page(SseDeserializer deserializer);
@@ -361,7 +742,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<FolderColor> sse_decode_list_folder_color(SseDeserializer deserializer);
+
+  @protected
+  List<FontFileToken> sse_decode_list_font_file_token(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<GameTile> sse_decode_list_game_tile(SseDeserializer deserializer);
+
+  @protected
+  List<HomeAddItem> sse_decode_list_home_add_item(SseDeserializer deserializer);
+
+  @protected
+  List<HomeTile> sse_decode_list_home_tile(SseDeserializer deserializer);
 
   @protected
   List<LibraryRootInfo> sse_decode_list_library_root_info(
@@ -369,9 +764,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PageLayout> sse_decode_list_page_layout(SseDeserializer deserializer);
+
+  @protected
   List<PlatformTile> sse_decode_list_platform_tile(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -387,6 +788,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<SoundToken> sse_decode_list_sound_token(SseDeserializer deserializer);
+
+  @protected
+  List<ThemeInfo> sse_decode_list_theme_info(SseDeserializer deserializer);
+
+  @protected
+  MotionTokens sse_decode_motion_tokens(SseDeserializer deserializer);
+
+  @protected
   NavAction sse_decode_nav_action(SseDeserializer deserializer);
 
   @protected
@@ -396,7 +806,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  ButtonHintsPref? sse_decode_opt_box_autoadd_button_hints_pref(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DownloadItem? sse_decode_opt_box_autoadd_download_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  FontToken? sse_decode_opt_box_autoadd_font_token(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   GameTile? sse_decode_opt_box_autoadd_game_tile(SseDeserializer deserializer);
+
+  @protected
+  HomeCell? sse_decode_opt_box_autoadd_home_cell(SseDeserializer deserializer);
+
+  @protected
+  HomeTileSize? sse_decode_opt_box_autoadd_home_tile_size(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
@@ -415,13 +854,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer);
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  PageLayout sse_decode_page_layout(SseDeserializer deserializer);
 
   @protected
   PairState sse_decode_pair_state(SseDeserializer deserializer);
 
   @protected
   PairingCode sse_decode_pairing_code(SseDeserializer deserializer);
+
+  @protected
+  PerformanceModePref sse_decode_performance_mode_pref(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PerformanceStatus sse_decode_performance_status(SseDeserializer deserializer);
 
   @protected
   PlatformTile sse_decode_platform_tile(SseDeserializer deserializer);
@@ -436,6 +889,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlayerChoice sse_decode_player_choice(SseDeserializer deserializer);
 
   @protected
+  RadiusTokens sse_decode_radius_tokens(SseDeserializer deserializer);
+
+  @protected
+  ReduceMotionPref sse_decode_reduce_motion_pref(SseDeserializer deserializer);
+
+  @protected
   SaveLineInfo sse_decode_save_line_info(SseDeserializer deserializer);
 
   @protected
@@ -448,13 +907,49 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SettingsModel sse_decode_settings_model(SseDeserializer deserializer);
 
   @protected
+  SoundToken sse_decode_sound_token(SseDeserializer deserializer);
+
+  @protected
+  SpringToken sse_decode_spring_token(SseDeserializer deserializer);
+
+  @protected
   StartConfig sse_decode_start_config(SseDeserializer deserializer);
+
+  @protected
+  SurfaceMaterial sse_decode_surface_material(SseDeserializer deserializer);
+
+  @protected
+  SurfaceTokens sse_decode_surface_tokens(SseDeserializer deserializer);
 
   @protected
   SyncBadge sse_decode_sync_badge(SseDeserializer deserializer);
 
   @protected
   SyncProgress sse_decode_sync_progress(SseDeserializer deserializer);
+
+  @protected
+  ThemeInfo sse_decode_theme_info(SseDeserializer deserializer);
+
+  @protected
+  ThemeModePref sse_decode_theme_mode_pref(SseDeserializer deserializer);
+
+  @protected
+  ThemeSwatch sse_decode_theme_swatch(SseDeserializer deserializer);
+
+  @protected
+  ThemeTokens sse_decode_theme_tokens(SseDeserializer deserializer);
+
+  @protected
+  TileShapeToken sse_decode_tile_shape_token(SseDeserializer deserializer);
+
+  @protected
+  TypeStyleToken sse_decode_type_style_token(SseDeserializer deserializer);
+
+  @protected
+  TypographyTokens sse_decode_typography_tokens(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -464,6 +959,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
+
+  @protected
+  UiPreferences sse_decode_ui_preferences(SseDeserializer deserializer);
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
@@ -490,11 +988,32 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_app_status(AppStatus self, SseSerializer serializer);
 
   @protected
+  void sse_encode_benchmark_result(
+    BenchmarkResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_benchmark_verdict(
+    BenchmarkVerdict self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_app_status(
     AppStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_button_hints_pref(
+    ButtonHintsPref self,
     SseSerializer serializer,
   );
 
@@ -505,8 +1024,65 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_download_item(
+    DownloadItem self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_font_token(
+    FontToken self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_frame_sample(
+    FrameSample self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_game_tile(
     GameTile self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_home_cell(
+    HomeCell self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_home_edit(
+    HomeEdit self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_home_folder(
+    HomeFolder self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_home_tile_ref(
+    HomeTileRef self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_home_tile_size(
+    HomeTileSize self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_home_widget(
+    HomeWidget self,
     SseSerializer serializer,
   );
 
@@ -550,7 +1126,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_ui_preferences(
+    UiPreferences self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_button_hints_pref(
+    ButtonHintsPref self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_color_tokens(ColorTokens self, SseSerializer serializer);
 
   @protected
   void sse_encode_conflict_choice_dto(
@@ -574,13 +1168,112 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_focus_style_token(
+    FocusStyleToken self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_focus_tokens(FocusTokens self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_folder_color(FolderColor self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_font_file_token(FontFileToken self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_font_token(FontToken self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_frame_sample(FrameSample self, SseSerializer serializer);
+
+  @protected
   void sse_encode_game_detail(GameDetail self, SseSerializer serializer);
 
   @protected
   void sse_encode_game_tile(GameTile self, SseSerializer serializer);
 
   @protected
-  void sse_encode_home_model(HomeModel self, SseSerializer serializer);
+  void sse_encode_hero_style_token(
+    HeroStyleToken self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_home_add_item(HomeAddItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_home_add_options(
+    HomeAddOptions self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_home_cell(HomeCell self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_home_device_kind(
+    HomeDeviceKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_home_direction(HomeDirection self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_home_edit(HomeEdit self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_home_folder(HomeFolder self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_home_layout_model(
+    HomeLayoutModel self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_home_scroll_mode(
+    HomeScrollMode self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_home_size_class(HomeSizeClass self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_home_smart_folder(
+    HomeSmartFolder self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_home_tile(HomeTile self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_home_tile_content(
+    HomeTileContent self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_home_tile_ref(HomeTileRef self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_home_tile_size(HomeTileSize self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_home_widget(HomeWidget self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_home_widget_kind(
+    HomeWidgetKind self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -589,7 +1282,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
+  void sse_encode_icon_tokens(IconTokens self, SseSerializer serializer);
+
+  @protected
   void sse_encode_install_status(InstallStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_layout_tokens(LayoutTokens self, SseSerializer serializer);
 
   @protected
   void sse_encode_library_page(LibraryPage self, SseSerializer serializer);
@@ -628,7 +1327,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_folder_color(
+    List<FolderColor> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_font_file_token(
+    List<FontFileToken> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_game_tile(List<GameTile> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_home_add_item(
+    List<HomeAddItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_home_tile(List<HomeTile> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_library_root_info(
@@ -637,8 +1357,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_page_layout(
+    List<PageLayout> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_platform_tile(
     List<PlatformTile> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_u_32_strict(
+    Uint32List self,
     SseSerializer serializer,
   );
 
@@ -661,6 +1393,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_sound_token(
+    List<SoundToken> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_theme_info(
+    List<ThemeInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_motion_tokens(MotionTokens self, SseSerializer serializer);
+
+  @protected
   void sse_encode_nav_action(NavAction self, SseSerializer serializer);
 
   @protected
@@ -670,8 +1417,44 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_button_hints_pref(
+    ButtonHintsPref? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_download_item(
+    DownloadItem? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_font_token(
+    FontToken? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_game_tile(
     GameTile? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_home_cell(
+    HomeCell? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_home_tile_size(
+    HomeTileSize? self,
     SseSerializer serializer,
   );
 
@@ -697,13 +1480,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_page_layout(PageLayout self, SseSerializer serializer);
 
   @protected
   void sse_encode_pair_state(PairState self, SseSerializer serializer);
 
   @protected
   void sse_encode_pairing_code(PairingCode self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_performance_mode_pref(
+    PerformanceModePref self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_performance_status(
+    PerformanceStatus self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_platform_tile(PlatformTile self, SseSerializer serializer);
@@ -716,6 +1517,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_player_choice(PlayerChoice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_radius_tokens(RadiusTokens self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_reduce_motion_pref(
+    ReduceMotionPref self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_save_line_info(SaveLineInfo self, SseSerializer serializer);
@@ -733,13 +1543,61 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_settings_model(SettingsModel self, SseSerializer serializer);
 
   @protected
+  void sse_encode_sound_token(SoundToken self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_spring_token(SpringToken self, SseSerializer serializer);
+
+  @protected
   void sse_encode_start_config(StartConfig self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_surface_material(
+    SurfaceMaterial self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_surface_tokens(SurfaceTokens self, SseSerializer serializer);
 
   @protected
   void sse_encode_sync_badge(SyncBadge self, SseSerializer serializer);
 
   @protected
   void sse_encode_sync_progress(SyncProgress self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_theme_info(ThemeInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_theme_mode_pref(ThemeModePref self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_theme_swatch(ThemeSwatch self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_theme_tokens(ThemeTokens self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tile_shape_token(
+    TileShapeToken self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_type_style_token(
+    TypeStyleToken self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_typography_tokens(
+    TypographyTokens self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
@@ -749,6 +1607,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ui_preferences(UiPreferences self, SseSerializer serializer);
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);

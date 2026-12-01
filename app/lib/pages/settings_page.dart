@@ -11,10 +11,12 @@ import '../nav/nav_text_field.dart';
 import '../nav/nav_widgets.dart';
 import '../widgets/page_states.dart';
 import '../theme/tokens.dart';
+import '../widgets/appearance_controls.dart';
 import '../widgets/buttons.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/section.dart';
 import 'downloads_page.dart';
+import '../widgets/rd_icon_view.dart';
 
 const kAppVersion = '0.1.0 (Milestone 1)';
 
@@ -51,27 +53,27 @@ class SettingsPage extends ConsumerWidget {
                   _Fact(
                     'Server',
                     s.serverUrl ?? status.serverUrl ?? 'Not connected',
-                    icon: Icons.dns_rounded,
+                    icon: RdIcons.server,
                   ),
                   _Fact(
                     'RomM version',
                     status.serverVersion ?? 'Unknown',
-                    icon: Icons.info_outline_rounded,
+                    icon: RdIcons.info,
                   ),
                   _Fact(
                     'Signed in as',
                     s.username ?? status.username ?? '—',
-                    icon: Icons.person_rounded,
+                    icon: RdIcons.user,
                   ),
                   _Fact(
                     'This device',
                     s.deviceName ?? '—',
-                    icon: Icons.devices_rounded,
+                    icon: RdIcons.devices,
                   ),
                   _Fact(
                     'Connection',
                     status.online ? 'Online' : 'Offline',
-                    icon: Icons.wifi_rounded,
+                    icon: RdIcons.wifi,
                   ),
                 ],
               ),
@@ -81,7 +83,7 @@ class SettingsPage extends ConsumerWidget {
               child: RdButton(
                 id: 'sign-out',
                 label: 'Sign out',
-                icon: Icons.logout_rounded,
+                icon: RdIcons.logout,
                 kind: RdButtonKind.danger,
                 onPressed: () => _signOut(context, ref),
               ),
@@ -95,7 +97,7 @@ class SettingsPage extends ConsumerWidget {
               child: RdButton(
                 id: 'add-root',
                 label: 'Add a folder',
-                icon: Icons.create_new_folder_rounded,
+                icon: RdIcons.folderAdd,
                 onPressed: () => _addRoot(context, ref),
               ),
             ),
@@ -114,7 +116,7 @@ class SettingsPage extends ConsumerWidget {
                   RdButton(
                     id: 'rescan',
                     label: 'Rescan',
-                    icon: Icons.refresh_rounded,
+                    icon: RdIcons.refresh,
                     onPressed: () async {
                       await ref.read(bridgeProvider).rescanEmulators();
                       ref.invalidate(settingsProvider);
@@ -129,7 +131,7 @@ class SettingsPage extends ConsumerWidget {
                       RdButton(
                         id: 'locate:${emu.id}',
                         label: 'Locate ${emu.name}…',
-                        icon: Icons.folder_open_rounded,
+                        icon: RdIcons.folderOpen,
                         onPressed: () => _locateEmulator(ref, emu),
                       ),
                 ],
@@ -137,34 +139,11 @@ class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: RdSpace.xl),
             const SectionHeader('Appearance'),
-            _Card(
+            const _Card(
               navId: 'appearance',
               label: 'Appearance',
               focusable: false,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Light or dark',
-                      style: context.text.titleMedium,
-                    ),
-                  ),
-                  RdSegmented<ThemeMode>(
-                    idPrefix: 'theme',
-                    options: const [
-                      (ThemeMode.light, 'Light', Icons.light_mode_rounded),
-                      (ThemeMode.dark, 'Dark', Icons.dark_mode_rounded),
-                      (
-                        ThemeMode.system,
-                        'System',
-                        Icons.brightness_auto_rounded,
-                      ),
-                    ],
-                    selected: ref.watch(themeModeProvider),
-                    onChanged: ref.read(themeModeProvider.notifier).set,
-                  ),
-                ],
-              ),
+              child: AppearanceSettings(),
             ),
             const SizedBox(height: RdSpace.xl),
             const SectionHeader('About'),
@@ -173,19 +152,19 @@ class SettingsPage extends ConsumerWidget {
               label: 'About RommDeck',
               child: Column(
                 children: [
-                  const _Fact('Version', kAppVersion, icon: Icons.tag_rounded),
+                  const _Fact('Version', kAppVersion, icon: RdIcons.tag),
                   _Fact(
                     'Mode',
                     status.demoMode || kDemoMode
                         ? 'Demo library'
                         : 'Connected to RomM',
-                    icon: Icons.science_rounded,
+                    icon: RdIcons.science,
                   ),
-                  const _Fact('Licence', 'GPL-3.0', icon: Icons.gavel_rounded),
+                  const _Fact('Licence', 'GPL-3.0', icon: RdIcons.licence),
                   const _Fact(
                     'Built with',
                     'Rust and Flutter',
-                    icon: Icons.build_rounded,
+                    icon: RdIcons.tool,
                   ),
                 ],
               ),
@@ -195,7 +174,7 @@ class SettingsPage extends ConsumerWidget {
               child: RdButton(
                 id: 'export-diagnostics',
                 label: 'Export diagnostics',
-                icon: Icons.bug_report_rounded,
+                icon: RdIcons.bug,
                 onPressed: () => _exportDiagnostics(context, ref),
               ),
             ),
@@ -248,7 +227,7 @@ class SettingsPage extends ConsumerWidget {
         context,
         scopeId: 'dialog/diagnostics',
         title: 'Diagnostics saved',
-        icon: Icons.bug_report_rounded,
+        icon: RdIcons.bug,
         message:
             'Attach this file to your bug report. It holds RommDeck\'s logs '
             'and setup, without tokens or your server\'s address.\n\n$path',
@@ -266,7 +245,7 @@ class SettingsPage extends ConsumerWidget {
       title: 'Sign out of RomM?',
       message: 'Downloaded games and saves stay on this device. You can pair again at any time.',
       confirmLabel: 'Sign out',
-      icon: Icons.logout_rounded,
+      icon: RdIcons.logout,
       danger: true,
     );
     if (!ok) return;
@@ -289,13 +268,13 @@ class SettingsPage extends ConsumerWidget {
       scopeId: 'dialog/add-root',
       builder: (context, close) => RdDialogBody(
         title: 'Add a library folder',
-        icon: Icons.create_new_folder_rounded,
+        icon: RdIcons.folderAdd,
         message: 'Games can be downloaded to any folder you add. Type its full path.',
         content: NavTextField(
           id: 'path',
           controller: controller,
           hint: '/path/to/games',
-          icon: Icons.folder_rounded,
+          icon: RdIcons.folder,
           autofocus: true,
           onSubmitted: (v) => close(v),
         ),
@@ -346,7 +325,7 @@ class _Card extends StatelessWidget {
       padding: const EdgeInsets.all(RdSpace.lg),
       decoration: BoxDecoration(
         color: c.glassFillStrong.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(RdRadius.lg),
+        borderRadius: BorderRadius.circular(context.radii.lg),
       ),
       child: child,
     );
@@ -357,7 +336,7 @@ class _Card extends StatelessWidget {
               id: navId,
               label: label,
               focusScale: 1.015,
-              radius: RdRadius.lg,
+              radius: context.radii.lg,
               child: body,
             )
           : body,
@@ -380,7 +359,7 @@ class _Fact extends StatelessWidget {
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 18, color: c.textFaint),
+            RdIconView(icon, size: 18, color: c.textFaint),
             const SizedBox(width: RdSpace.md),
           ],
           SizedBox(
@@ -421,18 +400,16 @@ class _EmulatorCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.sports_esports_rounded,
-                color: emu.installed ? RdAccent.primary : c.textFaint,
+              RdIconView(
+                RdIcons.gamepad,
+                color: emu.installed ? context.rd.accentColor : c.textFaint,
               ),
               const SizedBox(width: RdSpace.sm),
               Text(emu.name, style: context.text.titleMedium),
               const SizedBox(width: RdSpace.sm),
               InfoChip(
                 emu.installed ? 'Installed' : 'Not installed',
-                icon: emu.installed
-                    ? Icons.check_circle_rounded
-                    : Icons.remove_circle_outline_rounded,
+                icon: emu.installed ? RdIcons.checkCircle : RdIcons.remove,
                 color: emu.installed ? c.success : null,
               ),
               if (emu.location != null) ...[
@@ -460,7 +437,7 @@ class _EmulatorCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: RdSpace.sm),
               child: Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, color: c.warning, size: 18),
+                  RdIconView(RdIcons.warning, color: c.warning, size: 18),
                   const SizedBox(width: RdSpace.sm),
                   Expanded(
                     child: Text(

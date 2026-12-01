@@ -50,22 +50,18 @@ final statusProvider = NotifierProvider<StatusNotifier, AppStatus>(
   StatusNotifier.new,
 );
 
-class ThemeModeNotifier extends Notifier<ThemeMode> {
-  @override
-  ThemeMode build() => ThemeMode.system;
-
-  void set(ThemeMode mode) => state = mode;
-}
-
-final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
-  ThemeModeNotifier.new,
-);
-
 // ---------- Library ----------
 
-final homeProvider = FutureProvider<HomeModel>(
-  (ref) => ref.watch(bridgeProvider).home(),
-);
+/// Bumped when what Home shows may have changed (library, installs, sync,
+/// sessions), so Home reloads its layout in place (`home/home_controller`).
+class HomeEpoch extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
+final homeEpochProvider = NotifierProvider<HomeEpoch, int>(HomeEpoch.new);
 
 final platformsProvider = FutureProvider<List<PlatformTile>>(
   (ref) => ref.watch(bridgeProvider).platforms(),
@@ -337,7 +333,7 @@ class EventRouter {
       case AppEvent_InstallChanged(:final gameId):
         ref.invalidate(downloadsProvider);
         ref.invalidate(gameDetailProvider(gameId));
-        ref.invalidate(homeProvider);
+        ref.read(homeEpochProvider.notifier).bump();
         ref.invalidate(platformsProvider);
         ref.read(libraryEpochProvider.notifier).bump();
         unawaited(_clearFinishedProgress(gameId));
@@ -347,7 +343,7 @@ class EventRouter {
         } else {
           ref.invalidate(gameDetailProvider);
         }
-        ref.invalidate(homeProvider);
+        ref.read(homeEpochProvider.notifier).bump();
         ref.invalidate(pendingConflictsProvider);
         ref.read(libraryEpochProvider.notifier).bump();
       case AppEvent_ConflictDetected(:final conflict):
@@ -367,7 +363,7 @@ class EventRouter {
       case AppEvent_SessionEnded(:final gameId):
         ref.read(sessionProvider.notifier).end(gameId);
         ref.invalidate(gameDetailProvider(gameId));
-        ref.invalidate(homeProvider);
+        ref.read(homeEpochProvider.notifier).bump();
       case AppEvent_Notice(:final level, :final message):
         ref.read(toastProvider.notifier).show(level, message);
       case AppEvent_Nav(:final action):
@@ -376,7 +372,7 @@ class EventRouter {
   }
 
   void _libraryChanged() {
-    _ref.invalidate(homeProvider);
+    _ref.read(homeEpochProvider.notifier).bump();
     _ref.invalidate(platformsProvider);
     _ref.invalidate(gameDetailProvider);
     _ref.read(libraryEpochProvider.notifier).bump();

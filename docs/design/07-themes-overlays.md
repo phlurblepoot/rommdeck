@@ -35,12 +35,24 @@ aurora/
   "provides": ["look", "wallpapers", "sounds", "music", "platform_art", "overlays", "layout"],
   "look": {
     "modes": {
-      "light": { "colors": { "background": "#F4F5F9", "surface": "#FFFFFFB3", "on_surface": "#16171C", "accent": ["#4C7DFF", "#28C8D8"] } },
-      "dark":  { "colors": { "background": "#0E1016", "surface": "#1A1D26B3", "on_surface": "#ECEEF4", "accent": ["#5B8CFF", "#2ED3E0"] } }
+      "light": {
+        "colors": { "background": "#F4F5F9", "surface": "#FFFFFF", "on_surface": "#16171C",
+                    "accent": ["#4C7DFF", "#28C8D8"], "on_accent": "#FFFFFF" },
+        "glass": { "tint": "#FFFFFFB3", "rim": "#FFFFFF99" }
+      },
+      "dark": {
+        "colors": { "background": "#0E1016", "surface": "#1A1D26", "on_surface": "#ECEEF4",
+                    "accent": ["#5B8CFF", "#2ED3E0"], "on_accent": "#0B1020" },
+        "glass": { "tint": "#1A1D26B3", "rim": "#FFFFFF24" }
+      }
     },
-    "surface": { "material": "glass", "blur": 24, "refraction": 0.5, "tint": 0.12, "rim": 0.6, "radius": 20 },
-    "focus": { "style": "ring", "width": 3, "glow": 0.6, "scale": 1.08 },
-    "typography": { "display": "fonts/Display.ttf", "body": "fonts/Body.ttf", "scale": 1.0 },
+    "surface": { "material": "glass", "blur": 24, "refraction": 0.5, "rim_width": 1, "radius": 20, "pill_radius": 999 },
+    "focus": { "style": "ring", "width": 3, "gap": 2, "glow": 16, "scale": 1.08 },
+    "typography": {
+      "display": { "family": "Display", "weights": [600], "use_weight": 600 },
+      "body": { "family": "Body", "weights": [400, 700] },
+      "scale": 1.0
+    },
     "motion": { "preset": "snappy" }
   },
   "wallpapers": { "control": "wallpapers/control.webp", "companion": "wallpapers/companion.mp4" },
@@ -59,15 +71,25 @@ Every field except `schema`, `id` and `name` is optional. Anything left out keep
 
 ## 7.2 Design tokens
 
+Colours are `#RRGGBB` or `#RRGGBBAA`; gradients are lists of colours at 135°; sizes are logical pixels (dp).
+
 | Group | Tokens |
 |---|---|
-| Colours (per mode) | `background`, `surface`, `surface_variant`, `on_surface`, `on_surface_muted`, `accent` (gradient), `focus` (gradient), `success`, `warning`, `error`, `divider`, `shadow`, `scrim`, `tile_background`, `tile_border` |
-| Surface material | `material` (solid or glass), `blur`, `refraction`, `tint`, `rim`, `radius`, `glass_on_tiles` |
-| Focus | `style` (ring, corners, glow), `width`, `glow`, `scale` |
-| Typography | `display`, `body`, `mono` font files; `scale` |
+| Colours (per mode, `modes.<mode>.colors`) | `background`, `surface`, `surface_variant`, `on_surface`, `on_surface_muted`, `accent` (gradient), `on_accent` (text and icons on accent fills), `focus` (gradient), `focus_glow`, `success`, `warning`, `error`, `divider`, `shadow`, `scrim`, `tile_background`, `tile_border` |
+| Derived colours (a theme may set them; otherwise RommDeck derives them from the theme's own) | `wallpaper` (the background tinted slightly towards the accent), `wallpaper_glows` (faint accent), `surface_strong` (the glass tint at 92%, for dialogs), `on_surface_faint` (muted text 40% of the way to the background), `favorite` (`error`), `info` (the accent's first colour), `on_art` and `art_scrim` (text and its shade on game art) |
+| Glass (per mode, `modes.<mode>.glass`) | `tint` (the glass fill; its alpha is the tint's opacity), `rim` (the rim highlight colour) |
+| Surface material | `material` (solid or glass), `blur` (backdrop sigma), `refraction` (0–1), `rim_width`, `radius` (panels and dialogs), `pill_radius` (chips and the tab bar; 999 is fully round), `glass_on_tiles`. RommDeck's own: `tint_mix`, `sheen`, `solid_opacity` (solid panels in performance mode), `elevation` |
+| Radii | `xs`, `sm`, `md`, `lg`, `xl`; a theme that leaves them out gets proportions of its panel `radius` |
+| Focus | `style` (ring, corners, glow), `width`, `gap` (between the item and the ring), `glow` (blur radius, coloured `focus_glow`), `scale` |
+| Typography | `display` and `body` (and optionally `mono`): `{ family, weights, use_weight }`; `scale`. Display and headline styles use the display family, the rest the body family. RommDeck's own: the weight per style group and the type ramp |
+| Icons | `set` (tabler, lucide, phosphor, …), `style`, `stroke`, and the npm `package`, `version` and `license` it comes from |
 | Motion | `preset` (snappy, gentle, calm) plus optional overrides of the [05](05-ui.md#58-motion) tokens |
 | Sounds (event names) | `navigate`, `select`, `back`, `tab`, `folder_open`, `folder_close`, `launch`, `error`, `notification`, `swap`, `download_done`, `sync_done`, `conflict`, `edit_pickup`, `edit_place`, `toggle` |
-| Layout parameters | Home rows per size class, `tile_shape` (squircle, rounded, circle, square), hero style (background, split, none), the default library layout per page, carousel focus scale, tab bar position (bottom or top), button hints (always, contextual, off) |
+| Layout parameters | Home rows per size class, `tile_shape` (squircle with continuous corners; rounded, square with circular ones; circle), `tile_corner` (the corner radius as a fraction of one grid cell's side), `tile_corner_fallback_circular` (for renderers without continuous corners), `tile_border_width`, `folder_colors` (smart-folder gradients by key), hero style (background, split, none), the default library layout per page, carousel focus scale, tab bar position (bottom or top), button hints (always, contextual, off) |
+
+- **Built-in themes ship as data from Milestone 2.** The 13 looks the owner chose ([looks/](looks/README.md), Frost the default) are embedded in `rd-theme` as these files, unchanged (`core/crates/rd-theme/themes/builtin/`, checked against `docs/design/looks/` by a test), and laid over RommDeck's defaults (`themes/defaults.json`) like any theme. Adding a look is adding a file.
+- **Fonts** are SIL OFL families, bundled unmodified with their licences and loaded only for the active look (`themes/fonts.json` lists them). A family RommDeck does not bundle draws with the platform's font, so a look can arrive before its fonts.
+- **Icons** are one vocabulary of interface icons, drawn from each look's set as SVG; an icon a set lacks comes from Tabler, the default look's set.
 
 ## 7.3 Mixing and precedence
 

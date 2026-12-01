@@ -9,6 +9,7 @@ import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/glass.dart';
+import '../theme/rd_icons.dart';
 
 /// Shown while a game runs (`SessionStarted` → `SessionEnded`).
 class NowPlayingOverlay extends ConsumerWidget {
@@ -18,7 +19,7 @@ class NowPlayingOverlay extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
     return AnimatedSwitcher(
-      duration: RdMotion.slow,
+      duration: context.motion.slow,
       switchInCurve: Curves.easeOutCubic,
       transitionBuilder: (child, animation) => FadeTransition(
         opacity: animation,
@@ -72,7 +73,7 @@ class _NowPlayingState extends ConsumerState<_NowPlaying> {
     final c = context.rd;
     final detail = ref.watch(gameDetailProvider(widget.session.gameId)).value;
     final tile = detail?.tile;
-    final color = tile == null ? RdAccent.orchid : Color(tile.color);
+    final color = tile == null ? context.rd.accentMid : Color(tile.color);
     void hide() => ref.read(sessionProvider.notifier).dismiss();
     return NavScope(
       scopeId: 'now-playing',
@@ -115,7 +116,7 @@ class _NowPlayingState extends ConsumerState<_NowPlaying> {
                         width: 160,
                         height: 160,
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(RdRadius.lg),
+                          borderRadius: BorderRadius.circular(context.radii.lg),
                           child: CoverArt(
                             name: tile?.name ?? '',
                             color: color,
@@ -164,7 +165,7 @@ class _NowPlayingState extends ConsumerState<_NowPlaying> {
                       RdButton(
                         id: 'hide',
                         label: 'Hide',
-                        icon: Icons.close_rounded,
+                        icon: RdIcons.close,
                         autofocus: true,
                         onPressed: hide,
                       ),

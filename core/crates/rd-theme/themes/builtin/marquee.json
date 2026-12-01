@@ -1,0 +1,168 @@
+{
+  "schema": 1,
+  "id": "app.rommdeck.look.marquee",
+  "name": "Marquee",
+  "version": "0.1.0",
+  "author": "RommDeck",
+  "license": "GPL-3.0-only",
+  "status": "included",
+  "description": "A night-time arcade: warm black, red and amber neon tubes, glowing rims and a hot focus ring.",
+  "provides": [
+    "look",
+    "layout"
+  ],
+  "look": {
+    "modes": {
+      "light": {
+        "colors": {
+          "background": "#FFF6EE",
+          "surface": "#FFFFFF",
+          "surface_variant": "#FBE7DA",
+          "on_surface": "#1F0D08",
+          "on_surface_muted": "#6A4A3F",
+          "accent": [
+            "#FF5A36",
+            "#FFB000"
+          ],
+          "on_accent": "#1F0D08",
+          "focus": [
+            "#FFB000",
+            "#FF5A36",
+            "#D7142A"
+          ],
+          "success": "#12804F",
+          "warning": "#9A5B00",
+          "error": "#C4122A",
+          "divider": "#F3D8C8",
+          "shadow": "#6B201033",
+          "scrim": "#1F0D0899",
+          "tile_background": "#FFFFFF",
+          "tile_border": "#F2D2C0",
+          "focus_glow": "#FF5A3680"
+        },
+        "glass": {
+          "tint": "#FFFFFF80",
+          "rim": "#FFFFFFE6"
+        },
+        "contrast": {
+          "text": 15.67,
+          "muted": 6.59,
+          "on_accent": 6.05,
+          "semantic": 4.97
+        }
+      },
+      "dark": {
+        "colors": {
+          "background": "#0B0706",
+          "surface": "#170F0E",
+          "surface_variant": "#241715",
+          "on_surface": "#FFF4EC",
+          "on_surface_muted": "#C9B0A5",
+          "accent": [
+            "#FF4A3D",
+            "#FFA51A"
+          ],
+          "on_accent": "#1A0300",
+          "focus": [
+            "#FFE600",
+            "#FF8A00",
+            "#FF2D3D"
+          ],
+          "success": "#4CF59A",
+          "warning": "#FFD60A",
+          "error": "#FF6B78",
+          "divider": "#3A2523",
+          "shadow": "#000000B3",
+          "scrim": "#000000CC",
+          "tile_background": "#1A1110",
+          "tile_border": "#3D2522",
+          "focus_glow": "#FF5A1FBF"
+        },
+        "glass": {
+          "tint": "#140C0B8C",
+          "rim": "#FF6A3D73"
+        },
+        "contrast": {
+          "text": 16.06,
+          "muted": 8.47,
+          "on_accent": 5.96,
+          "semantic": 6.86
+        }
+      }
+    },
+    "surface": {
+      "material": "glass",
+      "blur": 14,
+      "refraction": 0.3,
+      "rim_width": 1.5,
+      "radius": 20,
+      "pill_radius": 999,
+      "glass_on_tiles": false
+    },
+    "focus": {
+      "style": "ring",
+      "width": 4,
+      "gap": 0,
+      "glow": 30,
+      "scale": 1.08
+    },
+    "typography": {
+      "display": {
+        "family": "Bungee",
+        "weights": [
+          400
+        ],
+        "use_weight": 400,
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "body": {
+        "family": "Chivo",
+        "weights": [
+          400,
+          700
+        ],
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "scale": 1.0
+    },
+    "icons": {
+      "set": "remix",
+      "name": "Remix Icon",
+      "style": "line",
+      "package": "remixicon",
+      "version": "4.9.1",
+      "license": "Apache-2.0"
+    },
+    "motion": {
+      "preset": "snappy"
+    }
+  },
+  "layout": {
+    "home": {
+      "tile_shape": "rounded",
+      "tile_corner": 0.16,
+      "tile_border_width": 1
+    },
+    "folder_colors": {
+      "fav": [
+        "#FF4A3D",
+        "#D7142A"
+      ],
+      "recent": [
+        "#FFB000",
+        "#FF7A00"
+      ],
+      "coop": [
+        "#2EC27E",
+        "#1C9A60"
+      ],
+      "inst": [
+        "#9AA4B5",
+        "#6B7486"
+      ]
+    }
+  },
+  "notes": "Colours are #RRGGBB or #RRGGBBAA. accent and focus are gradient stops (135 degrees). tile_corner is the corner radius as a fraction of one grid cell side. focus.width, gap and glow are in dp. glass.tint/rim are per mode (07 has single numbers). on_accent, focus_glow, rim_width, pill_radius, tile_corner and tile_border_width are proposed additions to 07 section 7.2."
+}

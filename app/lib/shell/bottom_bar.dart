@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
+import '../core/bridge.dart' show ButtonHintsPref;
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/glass.dart';
+import '../widgets/rd_icon_view.dart';
 
 /// The bottom row: button hints in the corners and the tab bar in the middle.
 class BottomBar extends ConsumerWidget {
@@ -17,6 +19,9 @@ class BottomBar extends ConsumerWidget {
     final canPop = ref.watch(shellProvider.select((s) => s.canPop));
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 1100;
+    // Button hints can be turned off (05 §5.1); "contextual" (only the
+    // non-obvious ones) arrives with the shell work of Milestone 2.
+    final showHints = context.tokens.layout.hints != ButtonHintsPref.off;
     return SizedBox(
       height: 72,
       child: Padding(
@@ -32,43 +37,55 @@ class BottomBar extends ConsumerWidget {
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: ButtonHints(
-                        hints: [
-                          if (canPop)
-                            const ButtonHint('B', 'Back', NavCommand.back),
-                          if (info.hasOptions)
-                            const ButtonHint(
-                              'X',
-                              'Options',
-                              NavCommand.options,
+                    child: !showHints
+                        ? null
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ButtonHints(
+                              hints: [
+                                if (canPop)
+                                  const ButtonHint(
+                                    'B',
+                                    'Back',
+                                    NavCommand.back,
+                                  ),
+                                if (info.hasOptions)
+                                  const ButtonHint(
+                                    'X',
+                                    'Options',
+                                    NavCommand.options,
+                                  ),
+                              ],
+                              compact: compact,
                             ),
-                        ],
-                        compact: compact,
-                      ),
-                    ),
+                          ),
                   ),
                 ),
                 const ShellTabBar(),
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: ButtonHints(
-                        hints: [
-                          const ButtonHint('Y', 'Search', NavCommand.search),
-                          if (info.confirmLabel != null)
-                            ButtonHint(
-                              'A',
-                              info.confirmLabel!,
-                              NavCommand.confirm,
+                    child: !showHints
+                        ? null
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ButtonHints(
+                              hints: [
+                                const ButtonHint(
+                                  'Y',
+                                  'Search',
+                                  NavCommand.search,
+                                ),
+                                if (info.confirmLabel != null)
+                                  ButtonHint(
+                                    'A',
+                                    info.confirmLabel!,
+                                    NavCommand.confirm,
+                                  ),
+                              ],
+                              compact: compact,
                             ),
-                        ],
-                        compact: compact,
-                      ),
-                    ),
+                          ),
                   ),
                 ),
               ],
@@ -164,15 +181,12 @@ class ButtonGlyph extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: c.text.withValues(alpha: c.isDark ? 0.9 : 0.85),
-        borderRadius: BorderRadius.circular(wide ? 8 : size / 2),
+        borderRadius: BorderRadius.circular(wide ? context.radii.sm : size / 2),
       ),
       child: Text(
         glyph,
-        style: TextStyle(
-          color: c.isDark ? const Color(0xFF151A2D) : Colors.white,
-          fontWeight: FontWeight.w900,
-          fontSize: wide ? 11.5 : 13.5,
-        ),
+        style: (wide ? context.text.labelSmall : context.text.labelMedium)!
+            .copyWith(color: c.base),
       ),
     );
   }
@@ -209,7 +223,7 @@ class _ShellTabBarState extends ConsumerState<ShellTabBar>
       } else {
         _pos.animateWith(
           SpringSimulation(
-            RdMotion.snappy,
+            context.motion.snappy,
             _pos.value,
             tab.index.toDouble(),
             _pos.velocity,
@@ -228,7 +242,7 @@ class _ShellTabBarState extends ConsumerState<ShellTabBar>
         _Bumper('LB', onTap: () => shell.cycleTab(-1)),
         const SizedBox(width: RdSpace.sm),
         GlassPanel(
-          radius: RdRadius.pill,
+          radius: context.radii.pill,
           padding: const EdgeInsets.all(4),
           child: SizedBox(
             height: 40,
@@ -244,11 +258,11 @@ class _ShellTabBarState extends ConsumerState<ShellTabBar>
                     width: itemWidth,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: RdAccent.gradient,
-                        borderRadius: BorderRadius.circular(RdRadius.pill),
+                        gradient: context.rd.accent,
+                        borderRadius: BorderRadius.circular(context.radii.pill),
                         boxShadow: [
                           BoxShadow(
-                            color: RdAccent.blue.withValues(alpha: 0.35),
+                            color: context.rd.focusGlow,
                             blurRadius: 14,
                             offset: const Offset(0, 4),
                           ),
@@ -275,11 +289,11 @@ class _ShellTabBarState extends ConsumerState<ShellTabBar>
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(
+                                    RdIconView(
                                       tab.icon,
                                       size: 18,
                                       color: tab == current
-                                          ? Colors.white
+                                          ? c.onAccent
                                           : c.textMuted,
                                     ),
                                     const SizedBox(width: 6),
@@ -289,13 +303,12 @@ class _ShellTabBarState extends ConsumerState<ShellTabBar>
                                         maxLines: 1,
                                         overflow: TextOverflow.fade,
                                         softWrap: false,
-                                        style: TextStyle(
-                                          fontSize: compact ? 13 : 14,
-                                          fontWeight: FontWeight.w700,
-                                          color: tab == current
-                                              ? Colors.white
-                                              : c.textMuted,
-                                        ),
+                                        style: context.text.labelLarge
+                                            ?.copyWith(
+                                              color: tab == current
+                                                  ? c.onAccent
+                                                  : c.textMuted,
+                                            ),
                                       ),
                                     ),
                                   ],

@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "id": "app.rommdeck.look.daybreak",
+  "name": "Daybreak",
+  "version": "0.1.0",
+  "author": "RommDeck",
+  "license": "GPL-3.0-only",
+  "status": "included",
+  "description": "Morning light through frosted glass: warm whites, apricot and rose, soft squircles and plenty of air.",
+  "provides": [
+    "look",
+    "layout"
+  ],
+  "look": {
+    "modes": {
+      "light": {
+        "colors": {
+          "background": "#FFF6EE",
+          "surface": "#FFFFFF",
+          "surface_variant": "#F8EDE3",
+          "on_surface": "#2B2420",
+          "on_surface_muted": "#73665E",
+          "accent": [
+            "#FFA35C",
+            "#FF7896"
+          ],
+          "on_accent": "#3B1B10",
+          "focus": [
+            "#FFC34A",
+            "#FF8A5B",
+            "#FF6B9A"
+          ],
+          "success": "#17855A",
+          "warning": "#9A5F00",
+          "error": "#C8323D",
+          "divider": "#EFDFD2",
+          "shadow": "#7846285A",
+          "scrim": "#2B242099",
+          "tile_background": "#FFFFFF",
+          "tile_border": "#F1E2D5",
+          "focus_glow": "#FF8A5B73"
+        },
+        "glass": {
+          "tint": "#FFFFFF8C",
+          "rim": "#FFFFFFD9"
+        },
+        "contrast": {
+          "text": 13.24,
+          "muted": 4.8,
+          "on_accent": 6.21,
+          "semantic": 4.63
+        }
+      },
+      "dark": {
+        "colors": {
+          "background": "#1F1A1D",
+          "surface": "#2A2327",
+          "surface_variant": "#352C31",
+          "on_surface": "#FBF2EA",
+          "on_surface_muted": "#BCAEA6",
+          "accent": [
+            "#FFB27A",
+            "#FF8CA6"
+          ],
+          "on_accent": "#2E140C",
+          "focus": [
+            "#FFD36B",
+            "#FF9C72",
+            "#FF7FAC"
+          ],
+          "success": "#4FD19A",
+          "warning": "#F4B957",
+          "error": "#FF6F72",
+          "divider": "#3D3337",
+          "shadow": "#00000099",
+          "scrim": "#000000B3",
+          "tile_background": "#2F282C",
+          "tile_border": "#463A40",
+          "focus_glow": "#FF9C7280"
+        },
+        "glass": {
+          "tint": "#2A23278C",
+          "rim": "#FFE8DA2E"
+        },
+        "contrast": {
+          "text": 12.2,
+          "muted": 6.26,
+          "on_accent": 7.82,
+          "semantic": 5.68
+        }
+      }
+    },
+    "surface": {
+      "material": "glass",
+      "blur": 24,
+      "refraction": 0.25,
+      "rim_width": 1,
+      "radius": 28,
+      "pill_radius": 999,
+      "glass_on_tiles": false
+    },
+    "focus": {
+      "style": "ring",
+      "width": 3,
+      "gap": 0,
+      "glow": 18,
+      "scale": 1.08
+    },
+    "typography": {
+      "display": {
+        "family": "Fredoka",
+        "weights": [
+          500,
+          600
+        ],
+        "use_weight": 600,
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "body": {
+        "family": "Figtree",
+        "weights": [
+          400,
+          600,
+          700
+        ],
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "scale": 1.0
+    },
+    "icons": {
+      "set": "lucide",
+      "name": "Lucide",
+      "style": "outline",
+      "package": "lucide-static",
+      "version": "1.73.0",
+      "license": "ISC",
+      "stroke": 1.75
+    },
+    "motion": {
+      "preset": "snappy"
+    }
+  },
+  "layout": {
+    "home": {
+      "tile_shape": "squircle",
+      "tile_corner": 0.4,
+      "tile_border_width": 1,
+      "tile_corner_fallback_circular": 0.24
+    },
+    "folder_colors": {
+      "fav": [
+        "#FF8FA3",
+        "#F2607F"
+      ],
+      "recent": [
+        "#FFC266",
+        "#F5923E"
+      ],
+      "coop": [
+        "#7DD8C0",
+        "#2FAE8E"
+      ],
+      "inst": [
+        "#8CCBF2",
+        "#4A9BD3"
+      ]
+    }
+  },
+  "notes": "Colours are #RRGGBB or #RRGGBBAA. accent and focus are gradient stops (135 degrees). tile_corner is the corner radius as a fraction of one grid cell side. focus.width, gap and glow are in dp. glass.tint/rim are per mode (07 has single numbers). on_accent, focus_glow, rim_width, pill_radius, tile_corner and tile_border_width are proposed additions to 07 section 7.2."
+}

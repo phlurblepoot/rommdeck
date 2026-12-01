@@ -12,6 +12,7 @@ import '../widgets/cover_art.dart';
 import '../widgets/game_actions.dart';
 import '../widgets/game_tile.dart';
 import '../widgets/section.dart';
+import '../widgets/rd_icon_view.dart';
 
 /// Downloads (design 05 §5.5): the queue with live progress, and library
 /// roots with free space.
@@ -47,14 +48,14 @@ class DownloadsPage extends ConsumerWidget {
             data: (items) => items.isEmpty
                 ? [
                     EmptyState(
-                      icon: Icons.download_done_rounded,
+                      icon: RdIcons.installed,
                       title: 'Nothing downloading',
                       message:
                           'Games you download from your library appear here.',
                       action: RdButton(
                         id: 'browse',
                         label: 'Browse the library',
-                        icon: Icons.grid_view_rounded,
+                        icon: RdIcons.grid,
                         onPressed: () => shell.selectTab(ShellTab.library),
                       ),
                     ),
@@ -114,7 +115,7 @@ class _QueueItem extends ConsumerWidget {
         padding: const EdgeInsets.all(RdSpace.md),
         decoration: BoxDecoration(
           color: c.glassFillStrong.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(RdRadius.lg),
+          borderRadius: BorderRadius.circular(context.radii.lg),
         ),
         child: Row(
           children: [
@@ -125,12 +126,12 @@ class _QueueItem extends ConsumerWidget {
               color: Color(tile.color),
               confirmLabel: 'Open',
               onConfirm: () => actions.openGame(tile),
-              radius: RdRadius.md,
+              radius: context.radii.md,
               child: SizedBox(
                 width: 72,
                 height: 72,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(RdRadius.md),
+                  borderRadius: BorderRadius.circular(context.radii.md),
                   child: CoverArt(
                     name: tile.name,
                     color: Color(tile.color),
@@ -180,7 +181,7 @@ class _QueueItem extends ConsumerWidget {
             RdIconButton(
               id: 'dl:${tile.id}:toggle',
               group: group,
-              icon: paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+              icon: paused ? RdIcons.play : RdIcons.pause,
               label: paused ? 'Resume ${tile.name}' : 'Pause ${tile.name}',
               onPressed: () =>
                   paused ? actions.resume(tile.id) : actions.pause(tile.id),
@@ -189,7 +190,7 @@ class _QueueItem extends ConsumerWidget {
             RdIconButton(
               id: 'dl:${tile.id}:cancel',
               group: group,
-              icon: Icons.close_rounded,
+              icon: RdIcons.close,
               label: 'Cancel ${tile.name}',
               onPressed: () => actions.cancel(tile.id),
             ),
@@ -219,19 +220,19 @@ class RootCard extends StatelessWidget {
         id: navId ?? 'root:${root.id}',
         label: root.path,
         focusScale: 1.015,
-        radius: RdRadius.lg,
+        radius: context.radii.lg,
         child: Container(
           padding: const EdgeInsets.all(RdSpace.lg),
           decoration: BoxDecoration(
             color: c.glassFillStrong.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(RdRadius.lg),
+            borderRadius: BorderRadius.circular(context.radii.lg),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(Icons.folder_open_rounded, color: c.textMuted),
+                  RdIconView(RdIcons.folderOpen, color: c.textMuted),
                   const SizedBox(width: RdSpace.sm),
                   Expanded(
                     child: Text(

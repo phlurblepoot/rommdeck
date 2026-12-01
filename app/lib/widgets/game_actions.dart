@@ -7,6 +7,15 @@ import '../theme/tokens.dart';
 import 'buttons.dart';
 import 'conflict_dialog.dart';
 import 'dialogs.dart';
+import '../theme/rd_icons.dart';
+
+/// An extra entry for a game's options menu (Home adds "Edit Home").
+typedef GameMenuItem = ({
+  String id,
+  String label,
+  IconData icon,
+  VoidCallback onSelected,
+});
 
 /// The play flow (design 03 §3.11, 04): ask the core to launch, then react to
 /// what it says. Session start and end arrive later as events.
@@ -51,7 +60,7 @@ class GameActions {
           message:
               '${tile.name} is not on this device yet. RommDeck can download it from RomM and start it when it is ready.',
           confirmLabel: 'Download and play',
-          icon: Icons.cloud_download_rounded,
+          icon: RdIcons.cloudDownload,
         );
         if (ok) await download(tile, playWhenReady: true);
       case PlayOutcome_NeedsEmulator(:final platformName):
@@ -60,7 +69,7 @@ class GameActions {
           scopeId: 'dialog/needs-emulator',
           builder: (context, close) => RdDialogBody(
             title: 'No player for $platformName',
-            icon: Icons.videogame_asset_off_rounded,
+            icon: RdIcons.noEmulator,
             iconColor: context.rd.warning,
             message:
                 'RommDeck starts games in an emulator installed on this device, and none of the ones it knows '
@@ -157,7 +166,7 @@ class GameActions {
       title: 'Delete ${tile.name} from this device?',
       message: 'The game stays in your RomM library and can be downloaded again. Saves are kept.',
       confirmLabel: 'Delete',
-      icon: Icons.delete_outline_rounded,
+      icon: RdIcons.delete,
       danger: true,
     );
     if (ok) {
@@ -172,8 +181,12 @@ class GameActions {
       .read(shellProvider.notifier)
       .push(GameRoute(tile.id, title: tile.name, color: Color(tile.color)));
 
-  /// The options menu for a game (X).
-  Future<void> options(GameTile tile, {bool onGamePage = false}) async {
+  /// The options menu for a game (X), with [extra] entries at the end.
+  Future<void> options(
+    GameTile tile, {
+    bool onGamePage = false,
+    List<GameMenuItem> extra = const [],
+  }) async {
     final install = tile.install;
     final installed =
         install is InstallStatus_Installed || install is InstallStatus_Orphaned;
@@ -211,7 +224,7 @@ class GameActions {
 
         return RdDialogBody(
           title: tile.name,
-          icon: Icons.more_horiz_rounded,
+          icon: RdIcons.options,
           content: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -219,7 +232,7 @@ class GameActions {
                 item(
                   'play',
                   'Play',
-                  Icons.play_arrow_rounded,
+                  RdIcons.play,
                   () => play(tile),
                   autofocus: true,
                 )
@@ -227,7 +240,7 @@ class GameActions {
                 item(
                   'download-play',
                   'Download and play',
-                  Icons.cloud_download_rounded,
+                  RdIcons.cloudDownload,
                   () => download(tile, playWhenReady: true),
                   autofocus: true,
                 ),
@@ -235,7 +248,7 @@ class GameActions {
                 item(
                   'pause',
                   'Pause download',
-                  Icons.pause_rounded,
+                  RdIcons.pause,
                   () => pause(tile.id),
                   autofocus: true,
                 ),
@@ -243,7 +256,7 @@ class GameActions {
                 item(
                   'resume',
                   'Resume download',
-                  Icons.play_arrow_rounded,
+                  RdIcons.play,
                   () => resume(tile.id),
                   autofocus: true,
                 ),
@@ -251,38 +264,32 @@ class GameActions {
                 item(
                   'cancel',
                   'Cancel download',
-                  Icons.close_rounded,
+                  RdIcons.close,
                   () => cancel(tile.id),
                 ),
               if (!installed && !downloading && !paused)
                 item(
                   'download',
                   'Download only',
-                  Icons.download_rounded,
+                  RdIcons.download,
                   () => download(tile),
                 ),
               item(
                 'favorite',
                 tile.favorite ? 'Remove from favourites' : 'Add to favourites',
-                tile.favorite
-                    ? Icons.heart_broken_rounded
-                    : Icons.favorite_rounded,
+                tile.favorite ? RdIcons.heartBroken : RdIcons.heart,
                 () => setFavorite(tile, !tile.favorite),
               ),
               if (!onGamePage)
-                item(
-                  'details',
-                  'Details',
-                  Icons.info_outline_rounded,
-                  () => openGame(tile),
-                ),
+                item('details', 'Details', RdIcons.info, () => openGame(tile)),
               if (installed)
                 item(
                   'delete',
                   'Delete from this device',
-                  Icons.delete_outline_rounded,
+                  RdIcons.delete,
                   () => uninstall(tile),
                 ),
+              for (final e in extra) item(e.id, e.label, e.icon, e.onSelected),
             ],
           ),
         );

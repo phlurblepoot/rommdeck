@@ -14,7 +14,7 @@ static BACKEND: RwLock<Option<Arc<Backend>>> = RwLock::new(None);
 static SINKS: Mutex<Vec<StreamSink<AppEvent>>> = Mutex::new(Vec::new());
 
 /// The active backend. The lock is not held across an await.
-fn backend() -> Result<Arc<Backend>> {
+pub(crate) fn backend() -> Result<Arc<Backend>> {
     BACKEND
         .read()
         .map_err(|_| anyhow!("backend lock poisoned"))?
@@ -97,10 +97,6 @@ pub async fn sign_out() -> Result<()> {
 
 pub async fn library_refresh() -> Result<()> {
     backend()?.library_refresh().await
-}
-
-pub async fn home() -> Result<HomeModel> {
-    backend()?.home().await
 }
 
 pub async fn platforms() -> Result<Vec<PlatformTile>> {

@@ -13,6 +13,7 @@ import '../widgets/game_actions.dart';
 import '../widgets/game_tile.dart';
 import '../widgets/section.dart';
 import 'games_page.dart';
+import '../widgets/rd_icon_view.dart';
 
 enum GameTab { info, saves }
 
@@ -67,7 +68,7 @@ class _GamePageState extends ConsumerState<GamePage> {
               padding: const EdgeInsets.all(RdSpace.xl),
               sliver: SliverToBoxAdapter(
                 child: AnimatedSwitcher(
-                  duration: RdMotion.medium,
+                  duration: context.motion.medium,
                   child: KeyedSubtree(
                     key: ValueKey(_tab),
                     child: switch (_tab) {
@@ -104,7 +105,7 @@ class _Hero extends ConsumerWidget {
         id: 'play',
         group: 'actions',
         label: 'Play',
-        icon: Icons.play_arrow_rounded,
+        icon: RdIcons.play,
         kind: RdButtonKind.primary,
         large: true,
         autofocus: true,
@@ -115,7 +116,7 @@ class _Hero extends ConsumerWidget {
         id: 'play',
         group: 'actions',
         label: 'Download and play',
-        icon: Icons.cloud_download_rounded,
+        icon: RdIcons.cloudDownload,
         kind: RdButtonKind.primary,
         large: true,
         autofocus: true,
@@ -126,7 +127,7 @@ class _Hero extends ConsumerWidget {
         id: 'play',
         group: 'actions',
         label: 'Downloading ${((progress ?? 0) * 100).round()}%',
-        icon: Icons.pause_rounded,
+        icon: RdIcons.pause,
         kind: RdButtonKind.secondary,
         large: true,
         autofocus: true,
@@ -142,7 +143,7 @@ class _Hero extends ConsumerWidget {
         id: 'play',
         group: 'actions',
         label: 'Resume download',
-        icon: Icons.play_arrow_rounded,
+        icon: RdIcons.play,
         kind: RdButtonKind.primary,
         large: true,
         autofocus: true,
@@ -160,7 +161,7 @@ class _Hero extends ConsumerWidget {
           height: coverW * 4 / 3,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(RdRadius.lg),
+              borderRadius: BorderRadius.circular(context.radii.lg),
               boxShadow: [
                 BoxShadow(
                   color: darken(color, 0.4).withValues(alpha: 0.45),
@@ -170,7 +171,7 @@ class _Hero extends ConsumerWidget {
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(RdRadius.lg),
+              borderRadius: BorderRadius.circular(context.radii.lg),
               child: CoverArt(
                 name: tile.name,
                 color: color,
@@ -187,7 +188,7 @@ class _Hero extends ConsumerWidget {
             Text(
               tile.platformName.toUpperCase(),
               style: context.text.labelLarge?.copyWith(
-                color: Colors.white.withValues(alpha: 0.85),
+                color: context.rd.onArt.withValues(alpha: 0.85),
                 letterSpacing: 1.5,
               ),
             ),
@@ -195,7 +196,7 @@ class _Hero extends ConsumerWidget {
             Text(
               tile.name,
               style: context.text.displaySmall?.copyWith(
-                color: Colors.white,
+                color: context.rd.onArt,
                 height: 1.05,
               ),
               maxLines: 2,
@@ -208,25 +209,22 @@ class _Hero extends ConsumerWidget {
               children: [
                 if (detail.releaseYear != null)
                   _HeroChip(
-                    icon: Icons.event_rounded,
+                    icon: RdIcons.calendar,
                     label: '${detail.releaseYear}',
                   ),
                 _HeroChip(
-                  icon: Icons.timer_outlined,
+                  icon: RdIcons.timer,
                   label: formatPlaytime(detail.playtimeMinutes),
                 ),
                 _HeroChip(
-                  icon: Icons.sd_storage_rounded,
+                  icon: RdIcons.sdCard,
                   label: formatBytes(detail.sizeBytes),
                 ),
                 if (detail.player != null)
-                  _HeroChip(
-                    icon: Icons.sports_esports_rounded,
-                    label: detail.player!.name,
-                  ),
+                  _HeroChip(icon: RdIcons.gamepad, label: detail.player!.name),
                 if (tile.sync_ != SyncBadge.none)
                   _HeroChip(
-                    icon: Icons.save_rounded,
+                    icon: RdIcons.save,
                     label: saveStatusLabel(tile.sync_),
                   ),
               ],
@@ -241,21 +239,19 @@ class _Hero extends ConsumerWidget {
                 RdIconButton(
                   id: 'favorite',
                   group: 'actions',
-                  icon: tile.favorite
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
+                  icon: tile.favorite ? RdIcons.heart : RdIcons.heartOutline,
                   label: tile.favorite
                       ? 'Remove from favourites'
                       : 'Add to favourites',
                   active: tile.favorite,
-                  activeColor: RdAccent.coral,
+                  activeColor: context.rd.favorite,
                   size: 56,
                   onPressed: () => actions.setFavorite(tile, !tile.favorite),
                 ),
                 RdIconButton(
                   id: 'options',
                   group: 'actions',
-                  icon: Icons.more_horiz_rounded,
+                  icon: RdIcons.options,
                   label: 'More options',
                   size: 56,
                   onPressed: () => actions.options(tile, onGamePage: true),
@@ -310,21 +306,17 @@ class _HeroChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(RdRadius.pill),
+        color: context.rd.onArt.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(context.radii.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: Colors.white),
+          RdIconView(icon, size: 16, color: context.rd.onArt),
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 13.5,
-            ),
+            style: context.text.labelLarge?.copyWith(color: context.rd.onArt),
           ),
         ],
       ),
@@ -358,28 +350,30 @@ class _Tabs extends StatelessWidget {
         focusScale: 1.06,
         radius: 22,
         child: AnimatedContainer(
-          duration: RdMotion.medium,
+          duration: context.motion.medium,
           curve: Curves.easeOutBack,
           height: 44,
           padding: EdgeInsets.symmetric(
             horizontal: active ? RdSpace.xl : RdSpace.lg,
           ),
           decoration: BoxDecoration(
-            gradient: active ? RdAccent.gradient : null,
+            gradient: active ? context.rd.accent : null,
             color: active ? null : c.chip,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(pillRadius(context, 44)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 19, color: active ? Colors.white : c.textMuted),
+              RdIconView(
+                icon,
+                size: 19,
+                color: active ? c.onAccent : c.textMuted,
+              ),
               const SizedBox(width: RdSpace.sm),
               Text(
                 label,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: active ? 16 : 15,
-                  color: active ? Colors.white : c.textMuted,
+                style: context.text.titleMedium?.copyWith(
+                  color: active ? c.onAccent : c.textMuted,
                 ),
               ),
             ],
@@ -390,12 +384,12 @@ class _Tabs extends StatelessWidget {
 
     return Row(
       children: [
-        item(GameTab.info, 'Info', Icons.info_outline_rounded),
+        item(GameTab.info, 'Info', RdIcons.info),
         const SizedBox(width: RdSpace.sm),
         item(
           GameTab.saves,
           saveCount == 0 ? 'Saves' : 'Saves · $saveCount',
-          Icons.save_outlined,
+          RdIcons.save,
         ),
       ],
     );
@@ -438,13 +432,13 @@ class _InfoTab extends StatelessWidget {
       id: 'summary',
       label: 'About ${detail.tile.name}',
       focusScale: 1.01,
-      radius: RdRadius.lg,
+      radius: context.radii.lg,
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(RdSpace.lg),
         decoration: BoxDecoration(
           color: c.glassFillStrong.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(RdRadius.lg),
+          borderRadius: BorderRadius.circular(context.radii.lg),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,13 +460,13 @@ class _InfoTab extends StatelessWidget {
       id: 'details',
       label: 'Details',
       focusScale: 1.01,
-      radius: RdRadius.lg,
+      radius: context.radii.lg,
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(RdSpace.lg),
         decoration: BoxDecoration(
           color: c.glassFillStrong.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(RdRadius.lg),
+          borderRadius: BorderRadius.circular(context.radii.lg),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -544,7 +538,7 @@ class _SavesTab extends ConsumerWidget {
             .toList();
     if (detail.saves.isEmpty && conflicts.isEmpty) {
       return const EmptyState(
-        icon: Icons.save_outlined,
+        icon: RdIcons.save,
         title: 'No saves yet',
         message: 'Saves appear here after you play, and sync with RomM automatically.',
       );
@@ -559,11 +553,11 @@ class _SavesTab extends ConsumerWidget {
               padding: const EdgeInsets.all(RdSpace.lg),
               decoration: BoxDecoration(
                 color: c.danger.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(RdRadius.lg),
+                borderRadius: BorderRadius.circular(context.radii.lg),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.sync_problem_rounded, color: c.danger),
+                  RdIconView(RdIcons.syncProblem, color: c.danger),
                   const SizedBox(width: RdSpace.md),
                   Expanded(
                     child: Text(
@@ -600,18 +594,18 @@ class _SaveLine extends StatelessWidget {
       padding: const EdgeInsets.all(RdSpace.lg),
       decoration: BoxDecoration(
         color: c.glassFillStrong.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(RdRadius.lg),
+        borderRadius: BorderRadius.circular(context.radii.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.save_rounded, size: 22),
+              const RdIconView(RdIcons.save, size: 22),
               const SizedBox(width: RdSpace.sm),
               Text(line.slot, style: context.text.titleLarge),
               const SizedBox(width: RdSpace.sm),
-              InfoChip(line.emulator, icon: Icons.memory_rounded),
+              InfoChip(line.emulator, icon: RdIcons.cpu),
               const Spacer(),
               InfoChip(
                 saveStatusLabel(line.status),
@@ -637,7 +631,7 @@ class _SaveLine extends StatelessWidget {
                 id: 'version:${v.id}',
                 label: 'Save from ${formatDateTime(v.createdAt)}',
                 focusScale: 1.02,
-                radius: RdRadius.md,
+                radius: context.radii.md,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: RdSpace.lg,
@@ -645,16 +639,14 @@ class _SaveLine extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: c.chip,
-                    borderRadius: BorderRadius.circular(RdRadius.md),
+                    borderRadius: BorderRadius.circular(context.radii.md),
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        v.isHead
-                            ? Icons.radio_button_checked_rounded
-                            : Icons.history_rounded,
+                      RdIconView(
+                        v.isHead ? RdIcons.radioOn : RdIcons.history,
                         size: 20,
-                        color: v.isHead ? RdAccent.primary : c.textMuted,
+                        color: v.isHead ? context.rd.accentColor : c.textMuted,
                       ),
                       const SizedBox(width: RdSpace.md),
                       Expanded(
@@ -673,17 +665,14 @@ class _SaveLine extends StatelessWidget {
                         ),
                       ),
                       if (v.isHead)
-                        const InfoChip('Current', color: RdAccent.primary),
+                        InfoChip('Current', color: context.rd.accentColor),
                       if (v.pinned) ...[
                         const SizedBox(width: 6),
-                        const InfoChip('Pinned', icon: Icons.push_pin_rounded),
+                        const InfoChip('Pinned', icon: RdIcons.pin),
                       ],
                       if (v.onServer) ...[
                         const SizedBox(width: 6),
-                        const InfoChip(
-                          'On RomM',
-                          icon: Icons.cloud_done_rounded,
-                        ),
+                        const InfoChip('On RomM', icon: RdIcons.synced),
                       ],
                     ],
                   ),

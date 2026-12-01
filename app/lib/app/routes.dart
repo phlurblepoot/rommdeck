@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/bridge.dart';
+import '../theme/rd_icons.dart';
+
 /// The bottom tab bar (design 05 §5.1, proposal P10).
 enum ShellTab {
-  home('Home', Icons.home_rounded),
-  library('Library', Icons.grid_view_rounded),
-  downloads('Downloads', Icons.download_rounded),
-  settings('Settings', Icons.tune_rounded);
+  home('Home', RdIcons.home),
+  library('Library', RdIcons.library),
+  downloads('Downloads', RdIcons.downloads),
+  settings('Settings', RdIcons.settings);
 
   const ShellTab(this.label, this.icon);
 
@@ -37,24 +40,53 @@ class PlatformsRoute extends ShellRoute {
   String get scopeId => 'library';
 }
 
-/// A games list: one platform, a smart folder, or search results.
+/// A games list: one platform, a collection, a smart folder, or search
+/// results.
 class GamesRoute extends ShellRoute {
   const GamesRoute({
     required this.title,
     this.platformId,
+    this.collectionId,
     this.color,
     this.favoritesOnly = false,
     this.installedOnly = false,
+    this.played,
+    this.sort = LibrarySort.name,
     this.search = false,
   });
 
   const GamesRoute.search() : this(title: 'Search', search: true);
 
+  /// The Library page a Home folder opens (the core decides its query).
+  factory GamesRoute.forQuery(
+    LibraryQuery query, {
+    required String title,
+    Color? color,
+  }) => GamesRoute(
+    title: title,
+    platformId: query.platformId,
+    collectionId: query.collectionId,
+    color: color,
+    favoritesOnly: query.favoritesOnly,
+    installedOnly: query.installedOnly,
+    played: query.played,
+    sort: query.sort,
+  );
+
   final String title;
   final int? platformId;
+
+  /// A RomM collection, as `LibraryQuery.collectionId` takes it.
+  final int? collectionId;
   final Color? color;
   final bool favoritesOnly;
   final bool installedOnly;
+
+  /// Only played games (true) or never played ones (false).
+  final bool? played;
+
+  /// The order the page starts in.
+  final LibrarySort sort;
 
   /// Opened from Y: the search field takes focus first.
   final bool search;
@@ -62,7 +94,15 @@ class GamesRoute extends ShellRoute {
   @override
   String get scopeId => search
       ? 'library/search'
-      : 'library/games/${platformId ?? 'all'}${favoritesOnly ? '/fav' : ''}${installedOnly ? '/inst' : ''}';
+      : 'library/games/${platformId ?? 'all'}'
+            '${collectionId == null ? '' : '/collection$collectionId'}'
+            '${favoritesOnly ? '/fav' : ''}${installedOnly ? '/inst' : ''}'
+            '${switch (played) {
+              true => '/played',
+              false => '/unplayed',
+              null => '',
+            }}'
+            '${sort == LibrarySort.name ? '' : '/${sort.name}'}';
 
   @override
   bool operator ==(Object other) =>

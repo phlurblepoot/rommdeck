@@ -216,17 +216,6 @@ pub struct PlatformView {
     pub color: u32,
 }
 
-/// The Home screen.
-#[derive(Debug, Clone, PartialEq)]
-pub struct HomeView {
-    pub continue_playing: Option<GameTileView>,
-    pub recently_played: Vec<GameTileView>,
-    pub recently_added: Vec<GameTileView>,
-    pub platforms: Vec<PlatformView>,
-    /// Set while a library sync runs.
-    pub sync_progress: Option<SyncProgress>,
-}
-
 /// A game page.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GameDetailView {

@@ -18,6 +18,7 @@ use crate::api::types::*;
 
 pub struct CoreBackend {
     core: Arc<Core>,
+    appearance: rd_core::appearance::Appearance,
 }
 
 fn time(t: DateTime<Utc>) -> String {
@@ -180,6 +181,7 @@ pub(crate) fn game_query(q: &LibraryQuery) -> GameQuery {
         search: q.search.clone().filter(|s| !s.trim().is_empty()),
         installed_only: q.installed_only,
         favorites_only: q.favorites_only,
+        played: q.played,
         sort: match q.sort {
             LibrarySort::Name => rd_core::LibrarySort::Name,
             LibrarySort::LastPlayed => rd_core::LibrarySort::LastPlayed,
@@ -199,6 +201,16 @@ fn download_state(s: InstallState) -> &'static str {
         InstallState::Extracting => "extracting",
         InstallState::Failed => "failed",
         other => other.as_str(),
+    }
+}
+
+pub(crate) fn download_item(d: rd_core::DownloadView) -> DownloadItem {
+    DownloadItem {
+        state: download_state(d.status.state).into(),
+        received: d.status.received,
+        total: d.status.total,
+        error: d.status.error,
+        game: game_tile(d.tile),
     }
 }
 
@@ -296,7 +308,16 @@ impl CoreBackend {
         let options = CoreOptions::new(crate::backend::paths(config));
         let core = Arc::new(Core::new(options)?);
         forward_events(&core);
-        Ok(Self { core })
+        let appearance = core.appearance();
+        Ok(Self { core, appearance })
+    }
+
+    pub fn appearance(&self) -> &rd_core::appearance::Appearance {
+        &self.appearance
+    }
+
+    pub(crate) fn core(&self) -> &Core {
+        &self.core
     }
 
     // ---------- App ----------
@@ -351,21 +372,6 @@ impl CoreBackend {
     pub async fn library_refresh(&self) -> Result<()> {
         self.core.refresh_library().await?;
         Ok(())
-    }
-
-    pub async fn home(&self) -> Result<HomeModel> {
-        let h = self.core.home()?;
-        Ok(HomeModel {
-            continue_playing: h.continue_playing.map(game_tile),
-            recently_played: h.recently_played.into_iter().map(game_tile).collect(),
-            recently_added: h.recently_added.into_iter().map(game_tile).collect(),
-            platforms: h.platforms.into_iter().map(platform_tile).collect(),
-            sync_progress: h.sync_progress.map(|p| SyncProgress {
-                done: p.done,
-                total: p.total,
-                label: p.label,
-            }),
-        })
     }
 
     pub async fn platforms(&self) -> Result<Vec<PlatformTile>> {
@@ -432,13 +438,7 @@ impl CoreBackend {
             .core
             .downloads()?
             .into_iter()
-            .map(|d| DownloadItem {
-                state: download_state(d.status.state).into(),
-                received: d.status.received,
-                total: d.status.total,
-                error: d.status.error,
-                game: game_tile(d.tile),
-            })
+            .map(download_item)
             .collect())
     }
 
@@ -558,7 +558,10 @@ mod tests {
         let backend = rt.block_on(async { CoreBackend::start(&config(dir.path())).unwrap() });
         let status = rt.block_on(backend.status()).unwrap();
         assert!(!status.paired && !status.demo_mode && !status.online);
-        let err = rt.block_on(backend.home()).unwrap_err();
+        let err = backend
+            .core()
+            .home_layout(rd_core::home::SizeClass::Handheld)
+            .unwrap_err();
         assert!(err.to_string().contains("not signed in"), "{err}");
         let err = rt.block_on(backend.download_game(1, true)).unwrap_err();
         assert!(err.to_string().contains("not signed in"), "{err}");
@@ -692,11 +695,13 @@ mod tests {
             search: Some("  ".into()),
             installed_only: true,
             favorites_only: false,
+            played: Some(false),
             sort: LibrarySort::RecentlyAdded,
         });
         assert_eq!(q.platform_id, Some(3));
         assert_eq!(q.search, None, "blank searches list everything");
         assert!(q.installed_only);
+        assert_eq!(q.played, Some(false));
         assert_eq!(q.sort, rd_core::LibrarySort::RecentlyAdded);
     }
 }

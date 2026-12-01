@@ -14,9 +14,9 @@ void main() {
       final container = await pumpApp(tester, FakeBridge());
       final nav = container.read(navControllerProvider);
 
-      expect(find.text('Recently played'), findsOneWidget);
+      expect(find.text('RECENTLY PLAYED'), findsOneWidget);
       expect(find.text('Recently added'), findsOneWidget);
-      expect(find.text('Platforms'), findsOneWidget);
+      expect(find.text('Favourites'), findsOneWidget);
       for (final tab in ShellTab.values) {
         expect(
           find.descendant(
@@ -29,7 +29,7 @@ void main() {
 
       // The Continue playing tile takes focus first; its name is in the
       // centre pill and the (A) hint says what Confirm does.
-      expect(nav.focusedNode?.id, 'continue:100');
+      expect(nav.focusedNode?.id, 'home:widget/continue_playing');
       expect(nav.focusInfo.value.label, 'Lantern Keep');
       final hints = find.byType(ButtonHints);
       expect(
@@ -41,10 +41,10 @@ void main() {
         findsOneWidget,
       );
 
-      // Moving right lands on the first recently played game.
+      // Moving right lands on a game tile beside it.
       await press(tester, LogicalKeyboardKey.arrowRight);
-      expect(nav.focusedNode?.id, 'recent:105');
-      expect(nav.focusInfo.value.label, 'Harbor Lights');
+      expect(nav.focusedNode?.id, startsWith('home:game/'));
+      expect(nav.focusInfo.value.label, isIn(['Harbor Lights', 'Sky Garden']));
       expect(
         find.descendant(of: hints, matching: find.text('Open')),
         findsOneWidget,
@@ -99,7 +99,8 @@ void main() {
     final nav = container.read(navControllerProvider);
 
     await press(tester, LogicalKeyboardKey.arrowRight);
-    expect(nav.focusedNode?.id, 'recent:105');
+    final tile = nav.focusedNode?.id;
+    expect(tile, startsWith('home:game/'));
     await press(tester, LogicalKeyboardKey.enter);
     expect(container.read(shellProvider).current, isA<GameRoute>());
     expect(find.text('Info'), findsOneWidget);
@@ -116,7 +117,7 @@ void main() {
 
     await press(tester, LogicalKeyboardKey.escape);
     expect(container.read(shellProvider).current, isA<HomeRoute>());
-    expect(nav.focusedNode?.id, 'recent:105');
+    expect(nav.focusedNode?.id, tile);
   });
 
   testWidgets('Y opens search from any page', (tester) async {

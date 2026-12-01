@@ -1857,6 +1857,7 @@ dependencies = [
  "rd-platform",
  "rd-romm",
  "rd-sync",
+ "rd-theme",
  "reqwest",
  "serde",
  "serde_json",
@@ -2070,8 +2071,6 @@ dependencies = [
 name = "rd-theme"
 version = "0.1.0"
 dependencies = [
- "anyhow",
- "rd-model",
  "serde",
  "serde_json",
 ]
@@ -2089,6 +2088,7 @@ dependencies = [
  "rd-input",
  "rd-model",
  "rd-platform",
+ "rd-theme",
  "rustls-platform-verifier",
  "tempfile",
  "tokio",

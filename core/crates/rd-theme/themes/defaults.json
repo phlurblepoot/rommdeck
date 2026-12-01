@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "id": "app.rommdeck.defaults",
+  "name": "RommDeck defaults",
+  "version": "1.0.0",
+  "author": "RommDeck",
+  "license": "GPL-3.0-only",
+  "status": null,
+  "description": "The layer under every theme: every token of design 07 §7.2 has a value here (Frost's), or null where RommDeck derives it from the theme's own colours (rd_theme::tokens).",
+  "notes": "Colours are #RRGGBB or #RRGGBBAA. Built-in themes (builtin/*.json) are the style board's exports, unchanged; anything they leave out comes from here. Keys a theme may not know: tint_mix, sheen, solid_opacity, elevation, radii, typography.weights and styles, motion presets and springs, sounds, library and rows are RommDeck's own.",
+  "provides": ["look", "sounds", "layout"],
+  "look": {
+    "modes": {
+      "light": {
+        "colors": {
+          "background": "#ECF2F5",
+          "wallpaper": null,
+          "wallpaper_glows": null,
+          "surface": "#FFFFFF",
+          "surface_variant": "#DFE8EE",
+          "surface_strong": null,
+          "on_surface": "#0F1C2A",
+          "on_surface_muted": "#526373",
+          "on_surface_faint": null,
+          "accent": ["#09827A", "#0F6A85"],
+          "on_accent": "#FFFFFF",
+          "focus": ["#22C9B4", "#09827A", "#0F6A85"],
+          "focus_glow": "#22C9B466",
+          "favorite": null,
+          "success": "#167A4C",
+          "warning": "#8F5E00",
+          "error": "#CC3A47",
+          "info": null,
+          "divider": "#D6E0E7",
+          "shadow": "#0F283C59",
+          "scrim": "#0F1C2A99",
+          "tile_background": "#F8FBFC",
+          "tile_border": "#D3DEE5",
+          "on_art": "#FFFFFF",
+          "art_scrim": "#00000059"
+        },
+        "glass": { "tint": "#F4F8FA9E", "rim": "#FFFFFFB2" },
+        "contrast": null,
+        "focus_wash": 0.42
+      },
+      "dark": {
+        "colors": {
+          "background": "#0D141A",
+          "wallpaper": null,
+          "wallpaper_glows": null,
+          "surface": "#151F27",
+          "surface_variant": "#1E2B35",
+          "surface_strong": null,
+          "on_surface": "#E8F1F5",
+          "on_surface_muted": "#93A5B2",
+          "on_surface_faint": null,
+          "accent": ["#2CC9B6", "#3A9FC4"],
+          "on_accent": "#03201D",
+          "focus": ["#A6F5E8", "#2CC9B6", "#3A9FC4"],
+          "focus_glow": "#2CC9B673",
+          "favorite": null,
+          "success": "#4ACF95",
+          "warning": "#EDBE53",
+          "error": "#FF6B70",
+          "info": null,
+          "divider": "#24323D",
+          "shadow": "#000000A6",
+          "scrim": "#000000B3",
+          "tile_background": "#17232C",
+          "tile_border": "#2A3A46",
+          "on_art": "#FFFFFF",
+          "art_scrim": "#00000059"
+        },
+        "glass": { "tint": "#0F182099", "rim": "#CFEFF724" },
+        "contrast": null,
+        "focus_wash": 0.55
+      }
+    },
+    "surface": {
+      "material": "glass",
+      "blur": 32,
+      "refraction": 0.15,
+      "rim_width": 1,
+      "radius": 16,
+      "pill_radius": 12,
+      "glass_on_tiles": false,
+      "tint_mix": 0.1,
+      "sheen": 0.43,
+      "solid_opacity": 0.94,
+      "elevation": { "blur": 30, "offset": 12 }
+    },
+    "radii": null,
+    "focus": { "style": "ring", "width": 2.5, "gap": 2.5, "glow": 14, "scale": 1.08 },
+    "typography": {
+      "display": {
+        "family": "Sora",
+        "weights": [400, 600],
+        "use_weight": 600,
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "body": {
+        "family": "Atkinson Hyperlegible",
+        "weights": [400, 700],
+        "use_weight": null,
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "mono": null,
+      "scale": 1.0,
+      "weights": { "display": 600, "headline": 600, "title": 700, "body": 400, "label": 700 },
+      "styles": {
+        "display_large": { "size": 57, "weight": null, "tracking": -0.5, "height": null },
+        "display_medium": { "size": 45, "weight": null, "tracking": -0.5, "height": null },
+        "display_small": { "size": 36, "weight": null, "tracking": -0.5, "height": null },
+        "headline_large": { "size": 32, "weight": null, "tracking": -0.4, "height": null },
+        "headline_medium": { "size": 28, "weight": null, "tracking": -0.4, "height": null },
+        "headline_small": { "size": 24, "weight": null, "tracking": -0.2, "height": null },
+        "title_large": { "size": 22, "weight": null, "tracking": 0, "height": null },
+        "title_medium": { "size": 16, "weight": null, "tracking": 0.15, "height": null },
+        "title_small": { "size": 14, "weight": null, "tracking": 0.1, "height": null },
+        "body_large": { "size": 16, "weight": null, "tracking": 0.3, "height": null },
+        "body_medium": { "size": 14, "weight": null, "tracking": 0.2, "height": 1.4 },
+        "body_small": { "size": 12, "weight": null, "tracking": 0.3, "height": null },
+        "label_large": { "size": 14, "weight": null, "tracking": 0.1, "height": null },
+        "label_medium": { "size": 12, "weight": null, "tracking": 0.4, "height": null },
+        "label_small": { "size": 11, "weight": null, "tracking": 0.4, "height": null }
+      }
+    },
+    "icons": {
+      "set": "tabler",
+      "name": "Tabler Icons",
+      "style": "outline",
+      "package": "@tabler/icons",
+      "version": "3.52.0",
+      "license": "MIT",
+      "stroke": 1.5
+    },
+    "motion": {
+      "preset": "snappy",
+      "presets": {
+        "snappy": { "fast": 120, "medium": 220, "slow": 360, "hero": 400, "focus": "snappy" },
+        "gentle": { "fast": 140, "medium": 260, "slow": 420, "hero": 480, "focus": "gentle" },
+        "calm": { "fast": 180, "medium": 320, "slow": 520, "hero": 640, "focus": "calm" }
+      },
+      "springs": {
+        "snappy": { "damping": 0.75, "frequency": 10.0 },
+        "gentle": { "damping": 1.0, "frequency": 10.0 },
+        "calm": { "damping": 1.0, "frequency": 6.5 }
+      },
+      "overrides": { "fast": null, "medium": null, "slow": null, "hero": null, "focus": null }
+    }
+  },
+  "sounds": {
+    "navigate": null,
+    "select": null,
+    "back": null,
+    "tab": null,
+    "folder_open": null,
+    "folder_close": null,
+    "launch": null,
+    "error": null,
+    "notification": null,
+    "swap": null,
+    "download_done": null,
+    "sync_done": null,
+    "conflict": null,
+    "edit_pickup": null,
+    "edit_place": null,
+    "toggle": null
+  },
+  "layout": {
+    "home": {
+      "rows": { "handheld": 3, "tablet": 4, "desktop": 4, "tv": 4 },
+      "tile_shape": "square",
+      "tile_corner": 0.1,
+      "tile_corner_fallback_circular": null,
+      "tile_border_width": 1,
+      "hero": "background"
+    },
+    "folder_colors": {
+      "fav": ["#F17A8A", "#CF4A60"],
+      "recent": ["#3CC9B6", "#0B8C83"],
+      "coop": ["#6FA3D9", "#3A6CA6"],
+      "inst": ["#A3B4C2", "#687E92"]
+    },
+    "library": { "platforms": "grid", "games": "grid" },
+    "carousel_focus_scale": 1.15,
+    "tab_bar": "bottom",
+    "hints": "contextual"
+  }
+}

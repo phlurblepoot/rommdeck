@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'nav_widgets.dart';
+import '../widgets/rd_icon_view.dart';
 
 /// A text field that takes part in spatial navigation. Moving onto it only
 /// highlights it; Confirm (A / Enter) starts typing, and Escape, Up or Down
@@ -77,7 +78,7 @@ class _NavTextFieldState extends State<NavTextField> {
       raise: false,
       focusScale: 1.0,
       handleTaps: false,
-      radius: RdRadius.md,
+      radius: context.radii.md,
       child: TextField(
         controller: widget.controller,
         focusNode: _focus,
@@ -92,7 +93,7 @@ class _NavTextFieldState extends State<NavTextField> {
           hintText: widget.hint,
           prefixIcon: widget.icon == null
               ? null
-              : Icon(widget.icon, color: context.rd.textMuted),
+              : RdIconView(widget.icon, color: context.rd.textMuted),
         ),
       ),
     );

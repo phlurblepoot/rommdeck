@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/providers.dart';
 import '../theme/tokens.dart';
 import '../widgets/glass.dart';
+import '../widgets/rd_icon_view.dart';
 
 /// Toasts for `Notice` events, stacked at the top centre.
 class ToastHost extends ConsumerWidget {
@@ -45,7 +46,7 @@ class _ToastState extends ConsumerState<_Toast>
     with SingleTickerProviderStateMixin {
   late final AnimationController _in = AnimationController(
     vsync: this,
-    duration: RdMotion.medium,
+    duration: context.motion.medium,
   )..forward();
   Timer? _timer;
 
@@ -72,10 +73,10 @@ class _ToastState extends ConsumerState<_Toast>
   Widget build(BuildContext context) {
     final c = context.rd;
     final (icon, color) = switch (widget.toast.level) {
-      NoticeLevel.info => (Icons.info_rounded, c.info),
-      NoticeLevel.success => (Icons.check_circle_rounded, c.success),
-      NoticeLevel.warning => (Icons.warning_rounded, c.warning),
-      NoticeLevel.error => (Icons.error_rounded, c.danger),
+      NoticeLevel.info => (RdIcons.infoFilled, c.info),
+      NoticeLevel.success => (RdIcons.checkCircle, c.success),
+      NoticeLevel.warning => (RdIcons.warningFilled, c.warning),
+      NoticeLevel.error => (RdIcons.errorFilled, c.danger),
     };
     final curved = CurvedAnimation(
       parent: _in,
@@ -97,7 +98,7 @@ class _ToastState extends ConsumerState<_Toast>
               constraints: const BoxConstraints(maxWidth: 560),
               child: GlassPanel(
                 strong: true,
-                radius: RdRadius.pill,
+                radius: context.radii.pill,
                 padding: const EdgeInsets.symmetric(
                   horizontal: RdSpace.lg,
                   vertical: RdSpace.md,
@@ -105,7 +106,7 @@ class _ToastState extends ConsumerState<_Toast>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, color: color, size: 22),
+                    RdIconView(icon, color: color, size: 22),
                     const SizedBox(width: RdSpace.sm),
                     Flexible(
                       child: Text(

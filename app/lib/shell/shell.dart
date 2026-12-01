@@ -11,6 +11,7 @@ import '../pages/home_page.dart';
 import '../pages/platforms_page.dart';
 import '../pages/settings_page.dart';
 import '../theme/tokens.dart';
+import '../widgets/appearance_controls.dart';
 import '../widgets/buttons.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/game_actions.dart';
@@ -20,6 +21,7 @@ import 'bottom_bar.dart';
 import 'now_playing.dart';
 import 'status_bar.dart';
 import 'toasts.dart';
+import '../theme/rd_icons.dart';
 
 /// The frame every page sits in (design 05 §5.1): status bar, a glass page
 /// panel over the crossfading background, and the tab bar with button hints.
@@ -74,39 +76,25 @@ class _ShellState extends ConsumerState<Shell> {
       context,
       scopeId: 'dialog/quick-settings',
       maxWidth: 440,
-      builder: (context, close) => Consumer(
-        builder: (context, ref, _) {
-          final mode = ref.watch(themeModeProvider);
-          return RdDialogBody(
-            title: 'Quick settings',
-            icon: Icons.tune_rounded,
-            content: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Appearance', style: context.text.titleSmall),
-                const SizedBox(height: RdSpace.sm),
-                RdSegmented<ThemeMode>(
-                  idPrefix: 'theme',
-                  options: const [
-                    (ThemeMode.light, 'Light', Icons.light_mode_rounded),
-                    (ThemeMode.dark, 'Dark', Icons.dark_mode_rounded),
-                    (ThemeMode.system, 'System', Icons.brightness_auto_rounded),
-                  ],
-                  selected: mode,
-                  onChanged: ref.read(themeModeProvider.notifier).set,
-                ),
-              ],
-            ),
-            actions: [
-              RdButton(
-                id: 'done',
-                label: 'Done',
-                kind: RdButtonKind.primary,
-                onPressed: close,
-              ),
-            ],
-          );
-        },
+      builder: (context, close) => RdDialogBody(
+        title: 'Quick settings',
+        icon: RdIcons.tune,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Appearance', style: context.text.titleSmall),
+            const SizedBox(height: RdSpace.sm),
+            const ThemeModePicker(),
+          ],
+        ),
+        actions: [
+          RdButton(
+            id: 'done',
+            label: 'Done',
+            kind: RdButtonKind.primary,
+            onPressed: close,
+          ),
+        ],
       ),
     );
   }
@@ -145,9 +133,9 @@ class _ShellState extends ConsumerState<Shell> {
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: gutter),
                       child: GlassPanel(
-                        radius: RdRadius.xl,
+                        radius: context.radii.xl,
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(RdRadius.xl),
+                          borderRadius: BorderRadius.circular(context.radii.xl),
                           child: PageStorage(
                             bucket: _bucket,
                             child: Overlay(
@@ -190,7 +178,7 @@ class _PageHost extends ConsumerWidget {
     final state = ref.watch(shellProvider);
     final forward = state.forward;
     return AnimatedSwitcher(
-      duration: RdMotion.slow,
+      duration: context.motion.slow,
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       layoutBuilder: (current, previous) =>

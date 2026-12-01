@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 @freezed
 sealed class AppEvent with _$AppEvent {
@@ -385,43 +385,6 @@ class GameTile {
           lastPlayed == other.lastPlayed;
 }
 
-class HomeModel {
-  final GameTile? continuePlaying;
-  final List<GameTile> recentlyPlayed;
-  final List<GameTile> recentlyAdded;
-  final List<PlatformTile> platforms;
-
-  /// Set while a library sync is running.
-  final SyncProgress? syncProgress;
-
-  const HomeModel({
-    this.continuePlaying,
-    required this.recentlyPlayed,
-    required this.recentlyAdded,
-    required this.platforms,
-    this.syncProgress,
-  });
-
-  @override
-  int get hashCode =>
-      continuePlaying.hashCode ^
-      recentlyPlayed.hashCode ^
-      recentlyAdded.hashCode ^
-      platforms.hashCode ^
-      syncProgress.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is HomeModel &&
-          runtimeType == other.runtimeType &&
-          continuePlaying == other.continuePlaying &&
-          recentlyPlayed == other.recentlyPlayed &&
-          recentlyAdded == other.recentlyAdded &&
-          platforms == other.platforms &&
-          syncProgress == other.syncProgress;
-}
-
 @freezed
 sealed class InstallStatus with _$InstallStatus {
   const InstallStatus._();
@@ -473,6 +436,10 @@ class LibraryQuery {
   final String? search;
   final bool installedOnly;
   final bool favoritesOnly;
+
+  /// `Some(true)`: only games played on any device; `Some(false)`: only
+  /// games never played.
+  final bool? played;
   final LibrarySort sort;
 
   const LibraryQuery({
@@ -481,6 +448,7 @@ class LibraryQuery {
     this.search,
     required this.installedOnly,
     required this.favoritesOnly,
+    this.played,
     required this.sort,
   });
 
@@ -491,6 +459,7 @@ class LibraryQuery {
       search.hashCode ^
       installedOnly.hashCode ^
       favoritesOnly.hashCode ^
+      played.hashCode ^
       sort.hashCode;
 
   @override
@@ -503,6 +472,7 @@ class LibraryQuery {
           search == other.search &&
           installedOnly == other.installedOnly &&
           favoritesOnly == other.favoritesOnly &&
+          played == other.played &&
           sort == other.sort;
 }
 

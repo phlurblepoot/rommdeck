@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "id": "app.rommdeck.look.frost",
+  "name": "Frost",
+  "version": "0.1.0",
+  "author": "RommDeck",
+  "license": "GPL-3.0-only",
+  "status": "default",
+  "description": "Calm and precise: ink-blue type on heavy frosted glass, one glacier-teal accent and crisp small corners.",
+  "provides": [
+    "look",
+    "layout"
+  ],
+  "look": {
+    "modes": {
+      "light": {
+        "colors": {
+          "background": "#ECF2F5",
+          "surface": "#FFFFFF",
+          "surface_variant": "#DFE8EE",
+          "on_surface": "#0F1C2A",
+          "on_surface_muted": "#526373",
+          "accent": [
+            "#09827A",
+            "#0F6A85"
+          ],
+          "on_accent": "#FFFFFF",
+          "focus": [
+            "#22C9B4",
+            "#09827A",
+            "#0F6A85"
+          ],
+          "success": "#167A4C",
+          "warning": "#8F5E00",
+          "error": "#CC3A47",
+          "divider": "#D6E0E7",
+          "shadow": "#0F283C59",
+          "scrim": "#0F1C2A99",
+          "tile_background": "#F8FBFC",
+          "tile_border": "#D3DEE5",
+          "focus_glow": "#22C9B466"
+        },
+        "glass": {
+          "tint": "#F4F8FA9E",
+          "rim": "#FFFFFFB2"
+        },
+        "contrast": {
+          "text": 13.87,
+          "muted": 4.99,
+          "on_accent": 4.68,
+          "semantic": 4.93
+        }
+      },
+      "dark": {
+        "colors": {
+          "background": "#0D141A",
+          "surface": "#151F27",
+          "surface_variant": "#1E2B35",
+          "on_surface": "#E8F1F5",
+          "on_surface_muted": "#93A5B2",
+          "accent": [
+            "#2CC9B6",
+            "#3A9FC4"
+          ],
+          "on_accent": "#03201D",
+          "focus": [
+            "#A6F5E8",
+            "#2CC9B6",
+            "#3A9FC4"
+          ],
+          "success": "#4ACF95",
+          "warning": "#EDBE53",
+          "error": "#FF6B70",
+          "divider": "#24323D",
+          "shadow": "#000000A6",
+          "scrim": "#000000B3",
+          "tile_background": "#17232C",
+          "tile_border": "#2A3A46",
+          "focus_glow": "#2CC9B673"
+        },
+        "glass": {
+          "tint": "#0F182099",
+          "rim": "#CFEFF724"
+        },
+        "contrast": {
+          "text": 12.62,
+          "muted": 5.69,
+          "on_accent": 5.65,
+          "semantic": 6.04
+        }
+      }
+    },
+    "surface": {
+      "material": "glass",
+      "blur": 32,
+      "refraction": 0.15,
+      "rim_width": 1,
+      "radius": 16,
+      "pill_radius": 12,
+      "glass_on_tiles": false
+    },
+    "focus": {
+      "style": "ring",
+      "width": 2.5,
+      "gap": 2.5,
+      "glow": 14,
+      "scale": 1.08
+    },
+    "typography": {
+      "display": {
+        "family": "Sora",
+        "weights": [
+          400,
+          600
+        ],
+        "use_weight": 600,
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "body": {
+        "family": "Atkinson Hyperlegible",
+        "weights": [
+          400,
+          700
+        ],
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "scale": 1.0
+    },
+    "icons": {
+      "set": "tabler",
+      "name": "Tabler Icons",
+      "style": "outline",
+      "package": "@tabler/icons",
+      "version": "3.52.0",
+      "license": "MIT",
+      "stroke": 1.5
+    },
+    "motion": {
+      "preset": "snappy"
+    }
+  },
+  "layout": {
+    "home": {
+      "tile_shape": "square",
+      "tile_corner": 0.1,
+      "tile_border_width": 1
+    },
+    "folder_colors": {
+      "fav": [
+        "#F17A8A",
+        "#CF4A60"
+      ],
+      "recent": [
+        "#3CC9B6",
+        "#0B8C83"
+      ],
+      "coop": [
+        "#6FA3D9",
+        "#3A6CA6"
+      ],
+      "inst": [
+        "#A3B4C2",
+        "#687E92"
+      ]
+    }
+  },
+  "notes": "Colours are #RRGGBB or #RRGGBBAA. accent and focus are gradient stops (135 degrees). tile_corner is the corner radius as a fraction of one grid cell side. focus.width, gap and glow are in dp. glass.tint/rim are per mode (07 has single numbers). on_accent, focus_glow, rim_width, pill_radius, tile_corner and tile_border_width are proposed additions to 07 section 7.2."
+}

@@ -127,6 +127,19 @@ fn sorts() {
         .map(|g| g.id)
         .collect();
     assert_eq!(recent, vec![4, 3, 1]);
+    // Played on any device, or never (Home's smart folders).
+    let played = |p: bool| {
+        ids(
+            &conn,
+            &GameQuery {
+                played: Some(p),
+                sort: Sort::LastPlayed,
+                ..GameQuery::default()
+            },
+        )
+    };
+    assert_eq!(played(true), vec![4, 3, 1]);
+    assert_eq!(played(false), vec![2, 5]);
     let added: Vec<i64> = query::recently_added(&conn, SERVER, 2)
         .unwrap()
         .iter()
@@ -306,4 +319,27 @@ fn progress_comes_from_the_download_rows() {
         (other.install_state, other.install_progress),
         (InstallState::NotInstalled, None)
     );
+}
+
+#[test]
+fn visible_games_by_id_keep_the_order_asked_for() {
+    let db = db();
+    let conn = db.lock().unwrap();
+    setup(&conn);
+    // 2 is hidden, 3 removed (and not installed), 4 removed but installed
+    // (orphaned: still shown), 5 missing on the server's disk.
+    conn.execute_batch(
+        "INSERT INTO game_user (server_id, game_id, hidden) VALUES (1, 2, 1);
+         UPDATE game SET removed_at = '2026-11-01T00:00:00.000000Z' WHERE id IN (3, 4);
+         INSERT INTO install (server_id, game_id, state) VALUES (1, 4, 'orphaned');
+         UPDATE game SET missing_from_fs = 1 WHERE id = 5;",
+    )
+    .unwrap();
+    let found: Vec<i64> = query::visible_games(&conn, SERVER, &[4, 99, 5, 3, 2, 1])
+        .unwrap()
+        .iter()
+        .map(|g| g.id)
+        .collect();
+    assert_eq!(found, vec![4, 1]);
+    assert!(query::visible_games(&conn, SERVER, &[]).unwrap().is_empty());
 }

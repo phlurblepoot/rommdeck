@@ -135,6 +135,9 @@ pub struct LibraryQuery {
     pub search: Option<String>,
     pub installed_only: bool,
     pub favorites_only: bool,
+    /// `Some(true)`: only games played on any device; `Some(false)`: only
+    /// games never played.
+    pub played: Option<bool>,
     pub sort: LibrarySort,
 }
 
@@ -150,16 +153,6 @@ pub struct SyncProgress {
     pub done: u32,
     pub total: u32,
     pub label: String,
-}
-
-#[derive(Debug, Clone)]
-pub struct HomeModel {
-    pub continue_playing: Option<GameTile>,
-    pub recently_played: Vec<GameTile>,
-    pub recently_added: Vec<GameTile>,
-    pub platforms: Vec<PlatformTile>,
-    /// Set while a library sync is running.
-    pub sync_progress: Option<SyncProgress>,
 }
 
 #[derive(Debug, Clone)]

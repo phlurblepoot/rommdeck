@@ -13,4 +13,5 @@ mod core_backend;
 mod demo;
 #[allow(clippy::all, unused_qualifications)]
 mod frb_generated;
+mod home_backend;
 mod input;

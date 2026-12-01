@@ -4,6 +4,8 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/app.dart';
+import 'api/home.dart';
+import 'api/theme.dart';
 import 'api/types.dart';
 
 import 'dart:async';
@@ -70,7 +72,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 2097377609;
+  int get rustContentHash => 712027092;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -95,6 +97,8 @@ abstract class RustLibApi extends BaseApi {
 
   Future<AppStatus> crateApiAppAppStatus();
 
+  List<ThemeInfo> crateApiThemeBuiltinThemes();
+
   Future<void> crateApiAppDownloadCancel({required PlatformInt64 gameId});
 
   Future<void> crateApiAppDownloadGame({
@@ -110,9 +114,47 @@ abstract class RustLibApi extends BaseApi {
 
   Future<String> crateApiAppExportDiagnostics({required String destDir});
 
+  int crateApiThemeFrameWindowSize();
+
   Future<GameDetail> crateApiAppGameDetail({required PlatformInt64 gameId});
 
-  Future<HomeModel> crateApiAppHome();
+  Future<HomeAddOptions> crateApiHomeHomeAddOptions({
+    required HomeSizeClass sizeClass,
+    String? search,
+  });
+
+  Future<HomeLayoutModel> crateApiHomeHomeEdit({
+    required HomeSizeClass sizeClass,
+    required HomeEdit edit,
+    required bool continues,
+  });
+
+  Future<HomeLayoutModel> crateApiHomeHomeLayout({
+    required HomeSizeClass sizeClass,
+  });
+
+  Future<HomeLayoutModel> crateApiHomeHomeReset({
+    required HomeSizeClass sizeClass,
+  });
+
+  Future<HomeLayoutModel> crateApiHomeHomeSetScrollMode({
+    required HomeSizeClass sizeClass,
+    required HomeScrollMode mode,
+  });
+
+  Future<HomeLayoutModel> crateApiHomeHomeSetZoom({
+    required HomeSizeClass sizeClass,
+    required int zoom,
+  });
+
+  HomeSizeClass crateApiHomeHomeSizeClass({
+    required HomeDeviceKind device,
+    required double shortestSide,
+  });
+
+  Future<HomeLayoutModel> crateApiHomeHomeUndo({
+    required HomeSizeClass sizeClass,
+  });
 
   Future<void> crateApiAppInitApp();
 
@@ -137,11 +179,21 @@ abstract class RustLibApi extends BaseApi {
 
   Future<List<ConflictInfo>> crateApiAppPendingConflicts();
 
+  Future<PerformanceStatus> crateApiThemePerformanceStatus();
+
   Future<List<PlatformTile>> crateApiAppPlatforms();
 
   Future<PlayOutcome> crateApiAppPlayGame({
     required PlatformInt64 gameId,
     required PlayOptions options,
+  });
+
+  Future<BenchmarkResult> crateApiThemeRecordBenchmark({
+    required FrameSample sample,
+  });
+
+  Future<PerformanceStatus> crateApiThemeReportFrameTimes({
+    required FrameSample sample,
   });
 
   Future<List<EmulatorInfo>> crateApiAppRescanEmulators();
@@ -161,9 +213,22 @@ abstract class RustLibApi extends BaseApi {
     required bool favorite,
   });
 
+  Future<void> crateApiThemeSetPageLayout({
+    required String page,
+    String? layout,
+  });
+
+  Future<UiPreferences> crateApiThemeSetUiPreferences({
+    required UiPreferences prefs,
+  });
+
   Future<SettingsModel> crateApiAppSettings();
 
   Future<void> crateApiAppSignOut();
+
+  Future<ThemeTokens> crateApiThemeThemeTokens({required bool dark});
+
+  Future<UiPreferences> crateApiThemeUiPreferences();
 
   Future<void> crateApiAppUninstallGame({required PlatformInt64 gameId});
 }
@@ -327,6 +392,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "app_status", argNames: []);
 
   @override
+  List<ThemeInfo> crateApiThemeBuiltinThemes() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_theme_info,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiThemeBuiltinThemesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiThemeBuiltinThemesConstMeta =>
+      const TaskConstMeta(debugName: "builtin_themes", argNames: []);
+
+  @override
   Future<void> crateApiAppDownloadCancel({required PlatformInt64 gameId}) {
     return handler.executeNormal(
       NormalTask(
@@ -336,7 +423,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 7,
             port: port_,
           );
         },
@@ -368,7 +455,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 8,
             port: port_,
           );
         },
@@ -398,7 +485,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 9,
             port: port_,
           );
         },
@@ -426,7 +513,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 10,
             port: port_,
           );
         },
@@ -453,7 +540,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 11,
             port: port_,
           );
         },
@@ -481,7 +568,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 12,
             port: port_,
           );
         },
@@ -503,6 +590,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  int crateApiThemeFrameWindowSize() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_32,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiThemeFrameWindowSizeConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiThemeFrameWindowSizeConstMeta =>
+      const TaskConstMeta(debugName: "frame_window_size", argNames: []);
+
+  @override
   Future<GameDetail> crateApiAppGameDetail({required PlatformInt64 gameId}) {
     return handler.executeNormal(
       NormalTask(
@@ -512,7 +621,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 14,
             port: port_,
           );
         },
@@ -531,31 +640,262 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "game_detail", argNames: ["gameId"]);
 
   @override
-  Future<HomeModel> crateApiAppHome() {
+  Future<HomeAddOptions> crateApiHomeHomeAddOptions({
+    required HomeSizeClass sizeClass,
+    String? search,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_home_size_class(sizeClass, serializer);
+          sse_encode_opt_String(search, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 15,
             port: port_,
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_home_model,
+          decodeSuccessData: sse_decode_home_add_options,
           decodeErrorData: sse_decode_AnyhowException,
         ),
-        constMeta: kCrateApiAppHomeConstMeta,
-        argValues: [],
+        constMeta: kCrateApiHomeHomeAddOptionsConstMeta,
+        argValues: [sizeClass, search],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiAppHomeConstMeta =>
-      const TaskConstMeta(debugName: "home", argNames: []);
+  TaskConstMeta get kCrateApiHomeHomeAddOptionsConstMeta => const TaskConstMeta(
+    debugName: "home_add_options",
+    argNames: ["sizeClass", "search"],
+  );
+
+  @override
+  Future<HomeLayoutModel> crateApiHomeHomeEdit({
+    required HomeSizeClass sizeClass,
+    required HomeEdit edit,
+    required bool continues,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_home_size_class(sizeClass, serializer);
+          sse_encode_box_autoadd_home_edit(edit, serializer);
+          sse_encode_bool(continues, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_home_layout_model,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiHomeHomeEditConstMeta,
+        argValues: [sizeClass, edit, continues],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHomeHomeEditConstMeta => const TaskConstMeta(
+    debugName: "home_edit",
+    argNames: ["sizeClass", "edit", "continues"],
+  );
+
+  @override
+  Future<HomeLayoutModel> crateApiHomeHomeLayout({
+    required HomeSizeClass sizeClass,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_home_size_class(sizeClass, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_home_layout_model,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiHomeHomeLayoutConstMeta,
+        argValues: [sizeClass],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHomeHomeLayoutConstMeta =>
+      const TaskConstMeta(debugName: "home_layout", argNames: ["sizeClass"]);
+
+  @override
+  Future<HomeLayoutModel> crateApiHomeHomeReset({
+    required HomeSizeClass sizeClass,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_home_size_class(sizeClass, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_home_layout_model,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiHomeHomeResetConstMeta,
+        argValues: [sizeClass],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHomeHomeResetConstMeta =>
+      const TaskConstMeta(debugName: "home_reset", argNames: ["sizeClass"]);
+
+  @override
+  Future<HomeLayoutModel> crateApiHomeHomeSetScrollMode({
+    required HomeSizeClass sizeClass,
+    required HomeScrollMode mode,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_home_size_class(sizeClass, serializer);
+          sse_encode_home_scroll_mode(mode, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_home_layout_model,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiHomeHomeSetScrollModeConstMeta,
+        argValues: [sizeClass, mode],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHomeHomeSetScrollModeConstMeta =>
+      const TaskConstMeta(
+        debugName: "home_set_scroll_mode",
+        argNames: ["sizeClass", "mode"],
+      );
+
+  @override
+  Future<HomeLayoutModel> crateApiHomeHomeSetZoom({
+    required HomeSizeClass sizeClass,
+    required int zoom,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_home_size_class(sizeClass, serializer);
+          sse_encode_u_8(zoom, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_home_layout_model,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiHomeHomeSetZoomConstMeta,
+        argValues: [sizeClass, zoom],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHomeHomeSetZoomConstMeta => const TaskConstMeta(
+    debugName: "home_set_zoom",
+    argNames: ["sizeClass", "zoom"],
+  );
+
+  @override
+  HomeSizeClass crateApiHomeHomeSizeClass({
+    required HomeDeviceKind device,
+    required double shortestSide,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_home_device_kind(device, serializer);
+          sse_encode_f_64(shortestSide, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_home_size_class,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiHomeHomeSizeClassConstMeta,
+        argValues: [device, shortestSide],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHomeHomeSizeClassConstMeta => const TaskConstMeta(
+    debugName: "home_size_class",
+    argNames: ["device", "shortestSide"],
+  );
+
+  @override
+  Future<HomeLayoutModel> crateApiHomeHomeUndo({
+    required HomeSizeClass sizeClass,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_home_size_class(sizeClass, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 22,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_home_layout_model,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiHomeHomeUndoConstMeta,
+        argValues: [sizeClass],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHomeHomeUndoConstMeta =>
+      const TaskConstMeta(debugName: "home_undo", argNames: ["sizeClass"]);
 
   @override
   Future<void> crateApiAppInitApp() {
@@ -566,7 +906,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 23,
             port: port_,
           );
         },
@@ -600,7 +940,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 24,
             port: port_,
           );
         },
@@ -629,7 +969,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 25,
             port: port_,
           );
         },
@@ -657,7 +997,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 26,
             port: port_,
           );
         },
@@ -684,7 +1024,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 27,
             port: port_,
           );
         },
@@ -712,7 +1052,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 28,
             port: port_,
           );
         },
@@ -744,7 +1084,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 29,
             port: port_,
           );
         },
@@ -773,7 +1113,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 30,
             port: port_,
           );
         },
@@ -792,6 +1132,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "pending_conflicts", argNames: []);
 
   @override
+  Future<PerformanceStatus> crateApiThemePerformanceStatus() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 31,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_performance_status,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiThemePerformanceStatusConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiThemePerformanceStatusConstMeta =>
+      const TaskConstMeta(debugName: "performance_status", argNames: []);
+
+  @override
   Future<List<PlatformTile>> crateApiAppPlatforms() {
     return handler.executeNormal(
       NormalTask(
@@ -800,7 +1167,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 32,
             port: port_,
           );
         },
@@ -832,7 +1199,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 33,
             port: port_,
           );
         },
@@ -853,6 +1220,69 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<BenchmarkResult> crateApiThemeRecordBenchmark({
+    required FrameSample sample,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_frame_sample(sample, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_benchmark_result,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiThemeRecordBenchmarkConstMeta,
+        argValues: [sample],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiThemeRecordBenchmarkConstMeta =>
+      const TaskConstMeta(debugName: "record_benchmark", argNames: ["sample"]);
+
+  @override
+  Future<PerformanceStatus> crateApiThemeReportFrameTimes({
+    required FrameSample sample,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_frame_sample(sample, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 35,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_performance_status,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiThemeReportFrameTimesConstMeta,
+        argValues: [sample],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiThemeReportFrameTimesConstMeta =>
+      const TaskConstMeta(
+        debugName: "report_frame_times",
+        argNames: ["sample"],
+      );
+
+  @override
   Future<List<EmulatorInfo>> crateApiAppRescanEmulators() {
     return handler.executeNormal(
       NormalTask(
@@ -861,7 +1291,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 36,
             port: port_,
           );
         },
@@ -893,7 +1323,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 37,
             port: port_,
           );
         },
@@ -927,7 +1357,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 38,
             port: port_,
           );
         },
@@ -962,7 +1392,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 39,
             port: port_,
           );
         },
@@ -983,6 +1413,70 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<void> crateApiThemeSetPageLayout({
+    required String page,
+    String? layout,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(page, serializer);
+          sse_encode_opt_String(layout, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 40,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiThemeSetPageLayoutConstMeta,
+        argValues: [page, layout],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiThemeSetPageLayoutConstMeta => const TaskConstMeta(
+    debugName: "set_page_layout",
+    argNames: ["page", "layout"],
+  );
+
+  @override
+  Future<UiPreferences> crateApiThemeSetUiPreferences({
+    required UiPreferences prefs,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_ui_preferences(prefs, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 41,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_ui_preferences,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiThemeSetUiPreferencesConstMeta,
+        argValues: [prefs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiThemeSetUiPreferencesConstMeta =>
+      const TaskConstMeta(debugName: "set_ui_preferences", argNames: ["prefs"]);
+
+  @override
   Future<SettingsModel> crateApiAppSettings() {
     return handler.executeNormal(
       NormalTask(
@@ -991,7 +1485,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 42,
             port: port_,
           );
         },
@@ -1018,7 +1512,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 43,
             port: port_,
           );
         },
@@ -1037,6 +1531,61 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "sign_out", argNames: []);
 
   @override
+  Future<ThemeTokens> crateApiThemeThemeTokens({required bool dark}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_bool(dark, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 44,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_theme_tokens,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiThemeThemeTokensConstMeta,
+        argValues: [dark],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiThemeThemeTokensConstMeta =>
+      const TaskConstMeta(debugName: "theme_tokens", argNames: ["dark"]);
+
+  @override
+  Future<UiPreferences> crateApiThemeUiPreferences() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 45,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_ui_preferences,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiThemeUiPreferencesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiThemeUiPreferencesConstMeta =>
+      const TaskConstMeta(debugName: "ui_preferences", argNames: []);
+
+  @override
   Future<void> crateApiAppUninstallGame({required PlatformInt64 gameId}) {
     return handler.executeNormal(
       NormalTask(
@@ -1046,7 +1595,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 46,
             port: port_,
           );
         },
@@ -1142,6 +1691,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BenchmarkResult dco_decode_benchmark_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return BenchmarkResult(
+      verdict: dco_decode_benchmark_verdict(arr[0]),
+      frames: dco_decode_u_32(arr[1]),
+      p90Ms: dco_decode_f_64(arr[2]),
+      budgetMs: dco_decode_f_64(arr[3]),
+    );
+  }
+
+  @protected
+  BenchmarkVerdict dco_decode_benchmark_verdict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return BenchmarkVerdict.values[raw as int];
+  }
+
+  @protected
   bool dco_decode_bool(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as bool;
@@ -1154,15 +1723,87 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool dco_decode_box_autoadd_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
+
+  @protected
+  ButtonHintsPref dco_decode_box_autoadd_button_hints_pref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_button_hints_pref(raw);
+  }
+
+  @protected
   ConflictInfo dco_decode_box_autoadd_conflict_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_conflict_info(raw);
   }
 
   @protected
+  DownloadItem dco_decode_box_autoadd_download_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_download_item(raw);
+  }
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  FontToken dco_decode_box_autoadd_font_token(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_font_token(raw);
+  }
+
+  @protected
+  FrameSample dco_decode_box_autoadd_frame_sample(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_frame_sample(raw);
+  }
+
+  @protected
   GameTile dco_decode_box_autoadd_game_tile(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_game_tile(raw);
+  }
+
+  @protected
+  HomeCell dco_decode_box_autoadd_home_cell(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_home_cell(raw);
+  }
+
+  @protected
+  HomeEdit dco_decode_box_autoadd_home_edit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_home_edit(raw);
+  }
+
+  @protected
+  HomeFolder dco_decode_box_autoadd_home_folder(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_home_folder(raw);
+  }
+
+  @protected
+  HomeTileRef dco_decode_box_autoadd_home_tile_ref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_home_tile_ref(raw);
+  }
+
+  @protected
+  HomeTileSize dco_decode_box_autoadd_home_tile_size(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_home_tile_size(raw);
+  }
+
+  @protected
+  HomeWidget dco_decode_box_autoadd_home_widget(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_home_widget(raw);
   }
 
   @protected
@@ -1208,9 +1849,62 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int dco_decode_box_autoadd_u_16(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  UiPreferences dco_decode_box_autoadd_ui_preferences(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_ui_preferences(raw);
+  }
+
+  @protected
+  ButtonHintsPref dco_decode_button_hints_pref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ButtonHintsPref.values[raw as int];
+  }
+
+  @protected
+  ColorTokens dco_decode_color_tokens(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 25)
+      throw Exception('unexpected arr length: expect 25 but see ${arr.length}');
+    return ColorTokens(
+      background: dco_decode_u_32(arr[0]),
+      wallpaper: dco_decode_list_prim_u_32_strict(arr[1]),
+      wallpaperGlows: dco_decode_list_prim_u_32_strict(arr[2]),
+      surface: dco_decode_u_32(arr[3]),
+      surfaceStrong: dco_decode_u_32(arr[4]),
+      surfaceVariant: dco_decode_u_32(arr[5]),
+      onSurface: dco_decode_u_32(arr[6]),
+      onSurfaceMuted: dco_decode_u_32(arr[7]),
+      onSurfaceFaint: dco_decode_u_32(arr[8]),
+      accent: dco_decode_list_prim_u_32_strict(arr[9]),
+      onAccent: dco_decode_u_32(arr[10]),
+      focus: dco_decode_list_prim_u_32_strict(arr[11]),
+      focusGlow: dco_decode_u_32(arr[12]),
+      favorite: dco_decode_u_32(arr[13]),
+      success: dco_decode_u_32(arr[14]),
+      warning: dco_decode_u_32(arr[15]),
+      error: dco_decode_u_32(arr[16]),
+      info: dco_decode_u_32(arr[17]),
+      divider: dco_decode_u_32(arr[18]),
+      shadow: dco_decode_u_32(arr[19]),
+      scrim: dco_decode_u_32(arr[20]),
+      tileBackground: dco_decode_u_32(arr[21]),
+      tileBorder: dco_decode_u_32(arr[22]),
+      onArt: dco_decode_u_32(arr[23]),
+      artScrim: dco_decode_u_32(arr[24]),
+    );
   }
 
   @protected
@@ -1288,6 +1982,85 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  FocusStyleToken dco_decode_focus_style_token(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FocusStyleToken.values[raw as int];
+  }
+
+  @protected
+  FocusTokens dco_decode_focus_tokens(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return FocusTokens(
+      style: dco_decode_focus_style_token(arr[0]),
+      width: dco_decode_f_64(arr[1]),
+      gap: dco_decode_f_64(arr[2]),
+      gradient: dco_decode_list_prim_u_32_strict(arr[3]),
+      glow: dco_decode_u_32(arr[4]),
+      glowRadius: dco_decode_f_64(arr[5]),
+      scale: dco_decode_f_64(arr[6]),
+    );
+  }
+
+  @protected
+  FolderColor dco_decode_folder_color(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return FolderColor(
+      key: dco_decode_String(arr[0]),
+      colors: dco_decode_list_prim_u_32_strict(arr[1]),
+    );
+  }
+
+  @protected
+  FontFileToken dco_decode_font_file_token(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return FontFileToken(
+      asset: dco_decode_String(arr[0]),
+      weight: dco_decode_opt_box_autoadd_u_16(arr[1]),
+    );
+  }
+
+  @protected
+  FontToken dco_decode_font_token(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return FontToken(
+      requested: dco_decode_String(arr[0]),
+      family: dco_decode_opt_String(arr[1]),
+      files: dco_decode_list_font_file_token(arr[2]),
+      variable: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
+  FrameSample dco_decode_frame_sample(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return FrameSample(
+      frameCostsUs: dco_decode_list_prim_u_32_strict(arr[0]),
+      refreshHz: dco_decode_f_64(arr[1]),
+    );
+  }
+
+  @protected
   GameDetail dco_decode_game_detail(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1332,18 +2105,259 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  HomeModel dco_decode_home_model(dynamic raw) {
+  HeroStyleToken dco_decode_hero_style_token(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return HeroStyleToken.values[raw as int];
+  }
+
+  @protected
+  HomeAddItem dco_decode_home_add_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return HomeAddItem(
+      tile: dco_decode_home_tile_ref(arr[0]),
+      onHome: dco_decode_bool(arr[1]),
+      content: dco_decode_home_tile_content(arr[2]),
+    );
+  }
+
+  @protected
+  HomeAddOptions dco_decode_home_add_options(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 5)
       throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return HomeModel(
-      continuePlaying: dco_decode_opt_box_autoadd_game_tile(arr[0]),
-      recentlyPlayed: dco_decode_list_game_tile(arr[1]),
-      recentlyAdded: dco_decode_list_game_tile(arr[2]),
-      platforms: dco_decode_list_platform_tile(arr[3]),
-      syncProgress: dco_decode_opt_box_autoadd_sync_progress(arr[4]),
+    return HomeAddOptions(
+      widgets: dco_decode_list_home_add_item(arr[0]),
+      smartFolders: dco_decode_list_home_add_item(arr[1]),
+      platforms: dco_decode_list_home_add_item(arr[2]),
+      collections: dco_decode_list_home_add_item(arr[3]),
+      games: dco_decode_list_home_add_item(arr[4]),
     );
+  }
+
+  @protected
+  HomeCell dco_decode_home_cell(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return HomeCell(col: dco_decode_i_32(arr[0]), row: dco_decode_i_32(arr[1]));
+  }
+
+  @protected
+  HomeDeviceKind dco_decode_home_device_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return HomeDeviceKind.values[raw as int];
+  }
+
+  @protected
+  HomeDirection dco_decode_home_direction(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return HomeDirection.values[raw as int];
+  }
+
+  @protected
+  HomeEdit dco_decode_home_edit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return HomeEdit_Move(
+          tileId: dco_decode_String(raw[1]),
+          col: dco_decode_i_32(raw[2]),
+          row: dco_decode_i_32(raw[3]),
+        );
+      case 1:
+        return HomeEdit_Nudge(
+          tileId: dco_decode_String(raw[1]),
+          direction: dco_decode_home_direction(raw[2]),
+        );
+      case 2:
+        return HomeEdit_Resize(
+          tileId: dco_decode_String(raw[1]),
+          size: dco_decode_home_tile_size(raw[2]),
+        );
+      case 3:
+        return HomeEdit_Add(
+          tile: dco_decode_box_autoadd_home_tile_ref(raw[1]),
+          near: dco_decode_opt_box_autoadd_home_cell(raw[2]),
+        );
+      case 4:
+        return HomeEdit_Remove(tileId: dco_decode_String(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  HomeFolder dco_decode_home_folder(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return HomeFolder(
+      name: dco_decode_opt_String(arr[0]),
+      slug: dco_decode_opt_String(arr[1]),
+      color: dco_decode_opt_box_autoadd_u_32(arr[2]),
+      logoPath: dco_decode_opt_String(arr[3]),
+      count: dco_decode_u_32(arr[4]),
+      query: dco_decode_library_query(arr[5]),
+    );
+  }
+
+  @protected
+  HomeLayoutModel dco_decode_home_layout_model(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return HomeLayoutModel(
+      sizeClass: dco_decode_home_size_class(arr[0]),
+      zoom: dco_decode_u_8(arr[1]),
+      rows: dco_decode_u_32(arr[2]),
+      scrollMode: dco_decode_home_scroll_mode(arr[3]),
+      pageColumns: dco_decode_u_32(arr[4]),
+      columns: dco_decode_u_32(arr[5]),
+      edited: dco_decode_bool(arr[6]),
+      canUndo: dco_decode_bool(arr[7]),
+      tiles: dco_decode_list_home_tile(arr[8]),
+      syncProgress: dco_decode_opt_box_autoadd_sync_progress(arr[9]),
+    );
+  }
+
+  @protected
+  HomeScrollMode dco_decode_home_scroll_mode(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return HomeScrollMode.values[raw as int];
+  }
+
+  @protected
+  HomeSizeClass dco_decode_home_size_class(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return HomeSizeClass.values[raw as int];
+  }
+
+  @protected
+  HomeSmartFolder dco_decode_home_smart_folder(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return HomeSmartFolder.values[raw as int];
+  }
+
+  @protected
+  HomeTile dco_decode_home_tile(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return HomeTile(
+      id: dco_decode_String(arr[0]),
+      tile: dco_decode_home_tile_ref(arr[1]),
+      col: dco_decode_u_32(arr[2]),
+      row: dco_decode_u_32(arr[3]),
+      width: dco_decode_u_32(arr[4]),
+      height: dco_decode_u_32(arr[5]),
+      size: dco_decode_home_tile_size(arr[6]),
+      nextSize: dco_decode_opt_box_autoadd_home_tile_size(arr[7]),
+      content: dco_decode_home_tile_content(arr[8]),
+    );
+  }
+
+  @protected
+  HomeTileContent dco_decode_home_tile_content(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return HomeTileContent_Game(
+          game: dco_decode_box_autoadd_game_tile(raw[1]),
+        );
+      case 1:
+        return HomeTileContent_Folder(
+          folder: dco_decode_box_autoadd_home_folder(raw[1]),
+        );
+      case 2:
+        return HomeTileContent_Widget(
+          widget: dco_decode_box_autoadd_home_widget(raw[1]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  HomeTileRef dco_decode_home_tile_ref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return HomeTileRef_Game(gameId: dco_decode_i_64(raw[1]));
+      case 1:
+        return HomeTileRef_Platform(platformId: dco_decode_i_64(raw[1]));
+      case 2:
+        return HomeTileRef_Collection(
+          collectionId: dco_decode_i_64(raw[1]),
+          smart: dco_decode_bool(raw[2]),
+        );
+      case 3:
+        return HomeTileRef_SmartFolder(
+          folder: dco_decode_home_smart_folder(raw[1]),
+        );
+      case 4:
+        return HomeTileRef_Widget(widget: dco_decode_home_widget_kind(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  HomeTileSize dco_decode_home_tile_size(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return HomeTileSize.values[raw as int];
+  }
+
+  @protected
+  HomeWidget dco_decode_home_widget(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return HomeWidget_ContinuePlaying(
+          game: dco_decode_opt_box_autoadd_game_tile(raw[1]),
+        );
+      case 1:
+        return HomeWidget_RecentlyPlayed(
+          games: dco_decode_list_game_tile(raw[1]),
+          query: dco_decode_box_autoadd_library_query(raw[2]),
+        );
+      case 2:
+        return HomeWidget_Downloads(
+          active: dco_decode_u_32(raw[1]),
+          current: dco_decode_opt_box_autoadd_download_item(raw[2]),
+        );
+      case 3:
+        return HomeWidget_SyncStatus(
+          online: dco_decode_bool(raw[1]),
+          waiting: dco_decode_u_32(raw[2]),
+          conflicts: dco_decode_u_32(raw[3]),
+        );
+      case 4:
+        return HomeWidget_Clock();
+      case 5:
+        return HomeWidget_RommStats(
+          games: dco_decode_u_32(raw[1]),
+          platforms: dco_decode_u_32(raw[2]),
+          collections: dco_decode_u_32(raw[3]),
+          installed: dco_decode_u_32(raw[4]),
+          serverVersion: dco_decode_opt_String(raw[5]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  HomeWidgetKind dco_decode_home_widget_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return HomeWidgetKind.values[raw as int];
   }
 
   @protected
@@ -1356,6 +2370,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlatformInt64 dco_decode_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dcoDecodeI64(raw);
+  }
+
+  @protected
+  IconTokens dco_decode_icon_tokens(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return IconTokens(
+      set_: dco_decode_String(arr[0]),
+      style: dco_decode_String(arr[1]),
+      stroke: dco_decode_opt_box_autoadd_f_64(arr[2]),
+    );
   }
 
   @protected
@@ -1384,6 +2411,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  LayoutTokens dco_decode_layout_tokens(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
+    return LayoutTokens(
+      rowsHandheld: dco_decode_u_32(arr[0]),
+      rowsTablet: dco_decode_u_32(arr[1]),
+      rowsDesktop: dco_decode_u_32(arr[2]),
+      rowsTv: dco_decode_u_32(arr[3]),
+      tileShape: dco_decode_tile_shape_token(arr[4]),
+      tileCorner: dco_decode_f_64(arr[5]),
+      tileCornerFallback: dco_decode_f_64(arr[6]),
+      tileBorderWidth: dco_decode_f_64(arr[7]),
+      folderColors: dco_decode_list_folder_color(arr[8]),
+      hero: dco_decode_hero_style_token(arr[9]),
+      pageLayouts: dco_decode_list_page_layout(arr[10]),
+      carouselFocusScale: dco_decode_f_64(arr[11]),
+      tabBarOnTop: dco_decode_bool(arr[12]),
+      hints: dco_decode_button_hints_pref(arr[13]),
+    );
+  }
+
+  @protected
   LibraryPage dco_decode_library_page(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1400,15 +2451,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LibraryQuery dco_decode_library_query(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return LibraryQuery(
       platformId: dco_decode_opt_box_autoadd_i_64(arr[0]),
       collectionId: dco_decode_opt_box_autoadd_i_64(arr[1]),
       search: dco_decode_opt_String(arr[2]),
       installedOnly: dco_decode_bool(arr[3]),
       favoritesOnly: dco_decode_bool(arr[4]),
-      sort: dco_decode_library_sort(arr[5]),
+      played: dco_decode_opt_box_autoadd_bool(arr[5]),
+      sort: dco_decode_library_sort(arr[6]),
     );
   }
 
@@ -1457,9 +2509,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<FolderColor> dco_decode_list_folder_color(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_folder_color).toList();
+  }
+
+  @protected
+  List<FontFileToken> dco_decode_list_font_file_token(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_font_file_token).toList();
+  }
+
+  @protected
   List<GameTile> dco_decode_list_game_tile(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_game_tile).toList();
+  }
+
+  @protected
+  List<HomeAddItem> dco_decode_list_home_add_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_home_add_item).toList();
+  }
+
+  @protected
+  List<HomeTile> dco_decode_list_home_tile(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_home_tile).toList();
   }
 
   @protected
@@ -1469,9 +2545,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<PageLayout> dco_decode_list_page_layout(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_page_layout).toList();
+  }
+
+  @protected
   List<PlatformTile> dco_decode_list_platform_tile(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_platform_tile).toList();
+  }
+
+  @protected
+  Uint32List dco_decode_list_prim_u_32_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Uint32List;
   }
 
   @protected
@@ -1493,6 +2581,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<SoundToken> dco_decode_list_sound_token(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_sound_token).toList();
+  }
+
+  @protected
+  List<ThemeInfo> dco_decode_list_theme_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_theme_info).toList();
+  }
+
+  @protected
+  MotionTokens dco_decode_motion_tokens(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return MotionTokens(
+      fastMs: dco_decode_u_32(arr[0]),
+      mediumMs: dco_decode_u_32(arr[1]),
+      slowMs: dco_decode_u_32(arr[2]),
+      heroMs: dco_decode_u_32(arr[3]),
+      focus: dco_decode_spring_token(arr[4]),
+      snappy: dco_decode_spring_token(arr[5]),
+      gentle: dco_decode_spring_token(arr[6]),
+      calm: dco_decode_spring_token(arr[7]),
+      speed: dco_decode_f_64(arr[8]),
+      reduceMotion: dco_decode_opt_box_autoadd_bool(arr[9]),
+    );
+  }
+
+  @protected
   NavAction dco_decode_nav_action(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return NavAction.values[raw as int];
@@ -1511,9 +2631,51 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool? dco_decode_opt_box_autoadd_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_bool(raw);
+  }
+
+  @protected
+  ButtonHintsPref? dco_decode_opt_box_autoadd_button_hints_pref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_button_hints_pref(raw);
+  }
+
+  @protected
+  DownloadItem? dco_decode_opt_box_autoadd_download_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_download_item(raw);
+  }
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_f_64(raw);
+  }
+
+  @protected
+  FontToken? dco_decode_opt_box_autoadd_font_token(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_font_token(raw);
+  }
+
+  @protected
   GameTile? dco_decode_opt_box_autoadd_game_tile(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_game_tile(raw);
+  }
+
+  @protected
+  HomeCell? dco_decode_opt_box_autoadd_home_cell(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_home_cell(raw);
+  }
+
+  @protected
+  HomeTileSize? dco_decode_opt_box_autoadd_home_tile_size(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_home_tile_size(raw);
   }
 
   @protected
@@ -1541,9 +2703,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int? dco_decode_opt_box_autoadd_u_16(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_16(raw);
+  }
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
+  PageLayout dco_decode_page_layout(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return PageLayout(
+      page: dco_decode_String(arr[0]),
+      layout: dco_decode_String(arr[1]),
+    );
   }
 
   @protected
@@ -1576,6 +2756,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       verificationUrl: dco_decode_String(arr[1]),
       expiresInSecs: dco_decode_u_32(arr[2]),
       intervalSecs: dco_decode_u_32(arr[3]),
+    );
+  }
+
+  @protected
+  PerformanceModePref dco_decode_performance_mode_pref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return PerformanceModePref.values[raw as int];
+  }
+
+  @protected
+  PerformanceStatus dco_decode_performance_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return PerformanceStatus(
+      mode: dco_decode_performance_mode_pref(arr[0]),
+      autoEngaged: dco_decode_bool(arr[1]),
+      effective: dco_decode_bool(arr[2]),
+      monitoring: dco_decode_bool(arr[3]),
+      benchmarkDone: dco_decode_bool(arr[4]),
     );
   }
 
@@ -1639,6 +2840,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       name: dco_decode_String(arr[1]),
       installed: dco_decode_bool(arr[2]),
     );
+  }
+
+  @protected
+  RadiusTokens dco_decode_radius_tokens(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return RadiusTokens(
+      xs: dco_decode_f_64(arr[0]),
+      sm: dco_decode_f_64(arr[1]),
+      md: dco_decode_f_64(arr[2]),
+      lg: dco_decode_f_64(arr[3]),
+      xl: dco_decode_f_64(arr[4]),
+    );
+  }
+
+  @protected
+  ReduceMotionPref dco_decode_reduce_motion_pref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ReduceMotionPref.values[raw as int];
   }
 
   @protected
@@ -1706,6 +2928,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SoundToken dco_decode_sound_token(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SoundToken(
+      event: dco_decode_String(arr[0]),
+      file: dco_decode_opt_String(arr[1]),
+    );
+  }
+
+  @protected
+  SpringToken dco_decode_spring_token(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SpringToken(
+      damping: dco_decode_f_64(arr[0]),
+      frequency: dco_decode_f_64(arr[1]),
+    );
+  }
+
+  @protected
   StartConfig dco_decode_start_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1715,6 +2961,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       dataDir: dco_decode_String(arr[0]),
       defaultLibraryDir: dco_decode_String(arr[1]),
       demoMode: dco_decode_bool(arr[2]),
+    );
+  }
+
+  @protected
+  SurfaceMaterial dco_decode_surface_material(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SurfaceMaterial.values[raw as int];
+  }
+
+  @protected
+  SurfaceTokens dco_decode_surface_tokens(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
+    return SurfaceTokens(
+      material: dco_decode_surface_material(arr[0]),
+      blur: dco_decode_f_64(arr[1]),
+      refraction: dco_decode_f_64(arr[2]),
+      tintMix: dco_decode_f_64(arr[3]),
+      rimWidth: dco_decode_f_64(arr[4]),
+      sheen: dco_decode_f_64(arr[5]),
+      radius: dco_decode_f_64(arr[6]),
+      pillRadius: dco_decode_f_64(arr[7]),
+      glassOnTiles: dco_decode_bool(arr[8]),
+      fill: dco_decode_u_32(arr[9]),
+      fillStrong: dco_decode_u_32(arr[10]),
+      rimColor: dco_decode_u_32(arr[11]),
+      shadowBlur: dco_decode_f_64(arr[12]),
+      shadowOffset: dco_decode_f_64(arr[13]),
     );
   }
 
@@ -1738,6 +3014,132 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ThemeInfo dco_decode_theme_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return ThemeInfo(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      description: dco_decode_String(arr[2]),
+      light: dco_decode_theme_swatch(arr[3]),
+      dark: dco_decode_theme_swatch(arr[4]),
+      displayFamily: dco_decode_String(arr[5]),
+      displayBundled: dco_decode_bool(arr[6]),
+      tileShape: dco_decode_tile_shape_token(arr[7]),
+      tileCorner: dco_decode_f_64(arr[8]),
+      panelRadius: dco_decode_f_64(arr[9]),
+    );
+  }
+
+  @protected
+  ThemeModePref dco_decode_theme_mode_pref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ThemeModePref.values[raw as int];
+  }
+
+  @protected
+  ThemeSwatch dco_decode_theme_swatch(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return ThemeSwatch(
+      background: dco_decode_u_32(arr[0]),
+      surface: dco_decode_u_32(arr[1]),
+      glassTint: dco_decode_u_32(arr[2]),
+      onSurface: dco_decode_u_32(arr[3]),
+      onSurfaceMuted: dco_decode_u_32(arr[4]),
+      accent: dco_decode_list_prim_u_32_strict(arr[5]),
+      onAccent: dco_decode_u_32(arr[6]),
+      focus: dco_decode_list_prim_u_32_strict(arr[7]),
+      tileBackground: dco_decode_u_32(arr[8]),
+      tileBorder: dco_decode_u_32(arr[9]),
+    );
+  }
+
+  @protected
+  ThemeTokens dco_decode_theme_tokens(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
+    return ThemeTokens(
+      themeId: dco_decode_String(arr[0]),
+      themeName: dco_decode_String(arr[1]),
+      dark: dco_decode_bool(arr[2]),
+      colors: dco_decode_color_tokens(arr[3]),
+      focusWash: dco_decode_f_64(arr[4]),
+      surface: dco_decode_surface_tokens(arr[5]),
+      radii: dco_decode_radius_tokens(arr[6]),
+      focus: dco_decode_focus_tokens(arr[7]),
+      typography: dco_decode_typography_tokens(arr[8]),
+      icons: dco_decode_icon_tokens(arr[9]),
+      motion: dco_decode_motion_tokens(arr[10]),
+      layout: dco_decode_layout_tokens(arr[11]),
+      sounds: dco_decode_list_sound_token(arr[12]),
+      performanceMode: dco_decode_bool(arr[13]),
+    );
+  }
+
+  @protected
+  TileShapeToken dco_decode_tile_shape_token(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return TileShapeToken.values[raw as int];
+  }
+
+  @protected
+  TypeStyleToken dco_decode_type_style_token(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return TypeStyleToken(
+      size: dco_decode_f_64(arr[0]),
+      weight: dco_decode_u_16(arr[1]),
+      tracking: dco_decode_f_64(arr[2]),
+      height: dco_decode_opt_box_autoadd_f_64(arr[3]),
+    );
+  }
+
+  @protected
+  TypographyTokens dco_decode_typography_tokens(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 20)
+      throw Exception('unexpected arr length: expect 20 but see ${arr.length}');
+    return TypographyTokens(
+      display: dco_decode_opt_box_autoadd_font_token(arr[0]),
+      body: dco_decode_opt_box_autoadd_font_token(arr[1]),
+      mono: dco_decode_opt_box_autoadd_font_token(arr[2]),
+      scale: dco_decode_f_64(arr[3]),
+      displayTight: dco_decode_f_64(arr[4]),
+      displayLarge: dco_decode_type_style_token(arr[5]),
+      displayMedium: dco_decode_type_style_token(arr[6]),
+      displaySmall: dco_decode_type_style_token(arr[7]),
+      headlineLarge: dco_decode_type_style_token(arr[8]),
+      headlineMedium: dco_decode_type_style_token(arr[9]),
+      headlineSmall: dco_decode_type_style_token(arr[10]),
+      titleLarge: dco_decode_type_style_token(arr[11]),
+      titleMedium: dco_decode_type_style_token(arr[12]),
+      titleSmall: dco_decode_type_style_token(arr[13]),
+      bodyLarge: dco_decode_type_style_token(arr[14]),
+      bodyMedium: dco_decode_type_style_token(arr[15]),
+      bodySmall: dco_decode_type_style_token(arr[16]),
+      labelLarge: dco_decode_type_style_token(arr[17]),
+      labelMedium: dco_decode_type_style_token(arr[18]),
+      labelSmall: dco_decode_type_style_token(arr[19]),
+    );
+  }
+
+  @protected
+  int dco_decode_u_16(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
   int dco_decode_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -1753,6 +3155,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int dco_decode_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  UiPreferences dco_decode_ui_preferences(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return UiPreferences(
+      theme: dco_decode_String(arr[0]),
+      themeMode: dco_decode_theme_mode_pref(arr[1]),
+      accent: dco_decode_opt_String(arr[2]),
+      motionSpeed: dco_decode_f_64(arr[3]),
+      reduceMotion: dco_decode_reduce_motion_pref(arr[4]),
+      performanceMode: dco_decode_performance_mode_pref(arr[5]),
+      buttonHints: dco_decode_opt_box_autoadd_button_hints_pref(arr[6]),
+      nintendoLayout: dco_decode_bool(arr[7]),
+      pageLayouts: dco_decode_list_page_layout(arr[8]),
+    );
   }
 
   @protected
@@ -1852,6 +3273,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BenchmarkResult sse_decode_benchmark_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_verdict = sse_decode_benchmark_verdict(deserializer);
+    var var_frames = sse_decode_u_32(deserializer);
+    var var_p90Ms = sse_decode_f_64(deserializer);
+    var var_budgetMs = sse_decode_f_64(deserializer);
+    return BenchmarkResult(
+      verdict: var_verdict,
+      frames: var_frames,
+      p90Ms: var_p90Ms,
+      budgetMs: var_budgetMs,
+    );
+  }
+
+  @protected
+  BenchmarkVerdict sse_decode_benchmark_verdict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return BenchmarkVerdict.values[inner];
+  }
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8() != 0;
@@ -1864,6 +3307,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_bool(deserializer));
+  }
+
+  @protected
+  ButtonHintsPref sse_decode_box_autoadd_button_hints_pref(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_button_hints_pref(deserializer));
+  }
+
+  @protected
   ConflictInfo sse_decode_box_autoadd_conflict_info(
     SseDeserializer deserializer,
   ) {
@@ -1872,9 +3329,77 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DownloadItem sse_decode_box_autoadd_download_item(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_download_item(deserializer));
+  }
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_f_64(deserializer));
+  }
+
+  @protected
+  FontToken sse_decode_box_autoadd_font_token(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_font_token(deserializer));
+  }
+
+  @protected
+  FrameSample sse_decode_box_autoadd_frame_sample(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_frame_sample(deserializer));
+  }
+
+  @protected
   GameTile sse_decode_box_autoadd_game_tile(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_game_tile(deserializer));
+  }
+
+  @protected
+  HomeCell sse_decode_box_autoadd_home_cell(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_home_cell(deserializer));
+  }
+
+  @protected
+  HomeEdit sse_decode_box_autoadd_home_edit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_home_edit(deserializer));
+  }
+
+  @protected
+  HomeFolder sse_decode_box_autoadd_home_folder(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_home_folder(deserializer));
+  }
+
+  @protected
+  HomeTileRef sse_decode_box_autoadd_home_tile_ref(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_home_tile_ref(deserializer));
+  }
+
+  @protected
+  HomeTileSize sse_decode_box_autoadd_home_tile_size(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_home_tile_size(deserializer));
+  }
+
+  @protected
+  HomeWidget sse_decode_box_autoadd_home_widget(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_home_widget(deserializer));
   }
 
   @protected
@@ -1930,9 +3455,87 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int sse_decode_box_autoadd_u_16(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_16(deserializer));
+  }
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
+  UiPreferences sse_decode_box_autoadd_ui_preferences(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_ui_preferences(deserializer));
+  }
+
+  @protected
+  ButtonHintsPref sse_decode_button_hints_pref(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ButtonHintsPref.values[inner];
+  }
+
+  @protected
+  ColorTokens sse_decode_color_tokens(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_background = sse_decode_u_32(deserializer);
+    var var_wallpaper = sse_decode_list_prim_u_32_strict(deserializer);
+    var var_wallpaperGlows = sse_decode_list_prim_u_32_strict(deserializer);
+    var var_surface = sse_decode_u_32(deserializer);
+    var var_surfaceStrong = sse_decode_u_32(deserializer);
+    var var_surfaceVariant = sse_decode_u_32(deserializer);
+    var var_onSurface = sse_decode_u_32(deserializer);
+    var var_onSurfaceMuted = sse_decode_u_32(deserializer);
+    var var_onSurfaceFaint = sse_decode_u_32(deserializer);
+    var var_accent = sse_decode_list_prim_u_32_strict(deserializer);
+    var var_onAccent = sse_decode_u_32(deserializer);
+    var var_focus = sse_decode_list_prim_u_32_strict(deserializer);
+    var var_focusGlow = sse_decode_u_32(deserializer);
+    var var_favorite = sse_decode_u_32(deserializer);
+    var var_success = sse_decode_u_32(deserializer);
+    var var_warning = sse_decode_u_32(deserializer);
+    var var_error = sse_decode_u_32(deserializer);
+    var var_info = sse_decode_u_32(deserializer);
+    var var_divider = sse_decode_u_32(deserializer);
+    var var_shadow = sse_decode_u_32(deserializer);
+    var var_scrim = sse_decode_u_32(deserializer);
+    var var_tileBackground = sse_decode_u_32(deserializer);
+    var var_tileBorder = sse_decode_u_32(deserializer);
+    var var_onArt = sse_decode_u_32(deserializer);
+    var var_artScrim = sse_decode_u_32(deserializer);
+    return ColorTokens(
+      background: var_background,
+      wallpaper: var_wallpaper,
+      wallpaperGlows: var_wallpaperGlows,
+      surface: var_surface,
+      surfaceStrong: var_surfaceStrong,
+      surfaceVariant: var_surfaceVariant,
+      onSurface: var_onSurface,
+      onSurfaceMuted: var_onSurfaceMuted,
+      onSurfaceFaint: var_onSurfaceFaint,
+      accent: var_accent,
+      onAccent: var_onAccent,
+      focus: var_focus,
+      focusGlow: var_focusGlow,
+      favorite: var_favorite,
+      success: var_success,
+      warning: var_warning,
+      error: var_error,
+      info: var_info,
+      divider: var_divider,
+      shadow: var_shadow,
+      scrim: var_scrim,
+      tileBackground: var_tileBackground,
+      tileBorder: var_tileBorder,
+      onArt: var_onArt,
+      artScrim: var_artScrim,
+    );
   }
 
   @protected
@@ -2023,6 +3626,82 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
+  }
+
+  @protected
+  FocusStyleToken sse_decode_focus_style_token(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return FocusStyleToken.values[inner];
+  }
+
+  @protected
+  FocusTokens sse_decode_focus_tokens(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_style = sse_decode_focus_style_token(deserializer);
+    var var_width = sse_decode_f_64(deserializer);
+    var var_gap = sse_decode_f_64(deserializer);
+    var var_gradient = sse_decode_list_prim_u_32_strict(deserializer);
+    var var_glow = sse_decode_u_32(deserializer);
+    var var_glowRadius = sse_decode_f_64(deserializer);
+    var var_scale = sse_decode_f_64(deserializer);
+    return FocusTokens(
+      style: var_style,
+      width: var_width,
+      gap: var_gap,
+      gradient: var_gradient,
+      glow: var_glow,
+      glowRadius: var_glowRadius,
+      scale: var_scale,
+    );
+  }
+
+  @protected
+  FolderColor sse_decode_folder_color(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_colors = sse_decode_list_prim_u_32_strict(deserializer);
+    return FolderColor(key: var_key, colors: var_colors);
+  }
+
+  @protected
+  FontFileToken sse_decode_font_file_token(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_asset = sse_decode_String(deserializer);
+    var var_weight = sse_decode_opt_box_autoadd_u_16(deserializer);
+    return FontFileToken(asset: var_asset, weight: var_weight);
+  }
+
+  @protected
+  FontToken sse_decode_font_token(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_requested = sse_decode_String(deserializer);
+    var var_family = sse_decode_opt_String(deserializer);
+    var var_files = sse_decode_list_font_file_token(deserializer);
+    var var_variable = sse_decode_bool(deserializer);
+    return FontToken(
+      requested: var_requested,
+      family: var_family,
+      files: var_files,
+      variable: var_variable,
+    );
+  }
+
+  @protected
+  FrameSample sse_decode_frame_sample(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_frameCostsUs = sse_decode_list_prim_u_32_strict(deserializer);
+    var var_refreshHz = sse_decode_f_64(deserializer);
+    return FrameSample(
+      frameCostsUs: var_frameCostsUs,
+      refreshHz: var_refreshHz,
+    );
+  }
+
+  @protected
   GameDetail sse_decode_game_detail(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_tile = sse_decode_game_tile(deserializer);
@@ -2085,24 +3764,299 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  HomeModel sse_decode_home_model(SseDeserializer deserializer) {
+  HeroStyleToken sse_decode_hero_style_token(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_continuePlaying = sse_decode_opt_box_autoadd_game_tile(
-      deserializer,
+    var inner = sse_decode_i_32(deserializer);
+    return HeroStyleToken.values[inner];
+  }
+
+  @protected
+  HomeAddItem sse_decode_home_add_item(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_tile = sse_decode_home_tile_ref(deserializer);
+    var var_onHome = sse_decode_bool(deserializer);
+    var var_content = sse_decode_home_tile_content(deserializer);
+    return HomeAddItem(
+      tile: var_tile,
+      onHome: var_onHome,
+      content: var_content,
     );
-    var var_recentlyPlayed = sse_decode_list_game_tile(deserializer);
-    var var_recentlyAdded = sse_decode_list_game_tile(deserializer);
-    var var_platforms = sse_decode_list_platform_tile(deserializer);
+  }
+
+  @protected
+  HomeAddOptions sse_decode_home_add_options(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_widgets = sse_decode_list_home_add_item(deserializer);
+    var var_smartFolders = sse_decode_list_home_add_item(deserializer);
+    var var_platforms = sse_decode_list_home_add_item(deserializer);
+    var var_collections = sse_decode_list_home_add_item(deserializer);
+    var var_games = sse_decode_list_home_add_item(deserializer);
+    return HomeAddOptions(
+      widgets: var_widgets,
+      smartFolders: var_smartFolders,
+      platforms: var_platforms,
+      collections: var_collections,
+      games: var_games,
+    );
+  }
+
+  @protected
+  HomeCell sse_decode_home_cell(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_col = sse_decode_i_32(deserializer);
+    var var_row = sse_decode_i_32(deserializer);
+    return HomeCell(col: var_col, row: var_row);
+  }
+
+  @protected
+  HomeDeviceKind sse_decode_home_device_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return HomeDeviceKind.values[inner];
+  }
+
+  @protected
+  HomeDirection sse_decode_home_direction(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return HomeDirection.values[inner];
+  }
+
+  @protected
+  HomeEdit sse_decode_home_edit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_tileId = sse_decode_String(deserializer);
+        var var_col = sse_decode_i_32(deserializer);
+        var var_row = sse_decode_i_32(deserializer);
+        return HomeEdit_Move(tileId: var_tileId, col: var_col, row: var_row);
+      case 1:
+        var var_tileId = sse_decode_String(deserializer);
+        var var_direction = sse_decode_home_direction(deserializer);
+        return HomeEdit_Nudge(tileId: var_tileId, direction: var_direction);
+      case 2:
+        var var_tileId = sse_decode_String(deserializer);
+        var var_size = sse_decode_home_tile_size(deserializer);
+        return HomeEdit_Resize(tileId: var_tileId, size: var_size);
+      case 3:
+        var var_tile = sse_decode_box_autoadd_home_tile_ref(deserializer);
+        var var_near = sse_decode_opt_box_autoadd_home_cell(deserializer);
+        return HomeEdit_Add(tile: var_tile, near: var_near);
+      case 4:
+        var var_tileId = sse_decode_String(deserializer);
+        return HomeEdit_Remove(tileId: var_tileId);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  HomeFolder sse_decode_home_folder(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_opt_String(deserializer);
+    var var_slug = sse_decode_opt_String(deserializer);
+    var var_color = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_logoPath = sse_decode_opt_String(deserializer);
+    var var_count = sse_decode_u_32(deserializer);
+    var var_query = sse_decode_library_query(deserializer);
+    return HomeFolder(
+      name: var_name,
+      slug: var_slug,
+      color: var_color,
+      logoPath: var_logoPath,
+      count: var_count,
+      query: var_query,
+    );
+  }
+
+  @protected
+  HomeLayoutModel sse_decode_home_layout_model(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sizeClass = sse_decode_home_size_class(deserializer);
+    var var_zoom = sse_decode_u_8(deserializer);
+    var var_rows = sse_decode_u_32(deserializer);
+    var var_scrollMode = sse_decode_home_scroll_mode(deserializer);
+    var var_pageColumns = sse_decode_u_32(deserializer);
+    var var_columns = sse_decode_u_32(deserializer);
+    var var_edited = sse_decode_bool(deserializer);
+    var var_canUndo = sse_decode_bool(deserializer);
+    var var_tiles = sse_decode_list_home_tile(deserializer);
     var var_syncProgress = sse_decode_opt_box_autoadd_sync_progress(
       deserializer,
     );
-    return HomeModel(
-      continuePlaying: var_continuePlaying,
-      recentlyPlayed: var_recentlyPlayed,
-      recentlyAdded: var_recentlyAdded,
-      platforms: var_platforms,
+    return HomeLayoutModel(
+      sizeClass: var_sizeClass,
+      zoom: var_zoom,
+      rows: var_rows,
+      scrollMode: var_scrollMode,
+      pageColumns: var_pageColumns,
+      columns: var_columns,
+      edited: var_edited,
+      canUndo: var_canUndo,
+      tiles: var_tiles,
       syncProgress: var_syncProgress,
     );
+  }
+
+  @protected
+  HomeScrollMode sse_decode_home_scroll_mode(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return HomeScrollMode.values[inner];
+  }
+
+  @protected
+  HomeSizeClass sse_decode_home_size_class(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return HomeSizeClass.values[inner];
+  }
+
+  @protected
+  HomeSmartFolder sse_decode_home_smart_folder(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return HomeSmartFolder.values[inner];
+  }
+
+  @protected
+  HomeTile sse_decode_home_tile(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_tile = sse_decode_home_tile_ref(deserializer);
+    var var_col = sse_decode_u_32(deserializer);
+    var var_row = sse_decode_u_32(deserializer);
+    var var_width = sse_decode_u_32(deserializer);
+    var var_height = sse_decode_u_32(deserializer);
+    var var_size = sse_decode_home_tile_size(deserializer);
+    var var_nextSize = sse_decode_opt_box_autoadd_home_tile_size(deserializer);
+    var var_content = sse_decode_home_tile_content(deserializer);
+    return HomeTile(
+      id: var_id,
+      tile: var_tile,
+      col: var_col,
+      row: var_row,
+      width: var_width,
+      height: var_height,
+      size: var_size,
+      nextSize: var_nextSize,
+      content: var_content,
+    );
+  }
+
+  @protected
+  HomeTileContent sse_decode_home_tile_content(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_game = sse_decode_box_autoadd_game_tile(deserializer);
+        return HomeTileContent_Game(game: var_game);
+      case 1:
+        var var_folder = sse_decode_box_autoadd_home_folder(deserializer);
+        return HomeTileContent_Folder(folder: var_folder);
+      case 2:
+        var var_widget = sse_decode_box_autoadd_home_widget(deserializer);
+        return HomeTileContent_Widget(widget: var_widget);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  HomeTileRef sse_decode_home_tile_ref(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_gameId = sse_decode_i_64(deserializer);
+        return HomeTileRef_Game(gameId: var_gameId);
+      case 1:
+        var var_platformId = sse_decode_i_64(deserializer);
+        return HomeTileRef_Platform(platformId: var_platformId);
+      case 2:
+        var var_collectionId = sse_decode_i_64(deserializer);
+        var var_smart = sse_decode_bool(deserializer);
+        return HomeTileRef_Collection(
+          collectionId: var_collectionId,
+          smart: var_smart,
+        );
+      case 3:
+        var var_folder = sse_decode_home_smart_folder(deserializer);
+        return HomeTileRef_SmartFolder(folder: var_folder);
+      case 4:
+        var var_widget = sse_decode_home_widget_kind(deserializer);
+        return HomeTileRef_Widget(widget: var_widget);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  HomeTileSize sse_decode_home_tile_size(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return HomeTileSize.values[inner];
+  }
+
+  @protected
+  HomeWidget sse_decode_home_widget(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_game = sse_decode_opt_box_autoadd_game_tile(deserializer);
+        return HomeWidget_ContinuePlaying(game: var_game);
+      case 1:
+        var var_games = sse_decode_list_game_tile(deserializer);
+        var var_query = sse_decode_box_autoadd_library_query(deserializer);
+        return HomeWidget_RecentlyPlayed(games: var_games, query: var_query);
+      case 2:
+        var var_active = sse_decode_u_32(deserializer);
+        var var_current = sse_decode_opt_box_autoadd_download_item(
+          deserializer,
+        );
+        return HomeWidget_Downloads(active: var_active, current: var_current);
+      case 3:
+        var var_online = sse_decode_bool(deserializer);
+        var var_waiting = sse_decode_u_32(deserializer);
+        var var_conflicts = sse_decode_u_32(deserializer);
+        return HomeWidget_SyncStatus(
+          online: var_online,
+          waiting: var_waiting,
+          conflicts: var_conflicts,
+        );
+      case 4:
+        return HomeWidget_Clock();
+      case 5:
+        var var_games = sse_decode_u_32(deserializer);
+        var var_platforms = sse_decode_u_32(deserializer);
+        var var_collections = sse_decode_u_32(deserializer);
+        var var_installed = sse_decode_u_32(deserializer);
+        var var_serverVersion = sse_decode_opt_String(deserializer);
+        return HomeWidget_RommStats(
+          games: var_games,
+          platforms: var_platforms,
+          collections: var_collections,
+          installed: var_installed,
+          serverVersion: var_serverVersion,
+        );
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  HomeWidgetKind sse_decode_home_widget_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return HomeWidgetKind.values[inner];
   }
 
   @protected
@@ -2115,6 +4069,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
+  IconTokens sse_decode_icon_tokens(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_set_ = sse_decode_String(deserializer);
+    var var_style = sse_decode_String(deserializer);
+    var var_stroke = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return IconTokens(set_: var_set_, style: var_style, stroke: var_stroke);
   }
 
   @protected
@@ -2148,6 +4111,41 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  LayoutTokens sse_decode_layout_tokens(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_rowsHandheld = sse_decode_u_32(deserializer);
+    var var_rowsTablet = sse_decode_u_32(deserializer);
+    var var_rowsDesktop = sse_decode_u_32(deserializer);
+    var var_rowsTv = sse_decode_u_32(deserializer);
+    var var_tileShape = sse_decode_tile_shape_token(deserializer);
+    var var_tileCorner = sse_decode_f_64(deserializer);
+    var var_tileCornerFallback = sse_decode_f_64(deserializer);
+    var var_tileBorderWidth = sse_decode_f_64(deserializer);
+    var var_folderColors = sse_decode_list_folder_color(deserializer);
+    var var_hero = sse_decode_hero_style_token(deserializer);
+    var var_pageLayouts = sse_decode_list_page_layout(deserializer);
+    var var_carouselFocusScale = sse_decode_f_64(deserializer);
+    var var_tabBarOnTop = sse_decode_bool(deserializer);
+    var var_hints = sse_decode_button_hints_pref(deserializer);
+    return LayoutTokens(
+      rowsHandheld: var_rowsHandheld,
+      rowsTablet: var_rowsTablet,
+      rowsDesktop: var_rowsDesktop,
+      rowsTv: var_rowsTv,
+      tileShape: var_tileShape,
+      tileCorner: var_tileCorner,
+      tileCornerFallback: var_tileCornerFallback,
+      tileBorderWidth: var_tileBorderWidth,
+      folderColors: var_folderColors,
+      hero: var_hero,
+      pageLayouts: var_pageLayouts,
+      carouselFocusScale: var_carouselFocusScale,
+      tabBarOnTop: var_tabBarOnTop,
+      hints: var_hints,
+    );
+  }
+
+  @protected
   LibraryPage sse_decode_library_page(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_total = sse_decode_u_32(deserializer);
@@ -2164,6 +4162,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_search = sse_decode_opt_String(deserializer);
     var var_installedOnly = sse_decode_bool(deserializer);
     var var_favoritesOnly = sse_decode_bool(deserializer);
+    var var_played = sse_decode_opt_box_autoadd_bool(deserializer);
     var var_sort = sse_decode_library_sort(deserializer);
     return LibraryQuery(
       platformId: var_platformId,
@@ -2171,6 +4170,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       search: var_search,
       installedOnly: var_installedOnly,
       favoritesOnly: var_favoritesOnly,
+      played: var_played,
       sort: var_sort,
     );
   }
@@ -2252,6 +4252,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<FolderColor> sse_decode_list_folder_color(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FolderColor>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_folder_color(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FontFileToken> sse_decode_list_font_file_token(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FontFileToken>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_font_file_token(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<GameTile> sse_decode_list_game_tile(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -2259,6 +4285,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <GameTile>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_game_tile(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<HomeAddItem> sse_decode_list_home_add_item(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <HomeAddItem>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_home_add_item(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<HomeTile> sse_decode_list_home_tile(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <HomeTile>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_home_tile(deserializer));
     }
     return ans_;
   }
@@ -2278,6 +4330,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<PageLayout> sse_decode_list_page_layout(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PageLayout>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_page_layout(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<PlatformTile> sse_decode_list_platform_tile(
     SseDeserializer deserializer,
   ) {
@@ -2289,6 +4353,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ans_.add(sse_decode_platform_tile(deserializer));
     }
     return ans_;
+  }
+
+  @protected
+  Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getUint32List(len_);
   }
 
   @protected
@@ -2327,6 +4398,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<SoundToken> sse_decode_list_sound_token(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SoundToken>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_sound_token(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ThemeInfo> sse_decode_list_theme_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ThemeInfo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_theme_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  MotionTokens sse_decode_motion_tokens(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_fastMs = sse_decode_u_32(deserializer);
+    var var_mediumMs = sse_decode_u_32(deserializer);
+    var var_slowMs = sse_decode_u_32(deserializer);
+    var var_heroMs = sse_decode_u_32(deserializer);
+    var var_focus = sse_decode_spring_token(deserializer);
+    var var_snappy = sse_decode_spring_token(deserializer);
+    var var_gentle = sse_decode_spring_token(deserializer);
+    var var_calm = sse_decode_spring_token(deserializer);
+    var var_speed = sse_decode_f_64(deserializer);
+    var var_reduceMotion = sse_decode_opt_box_autoadd_bool(deserializer);
+    return MotionTokens(
+      fastMs: var_fastMs,
+      mediumMs: var_mediumMs,
+      slowMs: var_slowMs,
+      heroMs: var_heroMs,
+      focus: var_focus,
+      snappy: var_snappy,
+      gentle: var_gentle,
+      calm: var_calm,
+      speed: var_speed,
+      reduceMotion: var_reduceMotion,
+    );
+  }
+
+  @protected
   NavAction sse_decode_nav_action(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -2352,11 +4474,96 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_bool(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  ButtonHintsPref? sse_decode_opt_box_autoadd_button_hints_pref(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_button_hints_pref(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  DownloadItem? sse_decode_opt_box_autoadd_download_item(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_download_item(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_f_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  FontToken? sse_decode_opt_box_autoadd_font_token(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_font_token(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   GameTile? sse_decode_opt_box_autoadd_game_tile(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_game_tile(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  HomeCell? sse_decode_opt_box_autoadd_home_cell(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_home_cell(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  HomeTileSize? sse_decode_opt_box_autoadd_home_tile_size(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_home_tile_size(deserializer));
     } else {
       return null;
     }
@@ -2411,6 +4618,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_16(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -2419,6 +4637,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     } else {
       return null;
     }
+  }
+
+  @protected
+  PageLayout sse_decode_page_layout(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_page = sse_decode_String(deserializer);
+    var var_layout = sse_decode_String(deserializer);
+    return PageLayout(page: var_page, layout: var_layout);
   }
 
   @protected
@@ -2456,6 +4682,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       verificationUrl: var_verificationUrl,
       expiresInSecs: var_expiresInSecs,
       intervalSecs: var_intervalSecs,
+    );
+  }
+
+  @protected
+  PerformanceModePref sse_decode_performance_mode_pref(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return PerformanceModePref.values[inner];
+  }
+
+  @protected
+  PerformanceStatus sse_decode_performance_status(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_mode = sse_decode_performance_mode_pref(deserializer);
+    var var_autoEngaged = sse_decode_bool(deserializer);
+    var var_effective = sse_decode_bool(deserializer);
+    var var_monitoring = sse_decode_bool(deserializer);
+    var var_benchmarkDone = sse_decode_bool(deserializer);
+    return PerformanceStatus(
+      mode: var_mode,
+      autoEngaged: var_autoEngaged,
+      effective: var_effective,
+      monitoring: var_monitoring,
+      benchmarkDone: var_benchmarkDone,
     );
   }
 
@@ -2522,6 +4776,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       name: var_name,
       installed: var_installed,
     );
+  }
+
+  @protected
+  RadiusTokens sse_decode_radius_tokens(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_xs = sse_decode_f_64(deserializer);
+    var var_sm = sse_decode_f_64(deserializer);
+    var var_md = sse_decode_f_64(deserializer);
+    var var_lg = sse_decode_f_64(deserializer);
+    var var_xl = sse_decode_f_64(deserializer);
+    return RadiusTokens(
+      xs: var_xs,
+      sm: var_sm,
+      md: var_md,
+      lg: var_lg,
+      xl: var_xl,
+    );
+  }
+
+  @protected
+  ReduceMotionPref sse_decode_reduce_motion_pref(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ReduceMotionPref.values[inner];
   }
 
   @protected
@@ -2601,6 +4879,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SoundToken sse_decode_sound_token(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_event = sse_decode_String(deserializer);
+    var var_file = sse_decode_opt_String(deserializer);
+    return SoundToken(event: var_event, file: var_file);
+  }
+
+  @protected
+  SpringToken sse_decode_spring_token(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_damping = sse_decode_f_64(deserializer);
+    var var_frequency = sse_decode_f_64(deserializer);
+    return SpringToken(damping: var_damping, frequency: var_frequency);
+  }
+
+  @protected
   StartConfig sse_decode_start_config(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_dataDir = sse_decode_String(deserializer);
@@ -2610,6 +4904,48 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       dataDir: var_dataDir,
       defaultLibraryDir: var_defaultLibraryDir,
       demoMode: var_demoMode,
+    );
+  }
+
+  @protected
+  SurfaceMaterial sse_decode_surface_material(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SurfaceMaterial.values[inner];
+  }
+
+  @protected
+  SurfaceTokens sse_decode_surface_tokens(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_material = sse_decode_surface_material(deserializer);
+    var var_blur = sse_decode_f_64(deserializer);
+    var var_refraction = sse_decode_f_64(deserializer);
+    var var_tintMix = sse_decode_f_64(deserializer);
+    var var_rimWidth = sse_decode_f_64(deserializer);
+    var var_sheen = sse_decode_f_64(deserializer);
+    var var_radius = sse_decode_f_64(deserializer);
+    var var_pillRadius = sse_decode_f_64(deserializer);
+    var var_glassOnTiles = sse_decode_bool(deserializer);
+    var var_fill = sse_decode_u_32(deserializer);
+    var var_fillStrong = sse_decode_u_32(deserializer);
+    var var_rimColor = sse_decode_u_32(deserializer);
+    var var_shadowBlur = sse_decode_f_64(deserializer);
+    var var_shadowOffset = sse_decode_f_64(deserializer);
+    return SurfaceTokens(
+      material: var_material,
+      blur: var_blur,
+      refraction: var_refraction,
+      tintMix: var_tintMix,
+      rimWidth: var_rimWidth,
+      sheen: var_sheen,
+      radius: var_radius,
+      pillRadius: var_pillRadius,
+      glassOnTiles: var_glassOnTiles,
+      fill: var_fill,
+      fillStrong: var_fillStrong,
+      rimColor: var_rimColor,
+      shadowBlur: var_shadowBlur,
+      shadowOffset: var_shadowOffset,
     );
   }
 
@@ -2630,6 +4966,177 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ThemeInfo sse_decode_theme_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_description = sse_decode_String(deserializer);
+    var var_light = sse_decode_theme_swatch(deserializer);
+    var var_dark = sse_decode_theme_swatch(deserializer);
+    var var_displayFamily = sse_decode_String(deserializer);
+    var var_displayBundled = sse_decode_bool(deserializer);
+    var var_tileShape = sse_decode_tile_shape_token(deserializer);
+    var var_tileCorner = sse_decode_f_64(deserializer);
+    var var_panelRadius = sse_decode_f_64(deserializer);
+    return ThemeInfo(
+      id: var_id,
+      name: var_name,
+      description: var_description,
+      light: var_light,
+      dark: var_dark,
+      displayFamily: var_displayFamily,
+      displayBundled: var_displayBundled,
+      tileShape: var_tileShape,
+      tileCorner: var_tileCorner,
+      panelRadius: var_panelRadius,
+    );
+  }
+
+  @protected
+  ThemeModePref sse_decode_theme_mode_pref(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ThemeModePref.values[inner];
+  }
+
+  @protected
+  ThemeSwatch sse_decode_theme_swatch(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_background = sse_decode_u_32(deserializer);
+    var var_surface = sse_decode_u_32(deserializer);
+    var var_glassTint = sse_decode_u_32(deserializer);
+    var var_onSurface = sse_decode_u_32(deserializer);
+    var var_onSurfaceMuted = sse_decode_u_32(deserializer);
+    var var_accent = sse_decode_list_prim_u_32_strict(deserializer);
+    var var_onAccent = sse_decode_u_32(deserializer);
+    var var_focus = sse_decode_list_prim_u_32_strict(deserializer);
+    var var_tileBackground = sse_decode_u_32(deserializer);
+    var var_tileBorder = sse_decode_u_32(deserializer);
+    return ThemeSwatch(
+      background: var_background,
+      surface: var_surface,
+      glassTint: var_glassTint,
+      onSurface: var_onSurface,
+      onSurfaceMuted: var_onSurfaceMuted,
+      accent: var_accent,
+      onAccent: var_onAccent,
+      focus: var_focus,
+      tileBackground: var_tileBackground,
+      tileBorder: var_tileBorder,
+    );
+  }
+
+  @protected
+  ThemeTokens sse_decode_theme_tokens(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_themeId = sse_decode_String(deserializer);
+    var var_themeName = sse_decode_String(deserializer);
+    var var_dark = sse_decode_bool(deserializer);
+    var var_colors = sse_decode_color_tokens(deserializer);
+    var var_focusWash = sse_decode_f_64(deserializer);
+    var var_surface = sse_decode_surface_tokens(deserializer);
+    var var_radii = sse_decode_radius_tokens(deserializer);
+    var var_focus = sse_decode_focus_tokens(deserializer);
+    var var_typography = sse_decode_typography_tokens(deserializer);
+    var var_icons = sse_decode_icon_tokens(deserializer);
+    var var_motion = sse_decode_motion_tokens(deserializer);
+    var var_layout = sse_decode_layout_tokens(deserializer);
+    var var_sounds = sse_decode_list_sound_token(deserializer);
+    var var_performanceMode = sse_decode_bool(deserializer);
+    return ThemeTokens(
+      themeId: var_themeId,
+      themeName: var_themeName,
+      dark: var_dark,
+      colors: var_colors,
+      focusWash: var_focusWash,
+      surface: var_surface,
+      radii: var_radii,
+      focus: var_focus,
+      typography: var_typography,
+      icons: var_icons,
+      motion: var_motion,
+      layout: var_layout,
+      sounds: var_sounds,
+      performanceMode: var_performanceMode,
+    );
+  }
+
+  @protected
+  TileShapeToken sse_decode_tile_shape_token(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return TileShapeToken.values[inner];
+  }
+
+  @protected
+  TypeStyleToken sse_decode_type_style_token(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_size = sse_decode_f_64(deserializer);
+    var var_weight = sse_decode_u_16(deserializer);
+    var var_tracking = sse_decode_f_64(deserializer);
+    var var_height = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return TypeStyleToken(
+      size: var_size,
+      weight: var_weight,
+      tracking: var_tracking,
+      height: var_height,
+    );
+  }
+
+  @protected
+  TypographyTokens sse_decode_typography_tokens(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_display = sse_decode_opt_box_autoadd_font_token(deserializer);
+    var var_body = sse_decode_opt_box_autoadd_font_token(deserializer);
+    var var_mono = sse_decode_opt_box_autoadd_font_token(deserializer);
+    var var_scale = sse_decode_f_64(deserializer);
+    var var_displayTight = sse_decode_f_64(deserializer);
+    var var_displayLarge = sse_decode_type_style_token(deserializer);
+    var var_displayMedium = sse_decode_type_style_token(deserializer);
+    var var_displaySmall = sse_decode_type_style_token(deserializer);
+    var var_headlineLarge = sse_decode_type_style_token(deserializer);
+    var var_headlineMedium = sse_decode_type_style_token(deserializer);
+    var var_headlineSmall = sse_decode_type_style_token(deserializer);
+    var var_titleLarge = sse_decode_type_style_token(deserializer);
+    var var_titleMedium = sse_decode_type_style_token(deserializer);
+    var var_titleSmall = sse_decode_type_style_token(deserializer);
+    var var_bodyLarge = sse_decode_type_style_token(deserializer);
+    var var_bodyMedium = sse_decode_type_style_token(deserializer);
+    var var_bodySmall = sse_decode_type_style_token(deserializer);
+    var var_labelLarge = sse_decode_type_style_token(deserializer);
+    var var_labelMedium = sse_decode_type_style_token(deserializer);
+    var var_labelSmall = sse_decode_type_style_token(deserializer);
+    return TypographyTokens(
+      display: var_display,
+      body: var_body,
+      mono: var_mono,
+      scale: var_scale,
+      displayTight: var_displayTight,
+      displayLarge: var_displayLarge,
+      displayMedium: var_displayMedium,
+      displaySmall: var_displaySmall,
+      headlineLarge: var_headlineLarge,
+      headlineMedium: var_headlineMedium,
+      headlineSmall: var_headlineSmall,
+      titleLarge: var_titleLarge,
+      titleMedium: var_titleMedium,
+      titleSmall: var_titleSmall,
+      bodyLarge: var_bodyLarge,
+      bodyMedium: var_bodyMedium,
+      bodySmall: var_bodySmall,
+      labelLarge: var_labelLarge,
+      labelMedium: var_labelMedium,
+      labelSmall: var_labelSmall,
+    );
+  }
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint16();
+  }
+
+  @protected
   int sse_decode_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint32();
@@ -2645,6 +5152,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_u_8(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8();
+  }
+
+  @protected
+  UiPreferences sse_decode_ui_preferences(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_theme = sse_decode_String(deserializer);
+    var var_themeMode = sse_decode_theme_mode_pref(deserializer);
+    var var_accent = sse_decode_opt_String(deserializer);
+    var var_motionSpeed = sse_decode_f_64(deserializer);
+    var var_reduceMotion = sse_decode_reduce_motion_pref(deserializer);
+    var var_performanceMode = sse_decode_performance_mode_pref(deserializer);
+    var var_buttonHints = sse_decode_opt_box_autoadd_button_hints_pref(
+      deserializer,
+    );
+    var var_nintendoLayout = sse_decode_bool(deserializer);
+    var var_pageLayouts = sse_decode_list_page_layout(deserializer);
+    return UiPreferences(
+      theme: var_theme,
+      themeMode: var_themeMode,
+      accent: var_accent,
+      motionSpeed: var_motionSpeed,
+      reduceMotion: var_reduceMotion,
+      performanceMode: var_performanceMode,
+      buttonHints: var_buttonHints,
+      nintendoLayout: var_nintendoLayout,
+      pageLayouts: var_pageLayouts,
+    );
   }
 
   @protected
@@ -2740,6 +5274,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_benchmark_result(
+    BenchmarkResult self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_benchmark_verdict(self.verdict, serializer);
+    sse_encode_u_32(self.frames, serializer);
+    sse_encode_f_64(self.p90Ms, serializer);
+    sse_encode_f_64(self.budgetMs, serializer);
+  }
+
+  @protected
+  void sse_encode_benchmark_verdict(
+    BenchmarkVerdict self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self ? 1 : 0);
@@ -2755,6 +5310,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_button_hints_pref(
+    ButtonHintsPref self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_button_hints_pref(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_conflict_info(
     ConflictInfo self,
     SseSerializer serializer,
@@ -2764,12 +5334,99 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_download_item(
+    DownloadItem self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_download_item(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_font_token(
+    FontToken self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_font_token(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_frame_sample(
+    FrameSample self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_frame_sample(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_game_tile(
     GameTile self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_game_tile(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_home_cell(
+    HomeCell self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_home_cell(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_home_edit(
+    HomeEdit self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_home_edit(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_home_folder(
+    HomeFolder self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_home_folder(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_home_tile_ref(
+    HomeTileRef self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_home_tile_ref(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_home_tile_size(
+    HomeTileSize self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_home_tile_size(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_home_widget(
+    HomeWidget self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_home_widget(self, serializer);
   }
 
   @protected
@@ -2833,9 +5490,63 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_16(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_ui_preferences(
+    UiPreferences self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ui_preferences(self, serializer);
+  }
+
+  @protected
+  void sse_encode_button_hints_pref(
+    ButtonHintsPref self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_color_tokens(ColorTokens self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.background, serializer);
+    sse_encode_list_prim_u_32_strict(self.wallpaper, serializer);
+    sse_encode_list_prim_u_32_strict(self.wallpaperGlows, serializer);
+    sse_encode_u_32(self.surface, serializer);
+    sse_encode_u_32(self.surfaceStrong, serializer);
+    sse_encode_u_32(self.surfaceVariant, serializer);
+    sse_encode_u_32(self.onSurface, serializer);
+    sse_encode_u_32(self.onSurfaceMuted, serializer);
+    sse_encode_u_32(self.onSurfaceFaint, serializer);
+    sse_encode_list_prim_u_32_strict(self.accent, serializer);
+    sse_encode_u_32(self.onAccent, serializer);
+    sse_encode_list_prim_u_32_strict(self.focus, serializer);
+    sse_encode_u_32(self.focusGlow, serializer);
+    sse_encode_u_32(self.favorite, serializer);
+    sse_encode_u_32(self.success, serializer);
+    sse_encode_u_32(self.warning, serializer);
+    sse_encode_u_32(self.error, serializer);
+    sse_encode_u_32(self.info, serializer);
+    sse_encode_u_32(self.divider, serializer);
+    sse_encode_u_32(self.shadow, serializer);
+    sse_encode_u_32(self.scrim, serializer);
+    sse_encode_u_32(self.tileBackground, serializer);
+    sse_encode_u_32(self.tileBorder, serializer);
+    sse_encode_u_32(self.onArt, serializer);
+    sse_encode_u_32(self.artScrim, serializer);
   }
 
   @protected
@@ -2896,6 +5607,66 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
+  }
+
+  @protected
+  void sse_encode_focus_style_token(
+    FocusStyleToken self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_focus_tokens(FocusTokens self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_focus_style_token(self.style, serializer);
+    sse_encode_f_64(self.width, serializer);
+    sse_encode_f_64(self.gap, serializer);
+    sse_encode_list_prim_u_32_strict(self.gradient, serializer);
+    sse_encode_u_32(self.glow, serializer);
+    sse_encode_f_64(self.glowRadius, serializer);
+    sse_encode_f_64(self.scale, serializer);
+  }
+
+  @protected
+  void sse_encode_folder_color(FolderColor self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_list_prim_u_32_strict(self.colors, serializer);
+  }
+
+  @protected
+  void sse_encode_font_file_token(
+    FontFileToken self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.asset, serializer);
+    sse_encode_opt_box_autoadd_u_16(self.weight, serializer);
+  }
+
+  @protected
+  void sse_encode_font_token(FontToken self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.requested, serializer);
+    sse_encode_opt_String(self.family, serializer);
+    sse_encode_list_font_file_token(self.files, serializer);
+    sse_encode_bool(self.variable, serializer);
+  }
+
+  @protected
+  void sse_encode_frame_sample(FrameSample self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_32_strict(self.frameCostsUs, serializer);
+    sse_encode_f_64(self.refreshHz, serializer);
+  }
+
+  @protected
   void sse_encode_game_detail(GameDetail self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_game_tile(self.tile, serializer);
@@ -2930,13 +5701,254 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_home_model(HomeModel self, SseSerializer serializer) {
+  void sse_encode_hero_style_token(
+    HeroStyleToken self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_opt_box_autoadd_game_tile(self.continuePlaying, serializer);
-    sse_encode_list_game_tile(self.recentlyPlayed, serializer);
-    sse_encode_list_game_tile(self.recentlyAdded, serializer);
-    sse_encode_list_platform_tile(self.platforms, serializer);
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_home_add_item(HomeAddItem self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_home_tile_ref(self.tile, serializer);
+    sse_encode_bool(self.onHome, serializer);
+    sse_encode_home_tile_content(self.content, serializer);
+  }
+
+  @protected
+  void sse_encode_home_add_options(
+    HomeAddOptions self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_home_add_item(self.widgets, serializer);
+    sse_encode_list_home_add_item(self.smartFolders, serializer);
+    sse_encode_list_home_add_item(self.platforms, serializer);
+    sse_encode_list_home_add_item(self.collections, serializer);
+    sse_encode_list_home_add_item(self.games, serializer);
+  }
+
+  @protected
+  void sse_encode_home_cell(HomeCell self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.col, serializer);
+    sse_encode_i_32(self.row, serializer);
+  }
+
+  @protected
+  void sse_encode_home_device_kind(
+    HomeDeviceKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_home_direction(HomeDirection self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_home_edit(HomeEdit self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case HomeEdit_Move(tileId: final tileId, col: final col, row: final row):
+        sse_encode_i_32(0, serializer);
+        sse_encode_String(tileId, serializer);
+        sse_encode_i_32(col, serializer);
+        sse_encode_i_32(row, serializer);
+      case HomeEdit_Nudge(tileId: final tileId, direction: final direction):
+        sse_encode_i_32(1, serializer);
+        sse_encode_String(tileId, serializer);
+        sse_encode_home_direction(direction, serializer);
+      case HomeEdit_Resize(tileId: final tileId, size: final size):
+        sse_encode_i_32(2, serializer);
+        sse_encode_String(tileId, serializer);
+        sse_encode_home_tile_size(size, serializer);
+      case HomeEdit_Add(tile: final tile, near: final near):
+        sse_encode_i_32(3, serializer);
+        sse_encode_box_autoadd_home_tile_ref(tile, serializer);
+        sse_encode_opt_box_autoadd_home_cell(near, serializer);
+      case HomeEdit_Remove(tileId: final tileId):
+        sse_encode_i_32(4, serializer);
+        sse_encode_String(tileId, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_home_folder(HomeFolder self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.name, serializer);
+    sse_encode_opt_String(self.slug, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.color, serializer);
+    sse_encode_opt_String(self.logoPath, serializer);
+    sse_encode_u_32(self.count, serializer);
+    sse_encode_library_query(self.query, serializer);
+  }
+
+  @protected
+  void sse_encode_home_layout_model(
+    HomeLayoutModel self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_home_size_class(self.sizeClass, serializer);
+    sse_encode_u_8(self.zoom, serializer);
+    sse_encode_u_32(self.rows, serializer);
+    sse_encode_home_scroll_mode(self.scrollMode, serializer);
+    sse_encode_u_32(self.pageColumns, serializer);
+    sse_encode_u_32(self.columns, serializer);
+    sse_encode_bool(self.edited, serializer);
+    sse_encode_bool(self.canUndo, serializer);
+    sse_encode_list_home_tile(self.tiles, serializer);
     sse_encode_opt_box_autoadd_sync_progress(self.syncProgress, serializer);
+  }
+
+  @protected
+  void sse_encode_home_scroll_mode(
+    HomeScrollMode self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_home_size_class(
+    HomeSizeClass self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_home_smart_folder(
+    HomeSmartFolder self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_home_tile(HomeTile self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_home_tile_ref(self.tile, serializer);
+    sse_encode_u_32(self.col, serializer);
+    sse_encode_u_32(self.row, serializer);
+    sse_encode_u_32(self.width, serializer);
+    sse_encode_u_32(self.height, serializer);
+    sse_encode_home_tile_size(self.size, serializer);
+    sse_encode_opt_box_autoadd_home_tile_size(self.nextSize, serializer);
+    sse_encode_home_tile_content(self.content, serializer);
+  }
+
+  @protected
+  void sse_encode_home_tile_content(
+    HomeTileContent self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case HomeTileContent_Game(game: final game):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_game_tile(game, serializer);
+      case HomeTileContent_Folder(folder: final folder):
+        sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_home_folder(folder, serializer);
+      case HomeTileContent_Widget(widget: final widget):
+        sse_encode_i_32(2, serializer);
+        sse_encode_box_autoadd_home_widget(widget, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_home_tile_ref(HomeTileRef self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case HomeTileRef_Game(gameId: final gameId):
+        sse_encode_i_32(0, serializer);
+        sse_encode_i_64(gameId, serializer);
+      case HomeTileRef_Platform(platformId: final platformId):
+        sse_encode_i_32(1, serializer);
+        sse_encode_i_64(platformId, serializer);
+      case HomeTileRef_Collection(
+        collectionId: final collectionId,
+        smart: final smart,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_i_64(collectionId, serializer);
+        sse_encode_bool(smart, serializer);
+      case HomeTileRef_SmartFolder(folder: final folder):
+        sse_encode_i_32(3, serializer);
+        sse_encode_home_smart_folder(folder, serializer);
+      case HomeTileRef_Widget(widget: final widget):
+        sse_encode_i_32(4, serializer);
+        sse_encode_home_widget_kind(widget, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_home_tile_size(HomeTileSize self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_home_widget(HomeWidget self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case HomeWidget_ContinuePlaying(game: final game):
+        sse_encode_i_32(0, serializer);
+        sse_encode_opt_box_autoadd_game_tile(game, serializer);
+      case HomeWidget_RecentlyPlayed(games: final games, query: final query):
+        sse_encode_i_32(1, serializer);
+        sse_encode_list_game_tile(games, serializer);
+        sse_encode_box_autoadd_library_query(query, serializer);
+      case HomeWidget_Downloads(active: final active, current: final current):
+        sse_encode_i_32(2, serializer);
+        sse_encode_u_32(active, serializer);
+        sse_encode_opt_box_autoadd_download_item(current, serializer);
+      case HomeWidget_SyncStatus(
+        online: final online,
+        waiting: final waiting,
+        conflicts: final conflicts,
+      ):
+        sse_encode_i_32(3, serializer);
+        sse_encode_bool(online, serializer);
+        sse_encode_u_32(waiting, serializer);
+        sse_encode_u_32(conflicts, serializer);
+      case HomeWidget_Clock():
+        sse_encode_i_32(4, serializer);
+      case HomeWidget_RommStats(
+        games: final games,
+        platforms: final platforms,
+        collections: final collections,
+        installed: final installed,
+        serverVersion: final serverVersion,
+      ):
+        sse_encode_i_32(5, serializer);
+        sse_encode_u_32(games, serializer);
+        sse_encode_u_32(platforms, serializer);
+        sse_encode_u_32(collections, serializer);
+        sse_encode_u_32(installed, serializer);
+        sse_encode_opt_String(serverVersion, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_home_widget_kind(
+    HomeWidgetKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -2949,6 +5961,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
+  void sse_encode_icon_tokens(IconTokens self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.set_, serializer);
+    sse_encode_String(self.style, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.stroke, serializer);
   }
 
   @protected
@@ -2978,6 +5998,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_layout_tokens(LayoutTokens self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.rowsHandheld, serializer);
+    sse_encode_u_32(self.rowsTablet, serializer);
+    sse_encode_u_32(self.rowsDesktop, serializer);
+    sse_encode_u_32(self.rowsTv, serializer);
+    sse_encode_tile_shape_token(self.tileShape, serializer);
+    sse_encode_f_64(self.tileCorner, serializer);
+    sse_encode_f_64(self.tileCornerFallback, serializer);
+    sse_encode_f_64(self.tileBorderWidth, serializer);
+    sse_encode_list_folder_color(self.folderColors, serializer);
+    sse_encode_hero_style_token(self.hero, serializer);
+    sse_encode_list_page_layout(self.pageLayouts, serializer);
+    sse_encode_f_64(self.carouselFocusScale, serializer);
+    sse_encode_bool(self.tabBarOnTop, serializer);
+    sse_encode_button_hints_pref(self.hints, serializer);
+  }
+
+  @protected
   void sse_encode_library_page(LibraryPage self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.total, serializer);
@@ -2993,6 +6032,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.search, serializer);
     sse_encode_bool(self.installedOnly, serializer);
     sse_encode_bool(self.favoritesOnly, serializer);
+    sse_encode_opt_box_autoadd_bool(self.played, serializer);
     sse_encode_library_sort(self.sort, serializer);
   }
 
@@ -3060,6 +6100,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_folder_color(
+    List<FolderColor> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_folder_color(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_font_file_token(
+    List<FontFileToken> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_font_file_token(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_game_tile(
     List<GameTile> self,
     SseSerializer serializer,
@@ -3068,6 +6132,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_game_tile(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_home_add_item(
+    List<HomeAddItem> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_home_add_item(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_home_tile(
+    List<HomeTile> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_home_tile(item, serializer);
     }
   }
 
@@ -3084,6 +6172,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_page_layout(
+    List<PageLayout> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_page_layout(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_platform_tile(
     List<PlatformTile> self,
     SseSerializer serializer,
@@ -3093,6 +6193,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     for (final item in self) {
       sse_encode_platform_tile(item, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_list_prim_u_32_strict(
+    Uint32List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putUint32List(self);
   }
 
   @protected
@@ -3130,6 +6240,45 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_sound_token(
+    List<SoundToken> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_sound_token(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_theme_info(
+    List<ThemeInfo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_theme_info(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_motion_tokens(MotionTokens self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.fastMs, serializer);
+    sse_encode_u_32(self.mediumMs, serializer);
+    sse_encode_u_32(self.slowMs, serializer);
+    sse_encode_u_32(self.heroMs, serializer);
+    sse_encode_spring_token(self.focus, serializer);
+    sse_encode_spring_token(self.snappy, serializer);
+    sse_encode_spring_token(self.gentle, serializer);
+    sse_encode_spring_token(self.calm, serializer);
+    sse_encode_f_64(self.speed, serializer);
+    sse_encode_opt_box_autoadd_bool(self.reduceMotion, serializer);
+  }
+
+  @protected
   void sse_encode_nav_action(NavAction self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
@@ -3152,6 +6301,65 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_bool(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_button_hints_pref(
+    ButtonHintsPref? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_button_hints_pref(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_download_item(
+    DownloadItem? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_download_item(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_f_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_font_token(
+    FontToken? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_font_token(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_game_tile(
     GameTile? self,
     SseSerializer serializer,
@@ -3161,6 +6369,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_game_tile(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_home_cell(
+    HomeCell? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_home_cell(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_home_tile_size(
+    HomeTileSize? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_home_tile_size(self, serializer);
     }
   }
 
@@ -3214,6 +6448,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_16(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -3221,6 +6465,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     if (self != null) {
       sse_encode_box_autoadd_u_32(self, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_page_layout(PageLayout self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.page, serializer);
+    sse_encode_String(self.layout, serializer);
   }
 
   @protected
@@ -3249,6 +6500,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.verificationUrl, serializer);
     sse_encode_u_32(self.expiresInSecs, serializer);
     sse_encode_u_32(self.intervalSecs, serializer);
+  }
+
+  @protected
+  void sse_encode_performance_mode_pref(
+    PerformanceModePref self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_performance_status(
+    PerformanceStatus self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_performance_mode_pref(self.mode, serializer);
+    sse_encode_bool(self.autoEngaged, serializer);
+    sse_encode_bool(self.effective, serializer);
+    sse_encode_bool(self.monitoring, serializer);
+    sse_encode_bool(self.benchmarkDone, serializer);
   }
 
   @protected
@@ -3295,6 +6568,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.playerId, serializer);
     sse_encode_String(self.name, serializer);
     sse_encode_bool(self.installed, serializer);
+  }
+
+  @protected
+  void sse_encode_radius_tokens(RadiusTokens self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.xs, serializer);
+    sse_encode_f_64(self.sm, serializer);
+    sse_encode_f_64(self.md, serializer);
+    sse_encode_f_64(self.lg, serializer);
+    sse_encode_f_64(self.xl, serializer);
+  }
+
+  @protected
+  void sse_encode_reduce_motion_pref(
+    ReduceMotionPref self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -3345,11 +6637,53 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_sound_token(SoundToken self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.event, serializer);
+    sse_encode_opt_String(self.file, serializer);
+  }
+
+  @protected
+  void sse_encode_spring_token(SpringToken self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.damping, serializer);
+    sse_encode_f_64(self.frequency, serializer);
+  }
+
+  @protected
   void sse_encode_start_config(StartConfig self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.dataDir, serializer);
     sse_encode_String(self.defaultLibraryDir, serializer);
     sse_encode_bool(self.demoMode, serializer);
+  }
+
+  @protected
+  void sse_encode_surface_material(
+    SurfaceMaterial self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_surface_tokens(SurfaceTokens self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_surface_material(self.material, serializer);
+    sse_encode_f_64(self.blur, serializer);
+    sse_encode_f_64(self.refraction, serializer);
+    sse_encode_f_64(self.tintMix, serializer);
+    sse_encode_f_64(self.rimWidth, serializer);
+    sse_encode_f_64(self.sheen, serializer);
+    sse_encode_f_64(self.radius, serializer);
+    sse_encode_f_64(self.pillRadius, serializer);
+    sse_encode_bool(self.glassOnTiles, serializer);
+    sse_encode_u_32(self.fill, serializer);
+    sse_encode_u_32(self.fillStrong, serializer);
+    sse_encode_u_32(self.rimColor, serializer);
+    sse_encode_f_64(self.shadowBlur, serializer);
+    sse_encode_f_64(self.shadowOffset, serializer);
   }
 
   @protected
@@ -3364,6 +6698,119 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.done, serializer);
     sse_encode_u_32(self.total, serializer);
     sse_encode_String(self.label, serializer);
+  }
+
+  @protected
+  void sse_encode_theme_info(ThemeInfo self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.description, serializer);
+    sse_encode_theme_swatch(self.light, serializer);
+    sse_encode_theme_swatch(self.dark, serializer);
+    sse_encode_String(self.displayFamily, serializer);
+    sse_encode_bool(self.displayBundled, serializer);
+    sse_encode_tile_shape_token(self.tileShape, serializer);
+    sse_encode_f_64(self.tileCorner, serializer);
+    sse_encode_f_64(self.panelRadius, serializer);
+  }
+
+  @protected
+  void sse_encode_theme_mode_pref(
+    ThemeModePref self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_theme_swatch(ThemeSwatch self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.background, serializer);
+    sse_encode_u_32(self.surface, serializer);
+    sse_encode_u_32(self.glassTint, serializer);
+    sse_encode_u_32(self.onSurface, serializer);
+    sse_encode_u_32(self.onSurfaceMuted, serializer);
+    sse_encode_list_prim_u_32_strict(self.accent, serializer);
+    sse_encode_u_32(self.onAccent, serializer);
+    sse_encode_list_prim_u_32_strict(self.focus, serializer);
+    sse_encode_u_32(self.tileBackground, serializer);
+    sse_encode_u_32(self.tileBorder, serializer);
+  }
+
+  @protected
+  void sse_encode_theme_tokens(ThemeTokens self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.themeId, serializer);
+    sse_encode_String(self.themeName, serializer);
+    sse_encode_bool(self.dark, serializer);
+    sse_encode_color_tokens(self.colors, serializer);
+    sse_encode_f_64(self.focusWash, serializer);
+    sse_encode_surface_tokens(self.surface, serializer);
+    sse_encode_radius_tokens(self.radii, serializer);
+    sse_encode_focus_tokens(self.focus, serializer);
+    sse_encode_typography_tokens(self.typography, serializer);
+    sse_encode_icon_tokens(self.icons, serializer);
+    sse_encode_motion_tokens(self.motion, serializer);
+    sse_encode_layout_tokens(self.layout, serializer);
+    sse_encode_list_sound_token(self.sounds, serializer);
+    sse_encode_bool(self.performanceMode, serializer);
+  }
+
+  @protected
+  void sse_encode_tile_shape_token(
+    TileShapeToken self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_type_style_token(
+    TypeStyleToken self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.size, serializer);
+    sse_encode_u_16(self.weight, serializer);
+    sse_encode_f_64(self.tracking, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.height, serializer);
+  }
+
+  @protected
+  void sse_encode_typography_tokens(
+    TypographyTokens self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_font_token(self.display, serializer);
+    sse_encode_opt_box_autoadd_font_token(self.body, serializer);
+    sse_encode_opt_box_autoadd_font_token(self.mono, serializer);
+    sse_encode_f_64(self.scale, serializer);
+    sse_encode_f_64(self.displayTight, serializer);
+    sse_encode_type_style_token(self.displayLarge, serializer);
+    sse_encode_type_style_token(self.displayMedium, serializer);
+    sse_encode_type_style_token(self.displaySmall, serializer);
+    sse_encode_type_style_token(self.headlineLarge, serializer);
+    sse_encode_type_style_token(self.headlineMedium, serializer);
+    sse_encode_type_style_token(self.headlineSmall, serializer);
+    sse_encode_type_style_token(self.titleLarge, serializer);
+    sse_encode_type_style_token(self.titleMedium, serializer);
+    sse_encode_type_style_token(self.titleSmall, serializer);
+    sse_encode_type_style_token(self.bodyLarge, serializer);
+    sse_encode_type_style_token(self.bodyMedium, serializer);
+    sse_encode_type_style_token(self.bodySmall, serializer);
+    sse_encode_type_style_token(self.labelLarge, serializer);
+    sse_encode_type_style_token(self.labelMedium, serializer);
+    sse_encode_type_style_token(self.labelSmall, serializer);
+  }
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint16(self);
   }
 
   @protected
@@ -3382,6 +6829,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_u_8(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self);
+  }
+
+  @protected
+  void sse_encode_ui_preferences(UiPreferences self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.theme, serializer);
+    sse_encode_theme_mode_pref(self.themeMode, serializer);
+    sse_encode_opt_String(self.accent, serializer);
+    sse_encode_f_64(self.motionSpeed, serializer);
+    sse_encode_reduce_motion_pref(self.reduceMotion, serializer);
+    sse_encode_performance_mode_pref(self.performanceMode, serializer);
+    sse_encode_opt_box_autoadd_button_hints_pref(self.buttonHints, serializer);
+    sse_encode_bool(self.nintendoLayout, serializer);
+    sse_encode_list_page_layout(self.pageLayouts, serializer);
   }
 
   @protected

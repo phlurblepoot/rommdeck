@@ -1,0 +1,38 @@
+{
+  "notes": "The font families bundled with the app: unmodified files from Google Fonts (SIL OFL 1.1) in app/assets/fonts/<family>/, with their OFL.txt. The app loads only the active theme's families (FontLoader). A family with `axis` is a variable font whose weight axis covers that range; otherwise each file has one `weight`. `tight_scale` shrinks display text in tight spots (tile titles, the tab bar) for very wide families. A look naming a family that is not listed draws with the platform's font, so a look can be added before its fonts are bundled.",
+  "families": {
+    "Sora": {
+      "files": [{ "asset": "assets/fonts/sora/Sora[wght].ttf", "weight": null }],
+      "axis": [100, 800],
+      "tight_scale": 1.0
+    },
+    "Atkinson Hyperlegible": {
+      "files": [
+        { "asset": "assets/fonts/atkinson-hyperlegible/AtkinsonHyperlegible-Regular.ttf", "weight": 400 },
+        { "asset": "assets/fonts/atkinson-hyperlegible/AtkinsonHyperlegible-Bold.ttf", "weight": 700 }
+      ],
+      "axis": null,
+      "tight_scale": 1.0
+    },
+    "Fredoka": {
+      "files": [{ "asset": "assets/fonts/fredoka/Fredoka[wdth,wght].ttf", "weight": null }],
+      "axis": [300, 700],
+      "tight_scale": 1.0
+    },
+    "Figtree": {
+      "files": [{ "asset": "assets/fonts/figtree/Figtree[wght].ttf", "weight": null }],
+      "axis": [300, 900],
+      "tight_scale": 1.0
+    },
+    "Unbounded": {
+      "files": [{ "asset": "assets/fonts/unbounded/Unbounded[wght].ttf", "weight": null }],
+      "axis": [200, 900],
+      "tight_scale": 0.84
+    },
+    "Plus Jakarta Sans": {
+      "files": [{ "asset": "assets/fonts/plus-jakarta-sans/PlusJakartaSans[wght].ttf", "weight": null }],
+      "axis": [200, 800],
+      "tight_scale": 1.0
+    }
+  }
+}

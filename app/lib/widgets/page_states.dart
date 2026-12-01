@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
 import 'glass.dart';
+import 'rd_icon_view.dart';
 
 /// Placeholder shown while a page's data loads.
 class PageLoading extends StatelessWidget {
@@ -16,7 +17,7 @@ class PageLoading extends StatelessWidget {
         height: 40,
         child: CircularProgressIndicator(
           strokeWidth: 3,
-          color: RdAccent.primary.withValues(alpha: 0.8),
+          color: context.rd.accentColor.withValues(alpha: 0.8),
         ),
       ),
     );
@@ -39,11 +40,7 @@ class PageError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.error_outline_rounded,
-              size: 40,
-              color: context.rd.danger,
-            ),
+            RdIconView(RdIcons.error, size: 40, color: context.rd.danger),
             const SizedBox(height: RdSpace.md),
             Text('Something went wrong', style: context.text.titleLarge),
             const SizedBox(height: RdSpace.xs),

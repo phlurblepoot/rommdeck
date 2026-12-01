@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "id": "app.rommdeck.look.moss",
+  "name": "Moss",
+  "version": "0.1.0",
+  "author": "RommDeck",
+  "license": "GPL-3.0-only",
+  "status": "included",
+  "description": "An earthy forest: moss and bark, ochre sunlight through leaves, pebble-soft tiles and a friendly serif.",
+  "provides": [
+    "look",
+    "layout"
+  ],
+  "look": {
+    "modes": {
+      "light": {
+        "colors": {
+          "background": "#EEF0E4",
+          "surface": "#FBFBF5",
+          "surface_variant": "#E2E6D3",
+          "on_surface": "#1B2318",
+          "on_surface_muted": "#525D49",
+          "accent": [
+            "#3D7A39",
+            "#2A5E31"
+          ],
+          "on_accent": "#FFFFFF",
+          "focus": [
+            "#D4A62A",
+            "#5E8C3A",
+            "#2A5E31"
+          ],
+          "success": "#2E7A48",
+          "warning": "#8F5D00",
+          "error": "#A63A28",
+          "divider": "#D4DAC3",
+          "shadow": "#2A331F40",
+          "scrim": "#141A1199",
+          "tile_background": "#FBFBF5",
+          "tile_border": "#D2D8C0",
+          "focus_glow": "#D4A62A66"
+        },
+        "glass": {
+          "tint": "#F6F7EE9E",
+          "rim": "#FFFFFFB2"
+        },
+        "contrast": {
+          "text": 12.69,
+          "muted": 5.46,
+          "on_accent": 5.2,
+          "semantic": 5.06
+        }
+      },
+      "dark": {
+        "colors": {
+          "background": "#0F140D",
+          "surface": "#172013",
+          "surface_variant": "#212B1C",
+          "on_surface": "#EDF2E3",
+          "on_surface_muted": "#A5B298",
+          "accent": [
+            "#8CC46B",
+            "#62A65C"
+          ],
+          "on_accent": "#0E1A0B",
+          "focus": [
+            "#E9C35A",
+            "#8CC46B"
+          ],
+          "success": "#7BD88F",
+          "warning": "#E6B85C",
+          "error": "#F28A72",
+          "divider": "#2B3725",
+          "shadow": "#000000A6",
+          "scrim": "#000000B3",
+          "tile_background": "#192315",
+          "tile_border": "#2E3B27",
+          "focus_glow": "#E9C35A6B"
+        },
+        "glass": {
+          "tint": "#131A108C",
+          "rim": "#E9F5D824"
+        },
+        "contrast": {
+          "text": 12.9,
+          "muted": 6.6,
+          "on_accent": 6.09,
+          "semantic": 6.91
+        }
+      }
+    },
+    "surface": {
+      "material": "glass",
+      "blur": 20,
+      "refraction": 0.2,
+      "rim_width": 1,
+      "radius": 26,
+      "pill_radius": 999,
+      "glass_on_tiles": false
+    },
+    "focus": {
+      "style": "ring",
+      "width": 3,
+      "gap": 0,
+      "glow": 16,
+      "scale": 1.08
+    },
+    "typography": {
+      "display": {
+        "family": "Young Serif",
+        "weights": [
+          400
+        ],
+        "use_weight": 400,
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "body": {
+        "family": "Karla",
+        "weights": [
+          400,
+          600
+        ],
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "scale": 1.0
+    },
+    "icons": {
+      "set": "ionicons",
+      "name": "Ionicons",
+      "style": "outline",
+      "package": "ionicons",
+      "version": "8.1.0",
+      "license": "MIT"
+    },
+    "motion": {
+      "preset": "gentle"
+    }
+  },
+  "layout": {
+    "home": {
+      "tile_shape": "rounded",
+      "tile_corner": 0.3,
+      "tile_border_width": 1
+    },
+    "folder_colors": {
+      "fav": [
+        "#D9704F",
+        "#B5523A"
+      ],
+      "recent": [
+        "#D4A62A",
+        "#B0851A"
+      ],
+      "coop": [
+        "#5E8C3A",
+        "#3D6A2A"
+      ],
+      "inst": [
+        "#7C6A55",
+        "#5E4F3E"
+      ]
+    }
+  },
+  "notes": "Colours are #RRGGBB or #RRGGBBAA. accent and focus are gradient stops (135 degrees). tile_corner is the corner radius as a fraction of one grid cell side. focus.width, gap and glow are in dp. glass.tint/rim are per mode (07 has single numbers). on_accent, focus_glow, rim_width, pill_radius, tile_corner and tile_border_width are proposed additions to 07 section 7.2."
+}

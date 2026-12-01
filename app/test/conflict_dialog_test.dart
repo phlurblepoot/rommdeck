@@ -23,7 +23,7 @@ Future<(NavController, Future<ConflictChoiceDto?>)> _open(
   late BuildContext appContext;
   await tester.pumpWidget(
     MaterialApp(
-      theme: buildTheme(RdColors.light),
+      theme: buildTheme(FakeBridge().tokensFor(dark: false)),
       builder: (context, child) => NavRoot(
         controller: nav,
         child: NavKeyboardListener(child: child!),

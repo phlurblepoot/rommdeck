@@ -36,6 +36,8 @@ pub struct Account {
     pub(crate) details_fetched: Mutex<HashSet<GameId>>,
     /// Play time on the server (all devices), in minutes, as last fetched.
     pub(crate) server_playtime: Mutex<HashMap<GameId, u32>>,
+    /// Home layouts being viewed and edited, with their undo steps.
+    pub(crate) home: crate::home::HomeMemory,
 }
 
 impl std::fmt::Debug for Account {
@@ -108,6 +110,7 @@ impl Account {
             download_events: Mutex::new(Some(rx)),
             details_fetched: Mutex::new(HashSet::new()),
             server_playtime: Mutex::new(HashMap::new()),
+            home: crate::home::HomeMemory::default(),
         })
     }
 

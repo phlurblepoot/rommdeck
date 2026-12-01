@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import '../app/routes.dart';
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../home/home_controller.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/game_tile.dart';
 import '../widgets/glass.dart';
+import '../widgets/rd_icon_view.dart';
 
 /// The status bar (design 05 §5.1): avatar, sync and download indicators on
 /// the left; the focused item's name in a centre pill; clock, battery and
@@ -60,8 +62,8 @@ class StatusBar extends ConsumerWidget {
                   children: [
                     const _NetworkIcon(),
                     const SizedBox(width: RdSpace.sm),
-                    Icon(
-                      Icons.battery_std_rounded,
+                    RdIconView(
+                      RdIcons.battery,
                       size: 18,
                       color: context.rd.textMuted,
                     ),
@@ -89,17 +91,13 @@ class _Avatar extends ConsumerWidget {
       height: 40,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: RdAccent.gradient,
+        gradient: context.rd.accent,
         border: Border.all(color: context.rd.glassRim, width: 2),
       ),
       alignment: Alignment.center,
       child: Text(
         name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
-          fontSize: 17,
-        ),
+        style: context.text.titleMedium?.copyWith(color: context.rd.onAccent),
       ),
     );
   }
@@ -115,7 +113,9 @@ class _SyncIndicator extends ConsumerWidget {
     final c = context.rd;
     final online = ref.watch(statusProvider.select((s) => s.online));
     final conflicts = ref.watch(pendingConflictsProvider).value ?? const [];
-    final syncing = ref.watch(homeProvider).value?.syncProgress != null;
+    final syncing = ref.watch(
+      homeControllerProvider.select((s) => s.layout?.syncProgress != null),
+    );
     final state = !online
         ? _SyncState.offline
         : conflicts.isNotEmpty
@@ -124,10 +124,10 @@ class _SyncIndicator extends ConsumerWidget {
         ? _SyncState.syncing
         : _SyncState.synced;
     final (icon, color, label) = switch (state) {
-      _SyncState.synced => (Icons.cloud_done_rounded, c.success, 'Synced'),
-      _SyncState.syncing => (Icons.sync_rounded, RdAccent.primary, 'Syncing'),
-      _SyncState.offline => (Icons.cloud_off_rounded, c.textMuted, 'Offline'),
-      _SyncState.conflict => (Icons.sync_problem_rounded, c.danger, 'Conflict'),
+      _SyncState.synced => (RdIcons.synced, c.success, 'Synced'),
+      _SyncState.syncing => (RdIcons.sync, context.rd.accentColor, 'Syncing'),
+      _SyncState.offline => (RdIcons.cloudOff, c.textMuted, 'Offline'),
+      _SyncState.conflict => (RdIcons.syncProblem, c.danger, 'Conflict'),
     };
     return Semantics(
       label: 'Sync: $label',
@@ -136,7 +136,7 @@ class _SyncIndicator extends ConsumerWidget {
           horizontal: RdSpace.md - 2,
           vertical: RdSpace.sm - 2,
         ),
-        child: Icon(icon, size: 20, color: color),
+        child: RdIconView(icon, size: 20, color: color),
       ),
     );
   }
@@ -205,7 +205,7 @@ class _TitlePill extends StatelessWidget {
             vertical: RdSpace.sm,
           ),
           child: AnimatedSwitcher(
-            duration: RdMotion.fast,
+            duration: context.motion.fast,
             child: Text(
               title,
               key: ValueKey(title),
@@ -226,8 +226,8 @@ class _NetworkIcon extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final online = ref.watch(statusProvider.select((s) => s.online));
-    return Icon(
-      online ? Icons.wifi_rounded : Icons.wifi_off_rounded,
+    return RdIconView(
+      online ? RdIcons.wifi : RdIcons.wifiOff,
       size: 18,
       color: context.rd.textMuted,
     );

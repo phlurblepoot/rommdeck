@@ -15,6 +15,7 @@ import '../widgets/cover_art.dart';
 import '../widgets/game_actions.dart';
 import '../widgets/game_tile.dart';
 import '../widgets/section.dart';
+import '../widgets/rd_icon_view.dart';
 
 enum GamesLayout { grid, list }
 
@@ -57,6 +58,7 @@ class GamesViewNotifier extends Notifier<GamesView> {
 
   @override
   GamesView build() => GamesView(
+    sort: route.sort,
     installedOnly: route.installedOnly,
     favoritesOnly: route.favoritesOnly,
   );
@@ -71,9 +73,11 @@ final gamesViewProvider =
 
 LibraryQuery queryFor(GamesRoute route, GamesView view) => LibraryQuery(
   platformId: route.platformId,
+  collectionId: route.collectionId,
   search: view.search.trim().isEmpty ? null : view.search.trim(),
   installedOnly: view.installedOnly,
   favoritesOnly: view.favoritesOnly,
+  played: route.played,
   sort: view.sort,
 );
 
@@ -186,7 +190,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
                       ? 'Search your library'
                       : 'Search ${route.title}',
                   label: 'Search',
-                  icon: Icons.search_rounded,
+                  icon: RdIcons.search,
                   autofocus: route.search,
                   editOnStart: route.search,
                   onChanged: _onSearch,
@@ -208,8 +212,8 @@ class _GamesPageState extends ConsumerState<GamesPage> {
                 idPrefix: 'layout',
                 group: 'toolbar',
                 options: const [
-                  (GamesLayout.grid, 'Grid', Icons.grid_view_rounded),
-                  (GamesLayout.list, 'List', Icons.view_list_rounded),
+                  (GamesLayout.grid, 'Grid', RdIcons.grid),
+                  (GamesLayout.list, 'List', RdIcons.list),
                 ],
                 selected: view.layout,
                 onChanged: (l) => viewer.update((v) => v.copyWith(layout: l)),
@@ -218,7 +222,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
                 id: 'sort',
                 group: 'toolbar',
                 label: 'Sort: ${sortLabel(view.sort)}',
-                icon: Icons.sort_rounded,
+                icon: RdIcons.sort,
                 onPressed: () => viewer.update(
                   (v) => v.copyWith(
                     sort: LibrarySort
@@ -230,7 +234,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
                 id: 'installed',
                 group: 'toolbar',
                 label: 'Installed only',
-                icon: Icons.download_done_rounded,
+                icon: RdIcons.installed,
                 selected: view.installedOnly,
                 onChanged: (on) =>
                     viewer.update((v) => v.copyWith(installedOnly: on)),
@@ -239,7 +243,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
                 id: 'favorites',
                 group: 'toolbar',
                 label: 'Favourites',
-                icon: Icons.favorite_border_rounded,
+                icon: RdIcons.heartOutline,
                 selected: view.favoritesOnly,
                 onChanged: (on) =>
                     viewer.update((v) => v.copyWith(favoritesOnly: on)),
@@ -261,9 +265,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
     } else if (total == 0) {
       body = Center(
         child: EmptyState(
-          icon: view.search.isNotEmpty
-              ? Icons.search_off_rounded
-              : Icons.videogame_asset_off_rounded,
+          icon: view.search.isNotEmpty ? RdIcons.searchOff : RdIcons.noEmulator,
           title: view.search.isNotEmpty
               ? 'No games match "${view.search}"'
               : 'No games here',
@@ -292,7 +294,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
           toolbar,
           Expanded(
             child: AnimatedSwitcher(
-              duration: RdMotion.medium,
+              duration: context.motion.medium,
               child: KeyedSubtree(key: ValueKey(view.layout), child: body),
             ),
           ),
@@ -356,7 +358,7 @@ class _SkeletonTile extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: context.rd.chip,
-      borderRadius: BorderRadius.circular(RdRadius.lg),
+      borderRadius: BorderRadius.circular(context.radii.lg),
     ),
   );
 }
@@ -479,7 +481,7 @@ class _ListRow extends StatelessWidget {
       onOptions: onOptions,
       autofocus: autofocus,
       focusScale: 1.025,
-      radius: RdRadius.md,
+      radius: context.radii.md,
       onFocusChange: (f) {
         if (f) onFocus();
       },
@@ -487,14 +489,14 @@ class _ListRow extends StatelessWidget {
         padding: const EdgeInsets.all(RdSpace.sm),
         decoration: BoxDecoration(
           color: c.glassFillStrong.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(RdRadius.md),
+          borderRadius: BorderRadius.circular(context.radii.md),
         ),
         child: Row(
           children: [
             AspectRatio(
               aspectRatio: 1,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(RdRadius.sm),
+                borderRadius: BorderRadius.circular(context.radii.sm),
                 child: CoverArt(
                   name: tile.name,
                   color: color,
@@ -526,11 +528,7 @@ class _ListRow extends StatelessWidget {
               ),
             ),
             if (tile.favorite)
-              const Icon(
-                Icons.favorite_rounded,
-                color: RdAccent.coral,
-                size: 20,
-              ),
+              RdIconView(RdIcons.heart, color: context.rd.favorite, size: 20),
             const SizedBox(width: RdSpace.md),
             SizedBox(
               width: 110,
@@ -564,7 +562,7 @@ class _DetailsPane extends ConsumerWidget {
       padding: const EdgeInsets.all(RdSpace.xl),
       decoration: BoxDecoration(
         color: c.glassFillStrong.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(RdRadius.lg),
+        borderRadius: BorderRadius.circular(context.radii.lg),
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -573,7 +571,7 @@ class _DetailsPane extends ConsumerWidget {
             AspectRatio(
               aspectRatio: 16 / 9,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(RdRadius.md),
+                borderRadius: BorderRadius.circular(context.radii.md),
                 child: CoverArt(
                   name: t.name,
                   color: Color(t.color),
@@ -598,19 +596,19 @@ class _DetailsPane extends ConsumerWidget {
               children: [
                 InfoChip(
                   formatPlaytime(detail?.playtimeMinutes),
-                  icon: Icons.timer_outlined,
+                  icon: RdIcons.timer,
                 ),
                 if (save != null)
                   InfoChip(
                     _saveLabel(save.status),
-                    icon: Icons.save_rounded,
+                    icon: RdIcons.save,
                     color: _saveColor(c, save.status),
                   ),
                 if (t.favorite)
-                  const InfoChip(
+                  InfoChip(
                     'Favourite',
-                    icon: Icons.favorite_rounded,
-                    color: RdAccent.coral,
+                    icon: RdIcons.heart,
+                    color: context.rd.favorite,
                   ),
               ],
             ),

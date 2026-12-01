@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2097377609;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 712027092;
 
 // Section: executor
 
@@ -226,6 +226,35 @@ fn wire__crate__api__app__app_status_impl(
                     .await,
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__theme__builtin_themes_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "builtin_themes",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::theme::builtin_themes())?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -447,6 +476,35 @@ fn wire__crate__api__app__export_diagnostics_impl(
         },
     )
 }
+fn wire__crate__api__theme__frame_window_size_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "frame_window_size",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::theme::frame_window_size())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__app__game_detail_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -483,7 +541,7 @@ fn wire__crate__api__app__game_detail_impl(
         },
     )
 }
-fn wire__crate__api__app__home_impl(
+fn wire__crate__api__home__home_add_options_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -491,7 +549,7 @@ fn wire__crate__api__app__home_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "home",
+            debug_name: "home_add_options",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -505,11 +563,273 @@ fn wire__crate__api__app__home_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_size_class = <crate::api::home::HomeSizeClass>::sse_decode(&mut deserializer);
+            let api_search = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || async move {
-                        let output_ok = crate::api::app::home().await?;
+                        let output_ok =
+                            crate::api::home::home_add_options(api_size_class, api_search).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__home__home_edit_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "home_edit",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_size_class = <crate::api::home::HomeSizeClass>::sse_decode(&mut deserializer);
+            let api_edit = <crate::api::home::HomeEdit>::sse_decode(&mut deserializer);
+            let api_continues = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::home::home_edit(api_size_class, api_edit, api_continues)
+                                .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__home__home_layout_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "home_layout",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_size_class = <crate::api::home::HomeSizeClass>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::home::home_layout(api_size_class).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__home__home_reset_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "home_reset",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_size_class = <crate::api::home::HomeSizeClass>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::home::home_reset(api_size_class).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__home__home_set_scroll_mode_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "home_set_scroll_mode",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_size_class = <crate::api::home::HomeSizeClass>::sse_decode(&mut deserializer);
+            let api_mode = <crate::api::home::HomeScrollMode>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::home::home_set_scroll_mode(api_size_class, api_mode)
+                                .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__home__home_set_zoom_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "home_set_zoom",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_size_class = <crate::api::home::HomeSizeClass>::sse_decode(&mut deserializer);
+            let api_zoom = <u8>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::home::home_set_zoom(api_size_class, api_zoom).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__home__home_size_class_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "home_size_class",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_device = <crate::api::home::HomeDeviceKind>::sse_decode(&mut deserializer);
+            let api_shortest_side = <f64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::home::home_size_class(
+                    api_device,
+                    api_shortest_side,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__home__home_undo_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "home_undo",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_size_class = <crate::api::home::HomeSizeClass>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::home::home_undo(api_size_class).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -806,6 +1126,41 @@ fn wire__crate__api__app__pending_conflicts_impl(
         },
     )
 }
+fn wire__crate__api__theme__performance_status_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "performance_status",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::theme::performance_status().await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__app__platforms_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -871,6 +1226,78 @@ fn wire__crate__api__app__play_game_impl(
                     (move || async move {
                         let output_ok =
                             crate::api::app::play_game(api_game_id, api_options).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__theme__record_benchmark_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "record_benchmark",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_sample = <crate::api::theme::FrameSample>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::theme::record_benchmark(api_sample).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__theme__report_frame_times_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "report_frame_times",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_sample = <crate::api::theme::FrameSample>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::theme::report_frame_times(api_sample).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -1029,6 +1456,80 @@ fn wire__crate__api__app__set_favorite_impl(
         },
     )
 }
+fn wire__crate__api__theme__set_page_layout_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_page_layout",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_page = <String>::sse_decode(&mut deserializer);
+            let api_layout = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::theme::set_page_layout(api_page, api_layout).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__theme__set_ui_preferences_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_ui_preferences",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_prefs = <crate::api::theme::UiPreferences>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::theme::set_ui_preferences(api_prefs).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__app__settings_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1091,6 +1592,77 @@ fn wire__crate__api__app__sign_out_impl(
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || async move {
                         let output_ok = crate::api::app::sign_out().await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__theme__theme_tokens_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "theme_tokens",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dark = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::theme::theme_tokens(api_dark).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__theme__ui_preferences_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "ui_preferences",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::theme::ui_preferences().await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -1257,10 +1829,110 @@ impl SseDecode for crate::api::types::AppStatus {
     }
 }
 
+impl SseDecode for crate::api::theme::BenchmarkResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_verdict = <crate::api::theme::BenchmarkVerdict>::sse_decode(deserializer);
+        let mut var_frames = <u32>::sse_decode(deserializer);
+        let mut var_p90Ms = <f64>::sse_decode(deserializer);
+        let mut var_budgetMs = <f64>::sse_decode(deserializer);
+        return crate::api::theme::BenchmarkResult {
+            verdict: var_verdict,
+            frames: var_frames,
+            p90_ms: var_p90Ms,
+            budget_ms: var_budgetMs,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::BenchmarkVerdict {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::theme::BenchmarkVerdict::Smooth,
+            1 => crate::api::theme::BenchmarkVerdict::SuggestPerformanceMode,
+            2 => crate::api::theme::BenchmarkVerdict::Inconclusive,
+            _ => unreachable!("Invalid variant for BenchmarkVerdict: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u8().unwrap() != 0
+    }
+}
+
+impl SseDecode for crate::api::theme::ButtonHintsPref {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::theme::ButtonHintsPref::Always,
+            1 => crate::api::theme::ButtonHintsPref::Contextual,
+            2 => crate::api::theme::ButtonHintsPref::Off,
+            _ => unreachable!("Invalid variant for ButtonHintsPref: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::ColorTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_background = <u32>::sse_decode(deserializer);
+        let mut var_wallpaper = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_wallpaperGlows = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_surface = <u32>::sse_decode(deserializer);
+        let mut var_surfaceStrong = <u32>::sse_decode(deserializer);
+        let mut var_surfaceVariant = <u32>::sse_decode(deserializer);
+        let mut var_onSurface = <u32>::sse_decode(deserializer);
+        let mut var_onSurfaceMuted = <u32>::sse_decode(deserializer);
+        let mut var_onSurfaceFaint = <u32>::sse_decode(deserializer);
+        let mut var_accent = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_onAccent = <u32>::sse_decode(deserializer);
+        let mut var_focus = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_focusGlow = <u32>::sse_decode(deserializer);
+        let mut var_favorite = <u32>::sse_decode(deserializer);
+        let mut var_success = <u32>::sse_decode(deserializer);
+        let mut var_warning = <u32>::sse_decode(deserializer);
+        let mut var_error = <u32>::sse_decode(deserializer);
+        let mut var_info = <u32>::sse_decode(deserializer);
+        let mut var_divider = <u32>::sse_decode(deserializer);
+        let mut var_shadow = <u32>::sse_decode(deserializer);
+        let mut var_scrim = <u32>::sse_decode(deserializer);
+        let mut var_tileBackground = <u32>::sse_decode(deserializer);
+        let mut var_tileBorder = <u32>::sse_decode(deserializer);
+        let mut var_onArt = <u32>::sse_decode(deserializer);
+        let mut var_artScrim = <u32>::sse_decode(deserializer);
+        return crate::api::theme::ColorTokens {
+            background: var_background,
+            wallpaper: var_wallpaper,
+            wallpaper_glows: var_wallpaperGlows,
+            surface: var_surface,
+            surface_strong: var_surfaceStrong,
+            surface_variant: var_surfaceVariant,
+            on_surface: var_onSurface,
+            on_surface_muted: var_onSurfaceMuted,
+            on_surface_faint: var_onSurfaceFaint,
+            accent: var_accent,
+            on_accent: var_onAccent,
+            focus: var_focus,
+            focus_glow: var_focusGlow,
+            favorite: var_favorite,
+            success: var_success,
+            warning: var_warning,
+            error: var_error,
+            info: var_info,
+            divider: var_divider,
+            shadow: var_shadow,
+            scrim: var_scrim,
+            tile_background: var_tileBackground,
+            tile_border: var_tileBorder,
+            on_art: var_onArt,
+            art_scrim: var_artScrim,
+        };
     }
 }
 
@@ -1361,6 +2033,100 @@ impl SseDecode for f32 {
     }
 }
 
+impl SseDecode for f64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_f64::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for crate::api::theme::FocusStyleToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::theme::FocusStyleToken::Ring,
+            1 => crate::api::theme::FocusStyleToken::Corners,
+            2 => crate::api::theme::FocusStyleToken::Glow,
+            _ => unreachable!("Invalid variant for FocusStyleToken: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::FocusTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_style = <crate::api::theme::FocusStyleToken>::sse_decode(deserializer);
+        let mut var_width = <f64>::sse_decode(deserializer);
+        let mut var_gap = <f64>::sse_decode(deserializer);
+        let mut var_gradient = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_glow = <u32>::sse_decode(deserializer);
+        let mut var_glowRadius = <f64>::sse_decode(deserializer);
+        let mut var_scale = <f64>::sse_decode(deserializer);
+        return crate::api::theme::FocusTokens {
+            style: var_style,
+            width: var_width,
+            gap: var_gap,
+            gradient: var_gradient,
+            glow: var_glow,
+            glow_radius: var_glowRadius,
+            scale: var_scale,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::FolderColor {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_key = <String>::sse_decode(deserializer);
+        let mut var_colors = <Vec<u32>>::sse_decode(deserializer);
+        return crate::api::theme::FolderColor {
+            key: var_key,
+            colors: var_colors,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::FontFileToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_asset = <String>::sse_decode(deserializer);
+        let mut var_weight = <Option<u16>>::sse_decode(deserializer);
+        return crate::api::theme::FontFileToken {
+            asset: var_asset,
+            weight: var_weight,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::FontToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_requested = <String>::sse_decode(deserializer);
+        let mut var_family = <Option<String>>::sse_decode(deserializer);
+        let mut var_files = <Vec<crate::api::theme::FontFileToken>>::sse_decode(deserializer);
+        let mut var_variable = <bool>::sse_decode(deserializer);
+        return crate::api::theme::FontToken {
+            requested: var_requested,
+            family: var_family,
+            files: var_files,
+            variable: var_variable,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::FrameSample {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_frameCostsUs = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_refreshHz = <f64>::sse_decode(deserializer);
+        return crate::api::theme::FrameSample {
+            frame_costs_us: var_frameCostsUs,
+            refresh_hz: var_refreshHz,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::GameDetail {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1425,22 +2191,407 @@ impl SseDecode for crate::api::types::GameTile {
     }
 }
 
-impl SseDecode for crate::api::types::HomeModel {
+impl SseDecode for crate::api::theme::HeroStyleToken {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_continuePlaying =
-            <Option<crate::api::types::GameTile>>::sse_decode(deserializer);
-        let mut var_recentlyPlayed = <Vec<crate::api::types::GameTile>>::sse_decode(deserializer);
-        let mut var_recentlyAdded = <Vec<crate::api::types::GameTile>>::sse_decode(deserializer);
-        let mut var_platforms = <Vec<crate::api::types::PlatformTile>>::sse_decode(deserializer);
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::theme::HeroStyleToken::Background,
+            1 => crate::api::theme::HeroStyleToken::Split,
+            2 => crate::api::theme::HeroStyleToken::None,
+            _ => unreachable!("Invalid variant for HeroStyleToken: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeAddItem {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_tile = <crate::api::home::HomeTileRef>::sse_decode(deserializer);
+        let mut var_onHome = <bool>::sse_decode(deserializer);
+        let mut var_content = <crate::api::home::HomeTileContent>::sse_decode(deserializer);
+        return crate::api::home::HomeAddItem {
+            tile: var_tile,
+            on_home: var_onHome,
+            content: var_content,
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeAddOptions {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_widgets = <Vec<crate::api::home::HomeAddItem>>::sse_decode(deserializer);
+        let mut var_smartFolders = <Vec<crate::api::home::HomeAddItem>>::sse_decode(deserializer);
+        let mut var_platforms = <Vec<crate::api::home::HomeAddItem>>::sse_decode(deserializer);
+        let mut var_collections = <Vec<crate::api::home::HomeAddItem>>::sse_decode(deserializer);
+        let mut var_games = <Vec<crate::api::home::HomeAddItem>>::sse_decode(deserializer);
+        return crate::api::home::HomeAddOptions {
+            widgets: var_widgets,
+            smart_folders: var_smartFolders,
+            platforms: var_platforms,
+            collections: var_collections,
+            games: var_games,
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeCell {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_col = <i32>::sse_decode(deserializer);
+        let mut var_row = <i32>::sse_decode(deserializer);
+        return crate::api::home::HomeCell {
+            col: var_col,
+            row: var_row,
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeDeviceKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::home::HomeDeviceKind::Mobile,
+            1 => crate::api::home::HomeDeviceKind::Desktop,
+            2 => crate::api::home::HomeDeviceKind::Tv,
+            _ => unreachable!("Invalid variant for HomeDeviceKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeDirection {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::home::HomeDirection::Left,
+            1 => crate::api::home::HomeDirection::Right,
+            2 => crate::api::home::HomeDirection::Up,
+            3 => crate::api::home::HomeDirection::Down,
+            _ => unreachable!("Invalid variant for HomeDirection: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeEdit {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_tileId = <String>::sse_decode(deserializer);
+                let mut var_col = <i32>::sse_decode(deserializer);
+                let mut var_row = <i32>::sse_decode(deserializer);
+                return crate::api::home::HomeEdit::Move {
+                    tile_id: var_tileId,
+                    col: var_col,
+                    row: var_row,
+                };
+            }
+            1 => {
+                let mut var_tileId = <String>::sse_decode(deserializer);
+                let mut var_direction = <crate::api::home::HomeDirection>::sse_decode(deserializer);
+                return crate::api::home::HomeEdit::Nudge {
+                    tile_id: var_tileId,
+                    direction: var_direction,
+                };
+            }
+            2 => {
+                let mut var_tileId = <String>::sse_decode(deserializer);
+                let mut var_size = <crate::api::home::HomeTileSize>::sse_decode(deserializer);
+                return crate::api::home::HomeEdit::Resize {
+                    tile_id: var_tileId,
+                    size: var_size,
+                };
+            }
+            3 => {
+                let mut var_tile = <crate::api::home::HomeTileRef>::sse_decode(deserializer);
+                let mut var_near = <Option<crate::api::home::HomeCell>>::sse_decode(deserializer);
+                return crate::api::home::HomeEdit::Add {
+                    tile: var_tile,
+                    near: var_near,
+                };
+            }
+            4 => {
+                let mut var_tileId = <String>::sse_decode(deserializer);
+                return crate::api::home::HomeEdit::Remove {
+                    tile_id: var_tileId,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::home::HomeFolder {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <Option<String>>::sse_decode(deserializer);
+        let mut var_slug = <Option<String>>::sse_decode(deserializer);
+        let mut var_color = <Option<u32>>::sse_decode(deserializer);
+        let mut var_logoPath = <Option<String>>::sse_decode(deserializer);
+        let mut var_count = <u32>::sse_decode(deserializer);
+        let mut var_query = <crate::api::types::LibraryQuery>::sse_decode(deserializer);
+        return crate::api::home::HomeFolder {
+            name: var_name,
+            slug: var_slug,
+            color: var_color,
+            logo_path: var_logoPath,
+            count: var_count,
+            query: var_query,
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeLayoutModel {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_sizeClass = <crate::api::home::HomeSizeClass>::sse_decode(deserializer);
+        let mut var_zoom = <u8>::sse_decode(deserializer);
+        let mut var_rows = <u32>::sse_decode(deserializer);
+        let mut var_scrollMode = <crate::api::home::HomeScrollMode>::sse_decode(deserializer);
+        let mut var_pageColumns = <u32>::sse_decode(deserializer);
+        let mut var_columns = <u32>::sse_decode(deserializer);
+        let mut var_edited = <bool>::sse_decode(deserializer);
+        let mut var_canUndo = <bool>::sse_decode(deserializer);
+        let mut var_tiles = <Vec<crate::api::home::HomeTile>>::sse_decode(deserializer);
         let mut var_syncProgress =
             <Option<crate::api::types::SyncProgress>>::sse_decode(deserializer);
-        return crate::api::types::HomeModel {
-            continue_playing: var_continuePlaying,
-            recently_played: var_recentlyPlayed,
-            recently_added: var_recentlyAdded,
-            platforms: var_platforms,
+        return crate::api::home::HomeLayoutModel {
+            size_class: var_sizeClass,
+            zoom: var_zoom,
+            rows: var_rows,
+            scroll_mode: var_scrollMode,
+            page_columns: var_pageColumns,
+            columns: var_columns,
+            edited: var_edited,
+            can_undo: var_canUndo,
+            tiles: var_tiles,
             sync_progress: var_syncProgress,
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeScrollMode {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::home::HomeScrollMode::Continuous,
+            1 => crate::api::home::HomeScrollMode::Paged,
+            _ => unreachable!("Invalid variant for HomeScrollMode: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeSizeClass {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::home::HomeSizeClass::Handheld,
+            1 => crate::api::home::HomeSizeClass::Tablet,
+            2 => crate::api::home::HomeSizeClass::Desktop,
+            3 => crate::api::home::HomeSizeClass::Tv,
+            _ => unreachable!("Invalid variant for HomeSizeClass: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeSmartFolder {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::home::HomeSmartFolder::Favorites,
+            1 => crate::api::home::HomeSmartFolder::ContinuePlaying,
+            2 => crate::api::home::HomeSmartFolder::RecentlyAdded,
+            3 => crate::api::home::HomeSmartFolder::Installed,
+            4 => crate::api::home::HomeSmartFolder::NeverPlayed,
+            _ => unreachable!("Invalid variant for HomeSmartFolder: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeTile {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_tile = <crate::api::home::HomeTileRef>::sse_decode(deserializer);
+        let mut var_col = <u32>::sse_decode(deserializer);
+        let mut var_row = <u32>::sse_decode(deserializer);
+        let mut var_width = <u32>::sse_decode(deserializer);
+        let mut var_height = <u32>::sse_decode(deserializer);
+        let mut var_size = <crate::api::home::HomeTileSize>::sse_decode(deserializer);
+        let mut var_nextSize = <Option<crate::api::home::HomeTileSize>>::sse_decode(deserializer);
+        let mut var_content = <crate::api::home::HomeTileContent>::sse_decode(deserializer);
+        return crate::api::home::HomeTile {
+            id: var_id,
+            tile: var_tile,
+            col: var_col,
+            row: var_row,
+            width: var_width,
+            height: var_height,
+            size: var_size,
+            next_size: var_nextSize,
+            content: var_content,
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeTileContent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_game = <crate::api::types::GameTile>::sse_decode(deserializer);
+                return crate::api::home::HomeTileContent::Game { game: var_game };
+            }
+            1 => {
+                let mut var_folder = <crate::api::home::HomeFolder>::sse_decode(deserializer);
+                return crate::api::home::HomeTileContent::Folder { folder: var_folder };
+            }
+            2 => {
+                let mut var_widget = <crate::api::home::HomeWidget>::sse_decode(deserializer);
+                return crate::api::home::HomeTileContent::Widget { widget: var_widget };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::home::HomeTileRef {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_gameId = <i64>::sse_decode(deserializer);
+                return crate::api::home::HomeTileRef::Game {
+                    game_id: var_gameId,
+                };
+            }
+            1 => {
+                let mut var_platformId = <i64>::sse_decode(deserializer);
+                return crate::api::home::HomeTileRef::Platform {
+                    platform_id: var_platformId,
+                };
+            }
+            2 => {
+                let mut var_collectionId = <i64>::sse_decode(deserializer);
+                let mut var_smart = <bool>::sse_decode(deserializer);
+                return crate::api::home::HomeTileRef::Collection {
+                    collection_id: var_collectionId,
+                    smart: var_smart,
+                };
+            }
+            3 => {
+                let mut var_folder = <crate::api::home::HomeSmartFolder>::sse_decode(deserializer);
+                return crate::api::home::HomeTileRef::SmartFolder { folder: var_folder };
+            }
+            4 => {
+                let mut var_widget = <crate::api::home::HomeWidgetKind>::sse_decode(deserializer);
+                return crate::api::home::HomeTileRef::Widget { widget: var_widget };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::home::HomeTileSize {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::home::HomeTileSize::OneByOne,
+            1 => crate::api::home::HomeTileSize::TwoByOne,
+            2 => crate::api::home::HomeTileSize::TwoByTwo,
+            _ => unreachable!("Invalid variant for HomeTileSize: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::home::HomeWidget {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_game = <Option<crate::api::types::GameTile>>::sse_decode(deserializer);
+                return crate::api::home::HomeWidget::ContinuePlaying { game: var_game };
+            }
+            1 => {
+                let mut var_games = <Vec<crate::api::types::GameTile>>::sse_decode(deserializer);
+                let mut var_query = <crate::api::types::LibraryQuery>::sse_decode(deserializer);
+                return crate::api::home::HomeWidget::RecentlyPlayed {
+                    games: var_games,
+                    query: var_query,
+                };
+            }
+            2 => {
+                let mut var_active = <u32>::sse_decode(deserializer);
+                let mut var_current =
+                    <Option<crate::api::types::DownloadItem>>::sse_decode(deserializer);
+                return crate::api::home::HomeWidget::Downloads {
+                    active: var_active,
+                    current: var_current,
+                };
+            }
+            3 => {
+                let mut var_online = <bool>::sse_decode(deserializer);
+                let mut var_waiting = <u32>::sse_decode(deserializer);
+                let mut var_conflicts = <u32>::sse_decode(deserializer);
+                return crate::api::home::HomeWidget::SyncStatus {
+                    online: var_online,
+                    waiting: var_waiting,
+                    conflicts: var_conflicts,
+                };
+            }
+            4 => {
+                return crate::api::home::HomeWidget::Clock;
+            }
+            5 => {
+                let mut var_games = <u32>::sse_decode(deserializer);
+                let mut var_platforms = <u32>::sse_decode(deserializer);
+                let mut var_collections = <u32>::sse_decode(deserializer);
+                let mut var_installed = <u32>::sse_decode(deserializer);
+                let mut var_serverVersion = <Option<String>>::sse_decode(deserializer);
+                return crate::api::home::HomeWidget::RommStats {
+                    games: var_games,
+                    platforms: var_platforms,
+                    collections: var_collections,
+                    installed: var_installed,
+                    server_version: var_serverVersion,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::home::HomeWidgetKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::home::HomeWidgetKind::ContinuePlaying,
+            1 => crate::api::home::HomeWidgetKind::RecentlyPlayed,
+            2 => crate::api::home::HomeWidgetKind::Downloads,
+            3 => crate::api::home::HomeWidgetKind::SyncStatus,
+            4 => crate::api::home::HomeWidgetKind::Clock,
+            5 => crate::api::home::HomeWidgetKind::RommStats,
+            _ => unreachable!("Invalid variant for HomeWidgetKind: {}", inner),
         };
     }
 }
@@ -1456,6 +2607,20 @@ impl SseDecode for i64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_i64::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for crate::api::theme::IconTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_set_ = <String>::sse_decode(deserializer);
+        let mut var_style = <String>::sse_decode(deserializer);
+        let mut var_stroke = <Option<f64>>::sse_decode(deserializer);
+        return crate::api::theme::IconTokens {
+            set: var_set_,
+            style: var_style,
+            stroke: var_stroke,
+        };
     }
 }
 
@@ -1504,6 +2669,42 @@ impl SseDecode for crate::api::types::InstallStatus {
     }
 }
 
+impl SseDecode for crate::api::theme::LayoutTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_rowsHandheld = <u32>::sse_decode(deserializer);
+        let mut var_rowsTablet = <u32>::sse_decode(deserializer);
+        let mut var_rowsDesktop = <u32>::sse_decode(deserializer);
+        let mut var_rowsTv = <u32>::sse_decode(deserializer);
+        let mut var_tileShape = <crate::api::theme::TileShapeToken>::sse_decode(deserializer);
+        let mut var_tileCorner = <f64>::sse_decode(deserializer);
+        let mut var_tileCornerFallback = <f64>::sse_decode(deserializer);
+        let mut var_tileBorderWidth = <f64>::sse_decode(deserializer);
+        let mut var_folderColors = <Vec<crate::api::theme::FolderColor>>::sse_decode(deserializer);
+        let mut var_hero = <crate::api::theme::HeroStyleToken>::sse_decode(deserializer);
+        let mut var_pageLayouts = <Vec<crate::api::theme::PageLayout>>::sse_decode(deserializer);
+        let mut var_carouselFocusScale = <f64>::sse_decode(deserializer);
+        let mut var_tabBarOnTop = <bool>::sse_decode(deserializer);
+        let mut var_hints = <crate::api::theme::ButtonHintsPref>::sse_decode(deserializer);
+        return crate::api::theme::LayoutTokens {
+            rows_handheld: var_rowsHandheld,
+            rows_tablet: var_rowsTablet,
+            rows_desktop: var_rowsDesktop,
+            rows_tv: var_rowsTv,
+            tile_shape: var_tileShape,
+            tile_corner: var_tileCorner,
+            tile_corner_fallback: var_tileCornerFallback,
+            tile_border_width: var_tileBorderWidth,
+            folder_colors: var_folderColors,
+            hero: var_hero,
+            page_layouts: var_pageLayouts,
+            carousel_focus_scale: var_carouselFocusScale,
+            tab_bar_on_top: var_tabBarOnTop,
+            hints: var_hints,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::LibraryPage {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1526,6 +2727,7 @@ impl SseDecode for crate::api::types::LibraryQuery {
         let mut var_search = <Option<String>>::sse_decode(deserializer);
         let mut var_installedOnly = <bool>::sse_decode(deserializer);
         let mut var_favoritesOnly = <bool>::sse_decode(deserializer);
+        let mut var_played = <Option<bool>>::sse_decode(deserializer);
         let mut var_sort = <crate::api::types::LibrarySort>::sse_decode(deserializer);
         return crate::api::types::LibraryQuery {
             platform_id: var_platformId,
@@ -1533,6 +2735,7 @@ impl SseDecode for crate::api::types::LibraryQuery {
             search: var_search,
             installed_only: var_installedOnly,
             favorites_only: var_favoritesOnly,
+            played: var_played,
             sort: var_sort,
         };
     }
@@ -1616,6 +2819,30 @@ impl SseDecode for Vec<crate::api::types::EmulatorInfo> {
     }
 }
 
+impl SseDecode for Vec<crate::api::theme::FolderColor> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::theme::FolderColor>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::theme::FontFileToken> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::theme::FontFileToken>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::types::GameTile> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1623,6 +2850,30 @@ impl SseDecode for Vec<crate::api::types::GameTile> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::types::GameTile>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::home::HomeAddItem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::home::HomeAddItem>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::home::HomeTile> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::home::HomeTile>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -1642,6 +2893,18 @@ impl SseDecode for Vec<crate::api::types::LibraryRootInfo> {
     }
 }
 
+impl SseDecode for Vec<crate::api::theme::PageLayout> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::theme::PageLayout>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::types::PlatformTile> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1649,6 +2912,18 @@ impl SseDecode for Vec<crate::api::types::PlatformTile> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::types::PlatformTile>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<u32>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -1689,6 +2964,58 @@ impl SseDecode for Vec<crate::api::types::SaveVersionInfo> {
             ));
         }
         return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::theme::SoundToken> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::theme::SoundToken>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::theme::ThemeInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::theme::ThemeInfo>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for crate::api::theme::MotionTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_fastMs = <u32>::sse_decode(deserializer);
+        let mut var_mediumMs = <u32>::sse_decode(deserializer);
+        let mut var_slowMs = <u32>::sse_decode(deserializer);
+        let mut var_heroMs = <u32>::sse_decode(deserializer);
+        let mut var_focus = <crate::api::theme::SpringToken>::sse_decode(deserializer);
+        let mut var_snappy = <crate::api::theme::SpringToken>::sse_decode(deserializer);
+        let mut var_gentle = <crate::api::theme::SpringToken>::sse_decode(deserializer);
+        let mut var_calm = <crate::api::theme::SpringToken>::sse_decode(deserializer);
+        let mut var_speed = <f64>::sse_decode(deserializer);
+        let mut var_reduceMotion = <Option<bool>>::sse_decode(deserializer);
+        return crate::api::theme::MotionTokens {
+            fast_ms: var_fastMs,
+            medium_ms: var_mediumMs,
+            slow_ms: var_slowMs,
+            hero_ms: var_heroMs,
+            focus: var_focus,
+            snappy: var_snappy,
+            gentle: var_gentle,
+            calm: var_calm,
+            speed: var_speed,
+            reduce_motion: var_reduceMotion,
+        };
     }
 }
 
@@ -1744,11 +3071,90 @@ impl SseDecode for Option<String> {
     }
 }
 
+impl SseDecode for Option<bool> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<bool>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::theme::ButtonHintsPref> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::theme::ButtonHintsPref>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::types::DownloadItem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::types::DownloadItem>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<f64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::theme::FontToken> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::theme::FontToken>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::types::GameTile> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::types::GameTile>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::home::HomeCell> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::home::HomeCell>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::home::HomeTileSize> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::home::HomeTileSize>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -1799,6 +3205,17 @@ impl SseDecode for Option<crate::api::types::SyncProgress> {
     }
 }
 
+impl SseDecode for Option<u16> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u16>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<u32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1807,6 +3224,18 @@ impl SseDecode for Option<u32> {
         } else {
             return None;
         }
+    }
+}
+
+impl SseDecode for crate::api::theme::PageLayout {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_page = <String>::sse_decode(deserializer);
+        let mut var_layout = <String>::sse_decode(deserializer);
+        return crate::api::theme::PageLayout {
+            page: var_page,
+            layout: var_layout,
+        };
     }
 }
 
@@ -1855,6 +3284,37 @@ impl SseDecode for crate::api::types::PairingCode {
             verification_url: var_verificationUrl,
             expires_in_secs: var_expiresInSecs,
             interval_secs: var_intervalSecs,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::PerformanceModePref {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::theme::PerformanceModePref::Auto,
+            1 => crate::api::theme::PerformanceModePref::On,
+            2 => crate::api::theme::PerformanceModePref::Off,
+            _ => unreachable!("Invalid variant for PerformanceModePref: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::PerformanceStatus {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_mode = <crate::api::theme::PerformanceModePref>::sse_decode(deserializer);
+        let mut var_autoEngaged = <bool>::sse_decode(deserializer);
+        let mut var_effective = <bool>::sse_decode(deserializer);
+        let mut var_monitoring = <bool>::sse_decode(deserializer);
+        let mut var_benchmarkDone = <bool>::sse_decode(deserializer);
+        return crate::api::theme::PerformanceStatus {
+            mode: var_mode,
+            auto_engaged: var_autoEngaged,
+            effective: var_effective,
+            monitoring: var_monitoring,
+            benchmark_done: var_benchmarkDone,
         };
     }
 }
@@ -1941,6 +3401,37 @@ impl SseDecode for crate::api::types::PlayerChoice {
     }
 }
 
+impl SseDecode for crate::api::theme::RadiusTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_xs = <f64>::sse_decode(deserializer);
+        let mut var_sm = <f64>::sse_decode(deserializer);
+        let mut var_md = <f64>::sse_decode(deserializer);
+        let mut var_lg = <f64>::sse_decode(deserializer);
+        let mut var_xl = <f64>::sse_decode(deserializer);
+        return crate::api::theme::RadiusTokens {
+            xs: var_xs,
+            sm: var_sm,
+            md: var_md,
+            lg: var_lg,
+            xl: var_xl,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::ReduceMotionPref {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::theme::ReduceMotionPref::System,
+            1 => crate::api::theme::ReduceMotionPref::On,
+            2 => crate::api::theme::ReduceMotionPref::Off,
+            _ => unreachable!("Invalid variant for ReduceMotionPref: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::SaveLineInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2022,6 +3513,30 @@ impl SseDecode for crate::api::types::SettingsModel {
     }
 }
 
+impl SseDecode for crate::api::theme::SoundToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_event = <String>::sse_decode(deserializer);
+        let mut var_file = <Option<String>>::sse_decode(deserializer);
+        return crate::api::theme::SoundToken {
+            event: var_event,
+            file: var_file,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::SpringToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_damping = <f64>::sse_decode(deserializer);
+        let mut var_frequency = <f64>::sse_decode(deserializer);
+        return crate::api::theme::SpringToken {
+            damping: var_damping,
+            frequency: var_frequency,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::StartConfig {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2032,6 +3547,54 @@ impl SseDecode for crate::api::types::StartConfig {
             data_dir: var_dataDir,
             default_library_dir: var_defaultLibraryDir,
             demo_mode: var_demoMode,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::SurfaceMaterial {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::theme::SurfaceMaterial::Solid,
+            1 => crate::api::theme::SurfaceMaterial::Glass,
+            _ => unreachable!("Invalid variant for SurfaceMaterial: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::SurfaceTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_material = <crate::api::theme::SurfaceMaterial>::sse_decode(deserializer);
+        let mut var_blur = <f64>::sse_decode(deserializer);
+        let mut var_refraction = <f64>::sse_decode(deserializer);
+        let mut var_tintMix = <f64>::sse_decode(deserializer);
+        let mut var_rimWidth = <f64>::sse_decode(deserializer);
+        let mut var_sheen = <f64>::sse_decode(deserializer);
+        let mut var_radius = <f64>::sse_decode(deserializer);
+        let mut var_pillRadius = <f64>::sse_decode(deserializer);
+        let mut var_glassOnTiles = <bool>::sse_decode(deserializer);
+        let mut var_fill = <u32>::sse_decode(deserializer);
+        let mut var_fillStrong = <u32>::sse_decode(deserializer);
+        let mut var_rimColor = <u32>::sse_decode(deserializer);
+        let mut var_shadowBlur = <f64>::sse_decode(deserializer);
+        let mut var_shadowOffset = <f64>::sse_decode(deserializer);
+        return crate::api::theme::SurfaceTokens {
+            material: var_material,
+            blur: var_blur,
+            refraction: var_refraction,
+            tint_mix: var_tintMix,
+            rim_width: var_rimWidth,
+            sheen: var_sheen,
+            radius: var_radius,
+            pill_radius: var_pillRadius,
+            glass_on_tiles: var_glassOnTiles,
+            fill: var_fill,
+            fill_strong: var_fillStrong,
+            rim_color: var_rimColor,
+            shadow_blur: var_shadowBlur,
+            shadow_offset: var_shadowOffset,
         };
     }
 }
@@ -2065,6 +3628,196 @@ impl SseDecode for crate::api::types::SyncProgress {
     }
 }
 
+impl SseDecode for crate::api::theme::ThemeInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_description = <String>::sse_decode(deserializer);
+        let mut var_light = <crate::api::theme::ThemeSwatch>::sse_decode(deserializer);
+        let mut var_dark = <crate::api::theme::ThemeSwatch>::sse_decode(deserializer);
+        let mut var_displayFamily = <String>::sse_decode(deserializer);
+        let mut var_displayBundled = <bool>::sse_decode(deserializer);
+        let mut var_tileShape = <crate::api::theme::TileShapeToken>::sse_decode(deserializer);
+        let mut var_tileCorner = <f64>::sse_decode(deserializer);
+        let mut var_panelRadius = <f64>::sse_decode(deserializer);
+        return crate::api::theme::ThemeInfo {
+            id: var_id,
+            name: var_name,
+            description: var_description,
+            light: var_light,
+            dark: var_dark,
+            display_family: var_displayFamily,
+            display_bundled: var_displayBundled,
+            tile_shape: var_tileShape,
+            tile_corner: var_tileCorner,
+            panel_radius: var_panelRadius,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::ThemeModePref {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::theme::ThemeModePref::System,
+            1 => crate::api::theme::ThemeModePref::Light,
+            2 => crate::api::theme::ThemeModePref::Dark,
+            _ => unreachable!("Invalid variant for ThemeModePref: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::ThemeSwatch {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_background = <u32>::sse_decode(deserializer);
+        let mut var_surface = <u32>::sse_decode(deserializer);
+        let mut var_glassTint = <u32>::sse_decode(deserializer);
+        let mut var_onSurface = <u32>::sse_decode(deserializer);
+        let mut var_onSurfaceMuted = <u32>::sse_decode(deserializer);
+        let mut var_accent = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_onAccent = <u32>::sse_decode(deserializer);
+        let mut var_focus = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_tileBackground = <u32>::sse_decode(deserializer);
+        let mut var_tileBorder = <u32>::sse_decode(deserializer);
+        return crate::api::theme::ThemeSwatch {
+            background: var_background,
+            surface: var_surface,
+            glass_tint: var_glassTint,
+            on_surface: var_onSurface,
+            on_surface_muted: var_onSurfaceMuted,
+            accent: var_accent,
+            on_accent: var_onAccent,
+            focus: var_focus,
+            tile_background: var_tileBackground,
+            tile_border: var_tileBorder,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::ThemeTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_themeId = <String>::sse_decode(deserializer);
+        let mut var_themeName = <String>::sse_decode(deserializer);
+        let mut var_dark = <bool>::sse_decode(deserializer);
+        let mut var_colors = <crate::api::theme::ColorTokens>::sse_decode(deserializer);
+        let mut var_focusWash = <f64>::sse_decode(deserializer);
+        let mut var_surface = <crate::api::theme::SurfaceTokens>::sse_decode(deserializer);
+        let mut var_radii = <crate::api::theme::RadiusTokens>::sse_decode(deserializer);
+        let mut var_focus = <crate::api::theme::FocusTokens>::sse_decode(deserializer);
+        let mut var_typography = <crate::api::theme::TypographyTokens>::sse_decode(deserializer);
+        let mut var_icons = <crate::api::theme::IconTokens>::sse_decode(deserializer);
+        let mut var_motion = <crate::api::theme::MotionTokens>::sse_decode(deserializer);
+        let mut var_layout = <crate::api::theme::LayoutTokens>::sse_decode(deserializer);
+        let mut var_sounds = <Vec<crate::api::theme::SoundToken>>::sse_decode(deserializer);
+        let mut var_performanceMode = <bool>::sse_decode(deserializer);
+        return crate::api::theme::ThemeTokens {
+            theme_id: var_themeId,
+            theme_name: var_themeName,
+            dark: var_dark,
+            colors: var_colors,
+            focus_wash: var_focusWash,
+            surface: var_surface,
+            radii: var_radii,
+            focus: var_focus,
+            typography: var_typography,
+            icons: var_icons,
+            motion: var_motion,
+            layout: var_layout,
+            sounds: var_sounds,
+            performance_mode: var_performanceMode,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::TileShapeToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::theme::TileShapeToken::Squircle,
+            1 => crate::api::theme::TileShapeToken::Rounded,
+            2 => crate::api::theme::TileShapeToken::Circle,
+            3 => crate::api::theme::TileShapeToken::Square,
+            _ => unreachable!("Invalid variant for TileShapeToken: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::TypeStyleToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_size = <f64>::sse_decode(deserializer);
+        let mut var_weight = <u16>::sse_decode(deserializer);
+        let mut var_tracking = <f64>::sse_decode(deserializer);
+        let mut var_height = <Option<f64>>::sse_decode(deserializer);
+        return crate::api::theme::TypeStyleToken {
+            size: var_size,
+            weight: var_weight,
+            tracking: var_tracking,
+            height: var_height,
+        };
+    }
+}
+
+impl SseDecode for crate::api::theme::TypographyTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_display = <Option<crate::api::theme::FontToken>>::sse_decode(deserializer);
+        let mut var_body = <Option<crate::api::theme::FontToken>>::sse_decode(deserializer);
+        let mut var_mono = <Option<crate::api::theme::FontToken>>::sse_decode(deserializer);
+        let mut var_scale = <f64>::sse_decode(deserializer);
+        let mut var_displayTight = <f64>::sse_decode(deserializer);
+        let mut var_displayLarge = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_displayMedium = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_displaySmall = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_headlineLarge = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_headlineMedium = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_headlineSmall = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_titleLarge = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_titleMedium = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_titleSmall = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_bodyLarge = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_bodyMedium = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_bodySmall = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_labelLarge = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_labelMedium = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        let mut var_labelSmall = <crate::api::theme::TypeStyleToken>::sse_decode(deserializer);
+        return crate::api::theme::TypographyTokens {
+            display: var_display,
+            body: var_body,
+            mono: var_mono,
+            scale: var_scale,
+            display_tight: var_displayTight,
+            display_large: var_displayLarge,
+            display_medium: var_displayMedium,
+            display_small: var_displaySmall,
+            headline_large: var_headlineLarge,
+            headline_medium: var_headlineMedium,
+            headline_small: var_headlineSmall,
+            title_large: var_titleLarge,
+            title_medium: var_titleMedium,
+            title_small: var_titleSmall,
+            body_large: var_bodyLarge,
+            body_medium: var_bodyMedium,
+            body_small: var_bodySmall,
+            label_large: var_labelLarge,
+            label_medium: var_labelMedium,
+            label_small: var_labelSmall,
+        };
+    }
+}
+
+impl SseDecode for u16 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u16::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for u32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2083,6 +3836,34 @@ impl SseDecode for u8 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u8().unwrap()
+    }
+}
+
+impl SseDecode for crate::api::theme::UiPreferences {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_theme = <String>::sse_decode(deserializer);
+        let mut var_themeMode = <crate::api::theme::ThemeModePref>::sse_decode(deserializer);
+        let mut var_accent = <Option<String>>::sse_decode(deserializer);
+        let mut var_motionSpeed = <f64>::sse_decode(deserializer);
+        let mut var_reduceMotion = <crate::api::theme::ReduceMotionPref>::sse_decode(deserializer);
+        let mut var_performanceMode =
+            <crate::api::theme::PerformanceModePref>::sse_decode(deserializer);
+        let mut var_buttonHints =
+            <Option<crate::api::theme::ButtonHintsPref>>::sse_decode(deserializer);
+        let mut var_nintendoLayout = <bool>::sse_decode(deserializer);
+        let mut var_pageLayouts = <Vec<crate::api::theme::PageLayout>>::sse_decode(deserializer);
+        return crate::api::theme::UiPreferences {
+            theme: var_theme,
+            theme_mode: var_themeMode,
+            accent: var_accent,
+            motion_speed: var_motionSpeed,
+            reduce_motion: var_reduceMotion,
+            performance_mode: var_performanceMode,
+            button_hints: var_buttonHints,
+            nintendo_layout: var_nintendoLayout,
+            page_layouts: var_pageLayouts,
+        };
     }
 }
 
@@ -2105,31 +3886,44 @@ fn pde_ffi_dispatcher_primary_impl(
         3 => wire__crate__api__app__app_events_impl(port, ptr, rust_vec_len, data_len),
         4 => wire__crate__api__app__app_start_impl(port, ptr, rust_vec_len, data_len),
         5 => wire__crate__api__app__app_status_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__app__download_cancel_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__app__download_game_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__app__download_pause_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__app__download_resume_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__app__downloads_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__app__export_diagnostics_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__app__game_detail_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__app__home_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__app__init_app_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__app__library_page_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__app__library_refresh_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__app__pair_check_server_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__app__pair_poll_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__app__pair_start_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__app__pair_with_token_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__app__pending_conflicts_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__app__platforms_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__app__play_game_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__app__rescan_emulators_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__app__resolve_conflict_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__app__set_emulator_location_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__app__set_favorite_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__app__settings_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__app__sign_out_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__app__uninstall_game_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__app__download_cancel_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__app__download_game_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__app__download_pause_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__app__download_resume_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__app__downloads_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__app__export_diagnostics_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__app__game_detail_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__home__home_add_options_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__home__home_edit_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__home__home_layout_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__home__home_reset_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__home__home_set_scroll_mode_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__home__home_set_zoom_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__home__home_undo_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__app__init_app_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__app__library_page_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__app__library_refresh_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__app__pair_check_server_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__app__pair_poll_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__app__pair_start_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__app__pair_with_token_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__app__pending_conflicts_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__theme__performance_status_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__app__platforms_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__app__play_game_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__theme__record_benchmark_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__theme__report_frame_times_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__app__rescan_emulators_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__app__resolve_conflict_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__app__set_emulator_location_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__app__set_favorite_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__theme__set_page_layout_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__theme__set_ui_preferences_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__app__settings_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__app__sign_out_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__theme__theme_tokens_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__theme__ui_preferences_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__app__uninstall_game_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2142,6 +3936,9 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
+        6 => wire__crate__api__theme__builtin_themes_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__theme__frame_window_size_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__home__home_size_class_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2225,6 +4022,117 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::AppStatus>
     for crate::api::types::AppStatus
 {
     fn into_into_dart(self) -> crate::api::types::AppStatus {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::BenchmarkResult {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.verdict.into_into_dart().into_dart(),
+            self.frames.into_into_dart().into_dart(),
+            self.p90_ms.into_into_dart().into_dart(),
+            self.budget_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::BenchmarkResult
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::BenchmarkResult>
+    for crate::api::theme::BenchmarkResult
+{
+    fn into_into_dart(self) -> crate::api::theme::BenchmarkResult {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::BenchmarkVerdict {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Smooth => 0.into_dart(),
+            Self::SuggestPerformanceMode => 1.into_dart(),
+            Self::Inconclusive => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::BenchmarkVerdict
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::BenchmarkVerdict>
+    for crate::api::theme::BenchmarkVerdict
+{
+    fn into_into_dart(self) -> crate::api::theme::BenchmarkVerdict {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::ButtonHintsPref {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Always => 0.into_dart(),
+            Self::Contextual => 1.into_dart(),
+            Self::Off => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::ButtonHintsPref
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::ButtonHintsPref>
+    for crate::api::theme::ButtonHintsPref
+{
+    fn into_into_dart(self) -> crate::api::theme::ButtonHintsPref {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::ColorTokens {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.background.into_into_dart().into_dart(),
+            self.wallpaper.into_into_dart().into_dart(),
+            self.wallpaper_glows.into_into_dart().into_dart(),
+            self.surface.into_into_dart().into_dart(),
+            self.surface_strong.into_into_dart().into_dart(),
+            self.surface_variant.into_into_dart().into_dart(),
+            self.on_surface.into_into_dart().into_dart(),
+            self.on_surface_muted.into_into_dart().into_dart(),
+            self.on_surface_faint.into_into_dart().into_dart(),
+            self.accent.into_into_dart().into_dart(),
+            self.on_accent.into_into_dart().into_dart(),
+            self.focus.into_into_dart().into_dart(),
+            self.focus_glow.into_into_dart().into_dart(),
+            self.favorite.into_into_dart().into_dart(),
+            self.success.into_into_dart().into_dart(),
+            self.warning.into_into_dart().into_dart(),
+            self.error.into_into_dart().into_dart(),
+            self.info.into_into_dart().into_dart(),
+            self.divider.into_into_dart().into_dart(),
+            self.shadow.into_into_dart().into_dart(),
+            self.scrim.into_into_dart().into_dart(),
+            self.tile_background.into_into_dart().into_dart(),
+            self.tile_border.into_into_dart().into_dart(),
+            self.on_art.into_into_dart().into_dart(),
+            self.art_scrim.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::ColorTokens
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::ColorTokens>
+    for crate::api::theme::ColorTokens
+{
+    fn into_into_dart(self) -> crate::api::theme::ColorTokens {
         self
     }
 }
@@ -2350,6 +4258,137 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::EmulatorInfo>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::FocusStyleToken {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Ring => 0.into_dart(),
+            Self::Corners => 1.into_dart(),
+            Self::Glow => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::FocusStyleToken
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::FocusStyleToken>
+    for crate::api::theme::FocusStyleToken
+{
+    fn into_into_dart(self) -> crate::api::theme::FocusStyleToken {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::FocusTokens {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.style.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.gap.into_into_dart().into_dart(),
+            self.gradient.into_into_dart().into_dart(),
+            self.glow.into_into_dart().into_dart(),
+            self.glow_radius.into_into_dart().into_dart(),
+            self.scale.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::FocusTokens
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::FocusTokens>
+    for crate::api::theme::FocusTokens
+{
+    fn into_into_dart(self) -> crate::api::theme::FocusTokens {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::FolderColor {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.key.into_into_dart().into_dart(),
+            self.colors.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::FolderColor
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::FolderColor>
+    for crate::api::theme::FolderColor
+{
+    fn into_into_dart(self) -> crate::api::theme::FolderColor {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::FontFileToken {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.asset.into_into_dart().into_dart(),
+            self.weight.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::FontFileToken
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::FontFileToken>
+    for crate::api::theme::FontFileToken
+{
+    fn into_into_dart(self) -> crate::api::theme::FontFileToken {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::FontToken {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.requested.into_into_dart().into_dart(),
+            self.family.into_into_dart().into_dart(),
+            self.files.into_into_dart().into_dart(),
+            self.variable.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::theme::FontToken {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::FontToken>
+    for crate::api::theme::FontToken
+{
+    fn into_into_dart(self) -> crate::api::theme::FontToken {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::FrameSample {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.frame_costs_us.into_into_dart().into_dart(),
+            self.refresh_hz.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::FrameSample
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::FrameSample>
+    for crate::api::theme::FrameSample
+{
+    fn into_into_dart(self) -> crate::api::theme::FrameSample {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::GameDetail {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2406,23 +4445,509 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::GameTile>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::types::HomeModel {
+impl flutter_rust_bridge::IntoDart for crate::api::theme::HeroStyleToken {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Background => 0.into_dart(),
+            Self::Split => 1.into_dart(),
+            Self::None => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::HeroStyleToken
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::HeroStyleToken>
+    for crate::api::theme::HeroStyleToken
+{
+    fn into_into_dart(self) -> crate::api::theme::HeroStyleToken {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeAddItem {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.continue_playing.into_into_dart().into_dart(),
-            self.recently_played.into_into_dart().into_dart(),
-            self.recently_added.into_into_dart().into_dart(),
+            self.tile.into_into_dart().into_dart(),
+            self.on_home.into_into_dart().into_dart(),
+            self.content.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::home::HomeAddItem {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeAddItem>
+    for crate::api::home::HomeAddItem
+{
+    fn into_into_dart(self) -> crate::api::home::HomeAddItem {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeAddOptions {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.widgets.into_into_dart().into_dart(),
+            self.smart_folders.into_into_dart().into_dart(),
             self.platforms.into_into_dart().into_dart(),
+            self.collections.into_into_dart().into_dart(),
+            self.games.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::home::HomeAddOptions
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeAddOptions>
+    for crate::api::home::HomeAddOptions
+{
+    fn into_into_dart(self) -> crate::api::home::HomeAddOptions {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeCell {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.col.into_into_dart().into_dart(),
+            self.row.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::home::HomeCell {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeCell> for crate::api::home::HomeCell {
+    fn into_into_dart(self) -> crate::api::home::HomeCell {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeDeviceKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Mobile => 0.into_dart(),
+            Self::Desktop => 1.into_dart(),
+            Self::Tv => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::home::HomeDeviceKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeDeviceKind>
+    for crate::api::home::HomeDeviceKind
+{
+    fn into_into_dart(self) -> crate::api::home::HomeDeviceKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeDirection {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Left => 0.into_dart(),
+            Self::Right => 1.into_dart(),
+            Self::Up => 2.into_dart(),
+            Self::Down => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::home::HomeDirection
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeDirection>
+    for crate::api::home::HomeDirection
+{
+    fn into_into_dart(self) -> crate::api::home::HomeDirection {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeEdit {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::home::HomeEdit::Move { tile_id, col, row } => [
+                0.into_dart(),
+                tile_id.into_into_dart().into_dart(),
+                col.into_into_dart().into_dart(),
+                row.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::home::HomeEdit::Nudge { tile_id, direction } => [
+                1.into_dart(),
+                tile_id.into_into_dart().into_dart(),
+                direction.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::home::HomeEdit::Resize { tile_id, size } => [
+                2.into_dart(),
+                tile_id.into_into_dart().into_dart(),
+                size.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::home::HomeEdit::Add { tile, near } => [
+                3.into_dart(),
+                tile.into_into_dart().into_dart(),
+                near.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::home::HomeEdit::Remove { tile_id } => {
+                [4.into_dart(), tile_id.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::home::HomeEdit {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeEdit> for crate::api::home::HomeEdit {
+    fn into_into_dart(self) -> crate::api::home::HomeEdit {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeFolder {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.slug.into_into_dart().into_dart(),
+            self.color.into_into_dart().into_dart(),
+            self.logo_path.into_into_dart().into_dart(),
+            self.count.into_into_dart().into_dart(),
+            self.query.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::home::HomeFolder {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeFolder>
+    for crate::api::home::HomeFolder
+{
+    fn into_into_dart(self) -> crate::api::home::HomeFolder {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeLayoutModel {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.size_class.into_into_dart().into_dart(),
+            self.zoom.into_into_dart().into_dart(),
+            self.rows.into_into_dart().into_dart(),
+            self.scroll_mode.into_into_dart().into_dart(),
+            self.page_columns.into_into_dart().into_dart(),
+            self.columns.into_into_dart().into_dart(),
+            self.edited.into_into_dart().into_dart(),
+            self.can_undo.into_into_dart().into_dart(),
+            self.tiles.into_into_dart().into_dart(),
             self.sync_progress.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
 }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::HomeModel {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::types::HomeModel>
-    for crate::api::types::HomeModel
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::home::HomeLayoutModel
 {
-    fn into_into_dart(self) -> crate::api::types::HomeModel {
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeLayoutModel>
+    for crate::api::home::HomeLayoutModel
+{
+    fn into_into_dart(self) -> crate::api::home::HomeLayoutModel {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeScrollMode {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Continuous => 0.into_dart(),
+            Self::Paged => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::home::HomeScrollMode
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeScrollMode>
+    for crate::api::home::HomeScrollMode
+{
+    fn into_into_dart(self) -> crate::api::home::HomeScrollMode {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeSizeClass {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Handheld => 0.into_dart(),
+            Self::Tablet => 1.into_dart(),
+            Self::Desktop => 2.into_dart(),
+            Self::Tv => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::home::HomeSizeClass
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeSizeClass>
+    for crate::api::home::HomeSizeClass
+{
+    fn into_into_dart(self) -> crate::api::home::HomeSizeClass {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeSmartFolder {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Favorites => 0.into_dart(),
+            Self::ContinuePlaying => 1.into_dart(),
+            Self::RecentlyAdded => 2.into_dart(),
+            Self::Installed => 3.into_dart(),
+            Self::NeverPlayed => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::home::HomeSmartFolder
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeSmartFolder>
+    for crate::api::home::HomeSmartFolder
+{
+    fn into_into_dart(self) -> crate::api::home::HomeSmartFolder {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeTile {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.tile.into_into_dart().into_dart(),
+            self.col.into_into_dart().into_dart(),
+            self.row.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.size.into_into_dart().into_dart(),
+            self.next_size.into_into_dart().into_dart(),
+            self.content.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::home::HomeTile {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeTile> for crate::api::home::HomeTile {
+    fn into_into_dart(self) -> crate::api::home::HomeTile {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeTileContent {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::home::HomeTileContent::Game { game } => {
+                [0.into_dart(), game.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::home::HomeTileContent::Folder { folder } => {
+                [1.into_dart(), folder.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::home::HomeTileContent::Widget { widget } => {
+                [2.into_dart(), widget.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::home::HomeTileContent
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeTileContent>
+    for crate::api::home::HomeTileContent
+{
+    fn into_into_dart(self) -> crate::api::home::HomeTileContent {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeTileRef {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::home::HomeTileRef::Game { game_id } => {
+                [0.into_dart(), game_id.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::home::HomeTileRef::Platform { platform_id } => {
+                [1.into_dart(), platform_id.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::home::HomeTileRef::Collection {
+                collection_id,
+                smart,
+            } => [
+                2.into_dart(),
+                collection_id.into_into_dart().into_dart(),
+                smart.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::home::HomeTileRef::SmartFolder { folder } => {
+                [3.into_dart(), folder.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::home::HomeTileRef::Widget { widget } => {
+                [4.into_dart(), widget.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::home::HomeTileRef {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeTileRef>
+    for crate::api::home::HomeTileRef
+{
+    fn into_into_dart(self) -> crate::api::home::HomeTileRef {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeTileSize {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::OneByOne => 0.into_dart(),
+            Self::TwoByOne => 1.into_dart(),
+            Self::TwoByTwo => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::home::HomeTileSize
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeTileSize>
+    for crate::api::home::HomeTileSize
+{
+    fn into_into_dart(self) -> crate::api::home::HomeTileSize {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeWidget {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::home::HomeWidget::ContinuePlaying { game } => {
+                [0.into_dart(), game.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::home::HomeWidget::RecentlyPlayed { games, query } => [
+                1.into_dart(),
+                games.into_into_dart().into_dart(),
+                query.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::home::HomeWidget::Downloads { active, current } => [
+                2.into_dart(),
+                active.into_into_dart().into_dart(),
+                current.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::home::HomeWidget::SyncStatus {
+                online,
+                waiting,
+                conflicts,
+            } => [
+                3.into_dart(),
+                online.into_into_dart().into_dart(),
+                waiting.into_into_dart().into_dart(),
+                conflicts.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::home::HomeWidget::Clock => [4.into_dart()].into_dart(),
+            crate::api::home::HomeWidget::RommStats {
+                games,
+                platforms,
+                collections,
+                installed,
+                server_version,
+            } => [
+                5.into_dart(),
+                games.into_into_dart().into_dart(),
+                platforms.into_into_dart().into_dart(),
+                collections.into_into_dart().into_dart(),
+                installed.into_into_dart().into_dart(),
+                server_version.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::home::HomeWidget {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeWidget>
+    for crate::api::home::HomeWidget
+{
+    fn into_into_dart(self) -> crate::api::home::HomeWidget {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::home::HomeWidgetKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::ContinuePlaying => 0.into_dart(),
+            Self::RecentlyPlayed => 1.into_dart(),
+            Self::Downloads => 2.into_dart(),
+            Self::SyncStatus => 3.into_dart(),
+            Self::Clock => 4.into_dart(),
+            Self::RommStats => 5.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::home::HomeWidgetKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::home::HomeWidgetKind>
+    for crate::api::home::HomeWidgetKind
+{
+    fn into_into_dart(self) -> crate::api::home::HomeWidgetKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::IconTokens {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.set.into_into_dart().into_dart(),
+            self.style.into_into_dart().into_dart(),
+            self.stroke.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::theme::IconTokens {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::IconTokens>
+    for crate::api::theme::IconTokens
+{
+    fn into_into_dart(self) -> crate::api::theme::IconTokens {
         self
     }
 }
@@ -2462,6 +4987,39 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::InstallStatus>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::LayoutTokens {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.rows_handheld.into_into_dart().into_dart(),
+            self.rows_tablet.into_into_dart().into_dart(),
+            self.rows_desktop.into_into_dart().into_dart(),
+            self.rows_tv.into_into_dart().into_dart(),
+            self.tile_shape.into_into_dart().into_dart(),
+            self.tile_corner.into_into_dart().into_dart(),
+            self.tile_corner_fallback.into_into_dart().into_dart(),
+            self.tile_border_width.into_into_dart().into_dart(),
+            self.folder_colors.into_into_dart().into_dart(),
+            self.hero.into_into_dart().into_dart(),
+            self.page_layouts.into_into_dart().into_dart(),
+            self.carousel_focus_scale.into_into_dart().into_dart(),
+            self.tab_bar_on_top.into_into_dart().into_dart(),
+            self.hints.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::LayoutTokens
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::LayoutTokens>
+    for crate::api::theme::LayoutTokens
+{
+    fn into_into_dart(self) -> crate::api::theme::LayoutTokens {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::LibraryPage {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2492,6 +5050,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::LibraryQuery {
             self.search.into_into_dart().into_dart(),
             self.installed_only.into_into_dart().into_dart(),
             self.favorites_only.into_into_dart().into_dart(),
+            self.played.into_into_dart().into_dart(),
             self.sort.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -2555,6 +5114,35 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::LibrarySort>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::MotionTokens {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.fast_ms.into_into_dart().into_dart(),
+            self.medium_ms.into_into_dart().into_dart(),
+            self.slow_ms.into_into_dart().into_dart(),
+            self.hero_ms.into_into_dart().into_dart(),
+            self.focus.into_into_dart().into_dart(),
+            self.snappy.into_into_dart().into_dart(),
+            self.gentle.into_into_dart().into_dart(),
+            self.calm.into_into_dart().into_dart(),
+            self.speed.into_into_dart().into_dart(),
+            self.reduce_motion.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::MotionTokens
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::MotionTokens>
+    for crate::api::theme::MotionTokens
+{
+    fn into_into_dart(self) -> crate::api::theme::MotionTokens {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::NavAction {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -2611,6 +5199,24 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::NoticeLevel>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::PageLayout {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.page.into_into_dart().into_dart(),
+            self.layout.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::theme::PageLayout {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::PageLayout>
+    for crate::api::theme::PageLayout
+{
+    fn into_into_dart(self) -> crate::api::theme::PageLayout {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::PairState {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -2657,6 +5263,52 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PairingCode>
     for crate::api::types::PairingCode
 {
     fn into_into_dart(self) -> crate::api::types::PairingCode {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::PerformanceModePref {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Auto => 0.into_dart(),
+            Self::On => 1.into_dart(),
+            Self::Off => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::PerformanceModePref
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::PerformanceModePref>
+    for crate::api::theme::PerformanceModePref
+{
+    fn into_into_dart(self) -> crate::api::theme::PerformanceModePref {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::PerformanceStatus {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.mode.into_into_dart().into_dart(),
+            self.auto_engaged.into_into_dart().into_dart(),
+            self.effective.into_into_dart().into_dart(),
+            self.monitoring.into_into_dart().into_dart(),
+            self.benchmark_done.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::PerformanceStatus
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::PerformanceStatus>
+    for crate::api::theme::PerformanceStatus
+{
+    fn into_into_dart(self) -> crate::api::theme::PerformanceStatus {
         self
     }
 }
@@ -2754,6 +5406,52 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PlayerChoice>
     for crate::api::types::PlayerChoice
 {
     fn into_into_dart(self) -> crate::api::types::PlayerChoice {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::RadiusTokens {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.xs.into_into_dart().into_dart(),
+            self.sm.into_into_dart().into_dart(),
+            self.md.into_into_dart().into_dart(),
+            self.lg.into_into_dart().into_dart(),
+            self.xl.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::RadiusTokens
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::RadiusTokens>
+    for crate::api::theme::RadiusTokens
+{
+    fn into_into_dart(self) -> crate::api::theme::RadiusTokens {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::ReduceMotionPref {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::System => 0.into_dart(),
+            Self::On => 1.into_dart(),
+            Self::Off => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::ReduceMotionPref
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::ReduceMotionPref>
+    for crate::api::theme::ReduceMotionPref
+{
+    fn into_into_dart(self) -> crate::api::theme::ReduceMotionPref {
         self
     }
 }
@@ -2858,6 +5556,45 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::SettingsModel>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::SoundToken {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.event.into_into_dart().into_dart(),
+            self.file.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::theme::SoundToken {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::SoundToken>
+    for crate::api::theme::SoundToken
+{
+    fn into_into_dart(self) -> crate::api::theme::SoundToken {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::SpringToken {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.damping.into_into_dart().into_dart(),
+            self.frequency.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::SpringToken
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::SpringToken>
+    for crate::api::theme::SpringToken
+{
+    fn into_into_dart(self) -> crate::api::theme::SpringToken {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::StartConfig {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2876,6 +5613,60 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::StartConfig>
     for crate::api::types::StartConfig
 {
     fn into_into_dart(self) -> crate::api::types::StartConfig {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::SurfaceMaterial {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Solid => 0.into_dart(),
+            Self::Glass => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::SurfaceMaterial
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::SurfaceMaterial>
+    for crate::api::theme::SurfaceMaterial
+{
+    fn into_into_dart(self) -> crate::api::theme::SurfaceMaterial {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::SurfaceTokens {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.material.into_into_dart().into_dart(),
+            self.blur.into_into_dart().into_dart(),
+            self.refraction.into_into_dart().into_dart(),
+            self.tint_mix.into_into_dart().into_dart(),
+            self.rim_width.into_into_dart().into_dart(),
+            self.sheen.into_into_dart().into_dart(),
+            self.radius.into_into_dart().into_dart(),
+            self.pill_radius.into_into_dart().into_dart(),
+            self.glass_on_tiles.into_into_dart().into_dart(),
+            self.fill.into_into_dart().into_dart(),
+            self.fill_strong.into_into_dart().into_dart(),
+            self.rim_color.into_into_dart().into_dart(),
+            self.shadow_blur.into_into_dart().into_dart(),
+            self.shadow_offset.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::SurfaceTokens
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::SurfaceTokens>
+    for crate::api::theme::SurfaceTokens
+{
+    fn into_into_dart(self) -> crate::api::theme::SurfaceTokens {
         self
     }
 }
@@ -2919,6 +5710,229 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::SyncProgress>
     for crate::api::types::SyncProgress
 {
     fn into_into_dart(self) -> crate::api::types::SyncProgress {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::ThemeInfo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.description.into_into_dart().into_dart(),
+            self.light.into_into_dart().into_dart(),
+            self.dark.into_into_dart().into_dart(),
+            self.display_family.into_into_dart().into_dart(),
+            self.display_bundled.into_into_dart().into_dart(),
+            self.tile_shape.into_into_dart().into_dart(),
+            self.tile_corner.into_into_dart().into_dart(),
+            self.panel_radius.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::theme::ThemeInfo {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::ThemeInfo>
+    for crate::api::theme::ThemeInfo
+{
+    fn into_into_dart(self) -> crate::api::theme::ThemeInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::ThemeModePref {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::System => 0.into_dart(),
+            Self::Light => 1.into_dart(),
+            Self::Dark => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::ThemeModePref
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::ThemeModePref>
+    for crate::api::theme::ThemeModePref
+{
+    fn into_into_dart(self) -> crate::api::theme::ThemeModePref {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::ThemeSwatch {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.background.into_into_dart().into_dart(),
+            self.surface.into_into_dart().into_dart(),
+            self.glass_tint.into_into_dart().into_dart(),
+            self.on_surface.into_into_dart().into_dart(),
+            self.on_surface_muted.into_into_dart().into_dart(),
+            self.accent.into_into_dart().into_dart(),
+            self.on_accent.into_into_dart().into_dart(),
+            self.focus.into_into_dart().into_dart(),
+            self.tile_background.into_into_dart().into_dart(),
+            self.tile_border.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::ThemeSwatch
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::ThemeSwatch>
+    for crate::api::theme::ThemeSwatch
+{
+    fn into_into_dart(self) -> crate::api::theme::ThemeSwatch {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::ThemeTokens {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.theme_id.into_into_dart().into_dart(),
+            self.theme_name.into_into_dart().into_dart(),
+            self.dark.into_into_dart().into_dart(),
+            self.colors.into_into_dart().into_dart(),
+            self.focus_wash.into_into_dart().into_dart(),
+            self.surface.into_into_dart().into_dart(),
+            self.radii.into_into_dart().into_dart(),
+            self.focus.into_into_dart().into_dart(),
+            self.typography.into_into_dart().into_dart(),
+            self.icons.into_into_dart().into_dart(),
+            self.motion.into_into_dart().into_dart(),
+            self.layout.into_into_dart().into_dart(),
+            self.sounds.into_into_dart().into_dart(),
+            self.performance_mode.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::ThemeTokens
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::ThemeTokens>
+    for crate::api::theme::ThemeTokens
+{
+    fn into_into_dart(self) -> crate::api::theme::ThemeTokens {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::TileShapeToken {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Squircle => 0.into_dart(),
+            Self::Rounded => 1.into_dart(),
+            Self::Circle => 2.into_dart(),
+            Self::Square => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::TileShapeToken
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::TileShapeToken>
+    for crate::api::theme::TileShapeToken
+{
+    fn into_into_dart(self) -> crate::api::theme::TileShapeToken {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::TypeStyleToken {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.size.into_into_dart().into_dart(),
+            self.weight.into_into_dart().into_dart(),
+            self.tracking.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::TypeStyleToken
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::TypeStyleToken>
+    for crate::api::theme::TypeStyleToken
+{
+    fn into_into_dart(self) -> crate::api::theme::TypeStyleToken {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::TypographyTokens {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.display.into_into_dart().into_dart(),
+            self.body.into_into_dart().into_dart(),
+            self.mono.into_into_dart().into_dart(),
+            self.scale.into_into_dart().into_dart(),
+            self.display_tight.into_into_dart().into_dart(),
+            self.display_large.into_into_dart().into_dart(),
+            self.display_medium.into_into_dart().into_dart(),
+            self.display_small.into_into_dart().into_dart(),
+            self.headline_large.into_into_dart().into_dart(),
+            self.headline_medium.into_into_dart().into_dart(),
+            self.headline_small.into_into_dart().into_dart(),
+            self.title_large.into_into_dart().into_dart(),
+            self.title_medium.into_into_dart().into_dart(),
+            self.title_small.into_into_dart().into_dart(),
+            self.body_large.into_into_dart().into_dart(),
+            self.body_medium.into_into_dart().into_dart(),
+            self.body_small.into_into_dart().into_dart(),
+            self.label_large.into_into_dart().into_dart(),
+            self.label_medium.into_into_dart().into_dart(),
+            self.label_small.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::TypographyTokens
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::TypographyTokens>
+    for crate::api::theme::TypographyTokens
+{
+    fn into_into_dart(self) -> crate::api::theme::TypographyTokens {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::UiPreferences {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.theme.into_into_dart().into_dart(),
+            self.theme_mode.into_into_dart().into_dart(),
+            self.accent.into_into_dart().into_dart(),
+            self.motion_speed.into_into_dart().into_dart(),
+            self.reduce_motion.into_into_dart().into_dart(),
+            self.performance_mode.into_into_dart().into_dart(),
+            self.button_hints.into_into_dart().into_dart(),
+            self.nintendo_layout.into_into_dart().into_dart(),
+            self.page_layouts.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::UiPreferences
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::UiPreferences>
+    for crate::api::theme::UiPreferences
+{
+    fn into_into_dart(self) -> crate::api::theme::UiPreferences {
         self
     }
 }
@@ -3016,10 +6030,85 @@ impl SseEncode for crate::api::types::AppStatus {
     }
 }
 
+impl SseEncode for crate::api::theme::BenchmarkResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::theme::BenchmarkVerdict>::sse_encode(self.verdict, serializer);
+        <u32>::sse_encode(self.frames, serializer);
+        <f64>::sse_encode(self.p90_ms, serializer);
+        <f64>::sse_encode(self.budget_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::BenchmarkVerdict {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::theme::BenchmarkVerdict::Smooth => 0,
+                crate::api::theme::BenchmarkVerdict::SuggestPerformanceMode => 1,
+                crate::api::theme::BenchmarkVerdict::Inconclusive => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u8(self as _).unwrap();
+    }
+}
+
+impl SseEncode for crate::api::theme::ButtonHintsPref {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::theme::ButtonHintsPref::Always => 0,
+                crate::api::theme::ButtonHintsPref::Contextual => 1,
+                crate::api::theme::ButtonHintsPref::Off => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::theme::ColorTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.background, serializer);
+        <Vec<u32>>::sse_encode(self.wallpaper, serializer);
+        <Vec<u32>>::sse_encode(self.wallpaper_glows, serializer);
+        <u32>::sse_encode(self.surface, serializer);
+        <u32>::sse_encode(self.surface_strong, serializer);
+        <u32>::sse_encode(self.surface_variant, serializer);
+        <u32>::sse_encode(self.on_surface, serializer);
+        <u32>::sse_encode(self.on_surface_muted, serializer);
+        <u32>::sse_encode(self.on_surface_faint, serializer);
+        <Vec<u32>>::sse_encode(self.accent, serializer);
+        <u32>::sse_encode(self.on_accent, serializer);
+        <Vec<u32>>::sse_encode(self.focus, serializer);
+        <u32>::sse_encode(self.focus_glow, serializer);
+        <u32>::sse_encode(self.favorite, serializer);
+        <u32>::sse_encode(self.success, serializer);
+        <u32>::sse_encode(self.warning, serializer);
+        <u32>::sse_encode(self.error, serializer);
+        <u32>::sse_encode(self.info, serializer);
+        <u32>::sse_encode(self.divider, serializer);
+        <u32>::sse_encode(self.shadow, serializer);
+        <u32>::sse_encode(self.scrim, serializer);
+        <u32>::sse_encode(self.tile_background, serializer);
+        <u32>::sse_encode(self.tile_border, serializer);
+        <u32>::sse_encode(self.on_art, serializer);
+        <u32>::sse_encode(self.art_scrim, serializer);
     }
 }
 
@@ -3094,6 +6183,77 @@ impl SseEncode for f32 {
     }
 }
 
+impl SseEncode for f64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_f64::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for crate::api::theme::FocusStyleToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::theme::FocusStyleToken::Ring => 0,
+                crate::api::theme::FocusStyleToken::Corners => 1,
+                crate::api::theme::FocusStyleToken::Glow => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::theme::FocusTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::theme::FocusStyleToken>::sse_encode(self.style, serializer);
+        <f64>::sse_encode(self.width, serializer);
+        <f64>::sse_encode(self.gap, serializer);
+        <Vec<u32>>::sse_encode(self.gradient, serializer);
+        <u32>::sse_encode(self.glow, serializer);
+        <f64>::sse_encode(self.glow_radius, serializer);
+        <f64>::sse_encode(self.scale, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::FolderColor {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.key, serializer);
+        <Vec<u32>>::sse_encode(self.colors, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::FontFileToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.asset, serializer);
+        <Option<u16>>::sse_encode(self.weight, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::FontToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.requested, serializer);
+        <Option<String>>::sse_encode(self.family, serializer);
+        <Vec<crate::api::theme::FontFileToken>>::sse_encode(self.files, serializer);
+        <bool>::sse_encode(self.variable, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::FrameSample {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<u32>>::sse_encode(self.frame_costs_us, serializer);
+        <f64>::sse_encode(self.refresh_hz, serializer);
+    }
+}
+
 impl SseEncode for crate::api::types::GameDetail {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3130,14 +6290,362 @@ impl SseEncode for crate::api::types::GameTile {
     }
 }
 
-impl SseEncode for crate::api::types::HomeModel {
+impl SseEncode for crate::api::theme::HeroStyleToken {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Option<crate::api::types::GameTile>>::sse_encode(self.continue_playing, serializer);
-        <Vec<crate::api::types::GameTile>>::sse_encode(self.recently_played, serializer);
-        <Vec<crate::api::types::GameTile>>::sse_encode(self.recently_added, serializer);
-        <Vec<crate::api::types::PlatformTile>>::sse_encode(self.platforms, serializer);
+        <i32>::sse_encode(
+            match self {
+                crate::api::theme::HeroStyleToken::Background => 0,
+                crate::api::theme::HeroStyleToken::Split => 1,
+                crate::api::theme::HeroStyleToken::None => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::home::HomeAddItem {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::home::HomeTileRef>::sse_encode(self.tile, serializer);
+        <bool>::sse_encode(self.on_home, serializer);
+        <crate::api::home::HomeTileContent>::sse_encode(self.content, serializer);
+    }
+}
+
+impl SseEncode for crate::api::home::HomeAddOptions {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::home::HomeAddItem>>::sse_encode(self.widgets, serializer);
+        <Vec<crate::api::home::HomeAddItem>>::sse_encode(self.smart_folders, serializer);
+        <Vec<crate::api::home::HomeAddItem>>::sse_encode(self.platforms, serializer);
+        <Vec<crate::api::home::HomeAddItem>>::sse_encode(self.collections, serializer);
+        <Vec<crate::api::home::HomeAddItem>>::sse_encode(self.games, serializer);
+    }
+}
+
+impl SseEncode for crate::api::home::HomeCell {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.col, serializer);
+        <i32>::sse_encode(self.row, serializer);
+    }
+}
+
+impl SseEncode for crate::api::home::HomeDeviceKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::home::HomeDeviceKind::Mobile => 0,
+                crate::api::home::HomeDeviceKind::Desktop => 1,
+                crate::api::home::HomeDeviceKind::Tv => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::home::HomeDirection {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::home::HomeDirection::Left => 0,
+                crate::api::home::HomeDirection::Right => 1,
+                crate::api::home::HomeDirection::Up => 2,
+                crate::api::home::HomeDirection::Down => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::home::HomeEdit {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::home::HomeEdit::Move { tile_id, col, row } => {
+                <i32>::sse_encode(0, serializer);
+                <String>::sse_encode(tile_id, serializer);
+                <i32>::sse_encode(col, serializer);
+                <i32>::sse_encode(row, serializer);
+            }
+            crate::api::home::HomeEdit::Nudge { tile_id, direction } => {
+                <i32>::sse_encode(1, serializer);
+                <String>::sse_encode(tile_id, serializer);
+                <crate::api::home::HomeDirection>::sse_encode(direction, serializer);
+            }
+            crate::api::home::HomeEdit::Resize { tile_id, size } => {
+                <i32>::sse_encode(2, serializer);
+                <String>::sse_encode(tile_id, serializer);
+                <crate::api::home::HomeTileSize>::sse_encode(size, serializer);
+            }
+            crate::api::home::HomeEdit::Add { tile, near } => {
+                <i32>::sse_encode(3, serializer);
+                <crate::api::home::HomeTileRef>::sse_encode(tile, serializer);
+                <Option<crate::api::home::HomeCell>>::sse_encode(near, serializer);
+            }
+            crate::api::home::HomeEdit::Remove { tile_id } => {
+                <i32>::sse_encode(4, serializer);
+                <String>::sse_encode(tile_id, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::home::HomeFolder {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.name, serializer);
+        <Option<String>>::sse_encode(self.slug, serializer);
+        <Option<u32>>::sse_encode(self.color, serializer);
+        <Option<String>>::sse_encode(self.logo_path, serializer);
+        <u32>::sse_encode(self.count, serializer);
+        <crate::api::types::LibraryQuery>::sse_encode(self.query, serializer);
+    }
+}
+
+impl SseEncode for crate::api::home::HomeLayoutModel {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::home::HomeSizeClass>::sse_encode(self.size_class, serializer);
+        <u8>::sse_encode(self.zoom, serializer);
+        <u32>::sse_encode(self.rows, serializer);
+        <crate::api::home::HomeScrollMode>::sse_encode(self.scroll_mode, serializer);
+        <u32>::sse_encode(self.page_columns, serializer);
+        <u32>::sse_encode(self.columns, serializer);
+        <bool>::sse_encode(self.edited, serializer);
+        <bool>::sse_encode(self.can_undo, serializer);
+        <Vec<crate::api::home::HomeTile>>::sse_encode(self.tiles, serializer);
         <Option<crate::api::types::SyncProgress>>::sse_encode(self.sync_progress, serializer);
+    }
+}
+
+impl SseEncode for crate::api::home::HomeScrollMode {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::home::HomeScrollMode::Continuous => 0,
+                crate::api::home::HomeScrollMode::Paged => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::home::HomeSizeClass {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::home::HomeSizeClass::Handheld => 0,
+                crate::api::home::HomeSizeClass::Tablet => 1,
+                crate::api::home::HomeSizeClass::Desktop => 2,
+                crate::api::home::HomeSizeClass::Tv => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::home::HomeSmartFolder {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::home::HomeSmartFolder::Favorites => 0,
+                crate::api::home::HomeSmartFolder::ContinuePlaying => 1,
+                crate::api::home::HomeSmartFolder::RecentlyAdded => 2,
+                crate::api::home::HomeSmartFolder::Installed => 3,
+                crate::api::home::HomeSmartFolder::NeverPlayed => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::home::HomeTile {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <crate::api::home::HomeTileRef>::sse_encode(self.tile, serializer);
+        <u32>::sse_encode(self.col, serializer);
+        <u32>::sse_encode(self.row, serializer);
+        <u32>::sse_encode(self.width, serializer);
+        <u32>::sse_encode(self.height, serializer);
+        <crate::api::home::HomeTileSize>::sse_encode(self.size, serializer);
+        <Option<crate::api::home::HomeTileSize>>::sse_encode(self.next_size, serializer);
+        <crate::api::home::HomeTileContent>::sse_encode(self.content, serializer);
+    }
+}
+
+impl SseEncode for crate::api::home::HomeTileContent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::home::HomeTileContent::Game { game } => {
+                <i32>::sse_encode(0, serializer);
+                <crate::api::types::GameTile>::sse_encode(game, serializer);
+            }
+            crate::api::home::HomeTileContent::Folder { folder } => {
+                <i32>::sse_encode(1, serializer);
+                <crate::api::home::HomeFolder>::sse_encode(folder, serializer);
+            }
+            crate::api::home::HomeTileContent::Widget { widget } => {
+                <i32>::sse_encode(2, serializer);
+                <crate::api::home::HomeWidget>::sse_encode(widget, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::home::HomeTileRef {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::home::HomeTileRef::Game { game_id } => {
+                <i32>::sse_encode(0, serializer);
+                <i64>::sse_encode(game_id, serializer);
+            }
+            crate::api::home::HomeTileRef::Platform { platform_id } => {
+                <i32>::sse_encode(1, serializer);
+                <i64>::sse_encode(platform_id, serializer);
+            }
+            crate::api::home::HomeTileRef::Collection {
+                collection_id,
+                smart,
+            } => {
+                <i32>::sse_encode(2, serializer);
+                <i64>::sse_encode(collection_id, serializer);
+                <bool>::sse_encode(smart, serializer);
+            }
+            crate::api::home::HomeTileRef::SmartFolder { folder } => {
+                <i32>::sse_encode(3, serializer);
+                <crate::api::home::HomeSmartFolder>::sse_encode(folder, serializer);
+            }
+            crate::api::home::HomeTileRef::Widget { widget } => {
+                <i32>::sse_encode(4, serializer);
+                <crate::api::home::HomeWidgetKind>::sse_encode(widget, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::home::HomeTileSize {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::home::HomeTileSize::OneByOne => 0,
+                crate::api::home::HomeTileSize::TwoByOne => 1,
+                crate::api::home::HomeTileSize::TwoByTwo => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::home::HomeWidget {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::home::HomeWidget::ContinuePlaying { game } => {
+                <i32>::sse_encode(0, serializer);
+                <Option<crate::api::types::GameTile>>::sse_encode(game, serializer);
+            }
+            crate::api::home::HomeWidget::RecentlyPlayed { games, query } => {
+                <i32>::sse_encode(1, serializer);
+                <Vec<crate::api::types::GameTile>>::sse_encode(games, serializer);
+                <crate::api::types::LibraryQuery>::sse_encode(query, serializer);
+            }
+            crate::api::home::HomeWidget::Downloads { active, current } => {
+                <i32>::sse_encode(2, serializer);
+                <u32>::sse_encode(active, serializer);
+                <Option<crate::api::types::DownloadItem>>::sse_encode(current, serializer);
+            }
+            crate::api::home::HomeWidget::SyncStatus {
+                online,
+                waiting,
+                conflicts,
+            } => {
+                <i32>::sse_encode(3, serializer);
+                <bool>::sse_encode(online, serializer);
+                <u32>::sse_encode(waiting, serializer);
+                <u32>::sse_encode(conflicts, serializer);
+            }
+            crate::api::home::HomeWidget::Clock => {
+                <i32>::sse_encode(4, serializer);
+            }
+            crate::api::home::HomeWidget::RommStats {
+                games,
+                platforms,
+                collections,
+                installed,
+                server_version,
+            } => {
+                <i32>::sse_encode(5, serializer);
+                <u32>::sse_encode(games, serializer);
+                <u32>::sse_encode(platforms, serializer);
+                <u32>::sse_encode(collections, serializer);
+                <u32>::sse_encode(installed, serializer);
+                <Option<String>>::sse_encode(server_version, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::home::HomeWidgetKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::home::HomeWidgetKind::ContinuePlaying => 0,
+                crate::api::home::HomeWidgetKind::RecentlyPlayed => 1,
+                crate::api::home::HomeWidgetKind::Downloads => 2,
+                crate::api::home::HomeWidgetKind::SyncStatus => 3,
+                crate::api::home::HomeWidgetKind::Clock => 4,
+                crate::api::home::HomeWidgetKind::RommStats => 5,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -3152,6 +6660,15 @@ impl SseEncode for i64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_i64::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for crate::api::theme::IconTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.set, serializer);
+        <String>::sse_encode(self.style, serializer);
+        <Option<f64>>::sse_encode(self.stroke, serializer);
     }
 }
 
@@ -3193,6 +6710,26 @@ impl SseEncode for crate::api::types::InstallStatus {
     }
 }
 
+impl SseEncode for crate::api::theme::LayoutTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.rows_handheld, serializer);
+        <u32>::sse_encode(self.rows_tablet, serializer);
+        <u32>::sse_encode(self.rows_desktop, serializer);
+        <u32>::sse_encode(self.rows_tv, serializer);
+        <crate::api::theme::TileShapeToken>::sse_encode(self.tile_shape, serializer);
+        <f64>::sse_encode(self.tile_corner, serializer);
+        <f64>::sse_encode(self.tile_corner_fallback, serializer);
+        <f64>::sse_encode(self.tile_border_width, serializer);
+        <Vec<crate::api::theme::FolderColor>>::sse_encode(self.folder_colors, serializer);
+        <crate::api::theme::HeroStyleToken>::sse_encode(self.hero, serializer);
+        <Vec<crate::api::theme::PageLayout>>::sse_encode(self.page_layouts, serializer);
+        <f64>::sse_encode(self.carousel_focus_scale, serializer);
+        <bool>::sse_encode(self.tab_bar_on_top, serializer);
+        <crate::api::theme::ButtonHintsPref>::sse_encode(self.hints, serializer);
+    }
+}
+
 impl SseEncode for crate::api::types::LibraryPage {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3210,6 +6747,7 @@ impl SseEncode for crate::api::types::LibraryQuery {
         <Option<String>>::sse_encode(self.search, serializer);
         <bool>::sse_encode(self.installed_only, serializer);
         <bool>::sse_encode(self.favorites_only, serializer);
+        <Option<bool>>::sse_encode(self.played, serializer);
         <crate::api::types::LibrarySort>::sse_encode(self.sort, serializer);
     }
 }
@@ -3282,12 +6820,52 @@ impl SseEncode for Vec<crate::api::types::EmulatorInfo> {
     }
 }
 
+impl SseEncode for Vec<crate::api::theme::FolderColor> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::theme::FolderColor>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::theme::FontFileToken> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::theme::FontFileToken>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::types::GameTile> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::types::GameTile>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::home::HomeAddItem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::home::HomeAddItem>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::home::HomeTile> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::home::HomeTile>::sse_encode(item, serializer);
         }
     }
 }
@@ -3302,12 +6880,32 @@ impl SseEncode for Vec<crate::api::types::LibraryRootInfo> {
     }
 }
 
+impl SseEncode for Vec<crate::api::theme::PageLayout> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::theme::PageLayout>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::types::PlatformTile> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::types::PlatformTile>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <u32>::sse_encode(item, serializer);
         }
     }
 }
@@ -3339,6 +6937,42 @@ impl SseEncode for Vec<crate::api::types::SaveVersionInfo> {
         for item in self {
             <crate::api::types::SaveVersionInfo>::sse_encode(item, serializer);
         }
+    }
+}
+
+impl SseEncode for Vec<crate::api::theme::SoundToken> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::theme::SoundToken>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::theme::ThemeInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::theme::ThemeInfo>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for crate::api::theme::MotionTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.fast_ms, serializer);
+        <u32>::sse_encode(self.medium_ms, serializer);
+        <u32>::sse_encode(self.slow_ms, serializer);
+        <u32>::sse_encode(self.hero_ms, serializer);
+        <crate::api::theme::SpringToken>::sse_encode(self.focus, serializer);
+        <crate::api::theme::SpringToken>::sse_encode(self.snappy, serializer);
+        <crate::api::theme::SpringToken>::sse_encode(self.gentle, serializer);
+        <crate::api::theme::SpringToken>::sse_encode(self.calm, serializer);
+        <f64>::sse_encode(self.speed, serializer);
+        <Option<bool>>::sse_encode(self.reduce_motion, serializer);
     }
 }
 
@@ -3401,12 +7035,82 @@ impl SseEncode for Option<String> {
     }
 }
 
+impl SseEncode for Option<bool> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <bool>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::theme::ButtonHintsPref> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::theme::ButtonHintsPref>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::types::DownloadItem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::types::DownloadItem>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <f64>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::theme::FontToken> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::theme::FontToken>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::types::GameTile> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::types::GameTile>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::home::HomeCell> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::home::HomeCell>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::home::HomeTileSize> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::home::HomeTileSize>::sse_encode(value, serializer);
         }
     }
 }
@@ -3451,6 +7155,16 @@ impl SseEncode for Option<crate::api::types::SyncProgress> {
     }
 }
 
+impl SseEncode for Option<u16> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u16>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<u32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3458,6 +7172,14 @@ impl SseEncode for Option<u32> {
         if let Some(value) = self {
             <u32>::sse_encode(value, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::api::theme::PageLayout {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.page, serializer);
+        <String>::sse_encode(self.layout, serializer);
     }
 }
 
@@ -3496,6 +7218,34 @@ impl SseEncode for crate::api::types::PairingCode {
         <String>::sse_encode(self.verification_url, serializer);
         <u32>::sse_encode(self.expires_in_secs, serializer);
         <u32>::sse_encode(self.interval_secs, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::PerformanceModePref {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::theme::PerformanceModePref::Auto => 0,
+                crate::api::theme::PerformanceModePref::On => 1,
+                crate::api::theme::PerformanceModePref::Off => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::theme::PerformanceStatus {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::theme::PerformanceModePref>::sse_encode(self.mode, serializer);
+        <bool>::sse_encode(self.auto_engaged, serializer);
+        <bool>::sse_encode(self.effective, serializer);
+        <bool>::sse_encode(self.monitoring, serializer);
+        <bool>::sse_encode(self.benchmark_done, serializer);
     }
 }
 
@@ -3557,6 +7307,34 @@ impl SseEncode for crate::api::types::PlayerChoice {
     }
 }
 
+impl SseEncode for crate::api::theme::RadiusTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.xs, serializer);
+        <f64>::sse_encode(self.sm, serializer);
+        <f64>::sse_encode(self.md, serializer);
+        <f64>::sse_encode(self.lg, serializer);
+        <f64>::sse_encode(self.xl, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::ReduceMotionPref {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::theme::ReduceMotionPref::System => 0,
+                crate::api::theme::ReduceMotionPref::On => 1,
+                crate::api::theme::ReduceMotionPref::Off => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::types::SaveLineInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3605,12 +7383,64 @@ impl SseEncode for crate::api::types::SettingsModel {
     }
 }
 
+impl SseEncode for crate::api::theme::SoundToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.event, serializer);
+        <Option<String>>::sse_encode(self.file, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::SpringToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.damping, serializer);
+        <f64>::sse_encode(self.frequency, serializer);
+    }
+}
+
 impl SseEncode for crate::api::types::StartConfig {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.data_dir, serializer);
         <String>::sse_encode(self.default_library_dir, serializer);
         <bool>::sse_encode(self.demo_mode, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::SurfaceMaterial {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::theme::SurfaceMaterial::Solid => 0,
+                crate::api::theme::SurfaceMaterial::Glass => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::theme::SurfaceTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::theme::SurfaceMaterial>::sse_encode(self.material, serializer);
+        <f64>::sse_encode(self.blur, serializer);
+        <f64>::sse_encode(self.refraction, serializer);
+        <f64>::sse_encode(self.tint_mix, serializer);
+        <f64>::sse_encode(self.rim_width, serializer);
+        <f64>::sse_encode(self.sheen, serializer);
+        <f64>::sse_encode(self.radius, serializer);
+        <f64>::sse_encode(self.pill_radius, serializer);
+        <bool>::sse_encode(self.glass_on_tiles, serializer);
+        <u32>::sse_encode(self.fill, serializer);
+        <u32>::sse_encode(self.fill_strong, serializer);
+        <u32>::sse_encode(self.rim_color, serializer);
+        <f64>::sse_encode(self.shadow_blur, serializer);
+        <f64>::sse_encode(self.shadow_offset, serializer);
     }
 }
 
@@ -3642,6 +7472,136 @@ impl SseEncode for crate::api::types::SyncProgress {
     }
 }
 
+impl SseEncode for crate::api::theme::ThemeInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.description, serializer);
+        <crate::api::theme::ThemeSwatch>::sse_encode(self.light, serializer);
+        <crate::api::theme::ThemeSwatch>::sse_encode(self.dark, serializer);
+        <String>::sse_encode(self.display_family, serializer);
+        <bool>::sse_encode(self.display_bundled, serializer);
+        <crate::api::theme::TileShapeToken>::sse_encode(self.tile_shape, serializer);
+        <f64>::sse_encode(self.tile_corner, serializer);
+        <f64>::sse_encode(self.panel_radius, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::ThemeModePref {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::theme::ThemeModePref::System => 0,
+                crate::api::theme::ThemeModePref::Light => 1,
+                crate::api::theme::ThemeModePref::Dark => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::theme::ThemeSwatch {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.background, serializer);
+        <u32>::sse_encode(self.surface, serializer);
+        <u32>::sse_encode(self.glass_tint, serializer);
+        <u32>::sse_encode(self.on_surface, serializer);
+        <u32>::sse_encode(self.on_surface_muted, serializer);
+        <Vec<u32>>::sse_encode(self.accent, serializer);
+        <u32>::sse_encode(self.on_accent, serializer);
+        <Vec<u32>>::sse_encode(self.focus, serializer);
+        <u32>::sse_encode(self.tile_background, serializer);
+        <u32>::sse_encode(self.tile_border, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::ThemeTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.theme_id, serializer);
+        <String>::sse_encode(self.theme_name, serializer);
+        <bool>::sse_encode(self.dark, serializer);
+        <crate::api::theme::ColorTokens>::sse_encode(self.colors, serializer);
+        <f64>::sse_encode(self.focus_wash, serializer);
+        <crate::api::theme::SurfaceTokens>::sse_encode(self.surface, serializer);
+        <crate::api::theme::RadiusTokens>::sse_encode(self.radii, serializer);
+        <crate::api::theme::FocusTokens>::sse_encode(self.focus, serializer);
+        <crate::api::theme::TypographyTokens>::sse_encode(self.typography, serializer);
+        <crate::api::theme::IconTokens>::sse_encode(self.icons, serializer);
+        <crate::api::theme::MotionTokens>::sse_encode(self.motion, serializer);
+        <crate::api::theme::LayoutTokens>::sse_encode(self.layout, serializer);
+        <Vec<crate::api::theme::SoundToken>>::sse_encode(self.sounds, serializer);
+        <bool>::sse_encode(self.performance_mode, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::TileShapeToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::theme::TileShapeToken::Squircle => 0,
+                crate::api::theme::TileShapeToken::Rounded => 1,
+                crate::api::theme::TileShapeToken::Circle => 2,
+                crate::api::theme::TileShapeToken::Square => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::theme::TypeStyleToken {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.size, serializer);
+        <u16>::sse_encode(self.weight, serializer);
+        <f64>::sse_encode(self.tracking, serializer);
+        <Option<f64>>::sse_encode(self.height, serializer);
+    }
+}
+
+impl SseEncode for crate::api::theme::TypographyTokens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<crate::api::theme::FontToken>>::sse_encode(self.display, serializer);
+        <Option<crate::api::theme::FontToken>>::sse_encode(self.body, serializer);
+        <Option<crate::api::theme::FontToken>>::sse_encode(self.mono, serializer);
+        <f64>::sse_encode(self.scale, serializer);
+        <f64>::sse_encode(self.display_tight, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.display_large, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.display_medium, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.display_small, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.headline_large, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.headline_medium, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.headline_small, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.title_large, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.title_medium, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.title_small, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.body_large, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.body_medium, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.body_small, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.label_large, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.label_medium, serializer);
+        <crate::api::theme::TypeStyleToken>::sse_encode(self.label_small, serializer);
+    }
+}
+
+impl SseEncode for u16 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u16::<NativeEndian>(self).unwrap();
+    }
+}
+
 impl SseEncode for u32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3660,6 +7620,21 @@ impl SseEncode for u8 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u8(self).unwrap();
+    }
+}
+
+impl SseEncode for crate::api::theme::UiPreferences {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.theme, serializer);
+        <crate::api::theme::ThemeModePref>::sse_encode(self.theme_mode, serializer);
+        <Option<String>>::sse_encode(self.accent, serializer);
+        <f64>::sse_encode(self.motion_speed, serializer);
+        <crate::api::theme::ReduceMotionPref>::sse_encode(self.reduce_motion, serializer);
+        <crate::api::theme::PerformanceModePref>::sse_encode(self.performance_mode, serializer);
+        <Option<crate::api::theme::ButtonHintsPref>>::sse_encode(self.button_hints, serializer);
+        <bool>::sse_encode(self.nintendo_layout, serializer);
+        <Vec<crate::api::theme::PageLayout>>::sse_encode(self.page_layouts, serializer);
     }
 }
 

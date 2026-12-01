@@ -7,6 +7,8 @@ import '../core/providers.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import 'cover_art.dart';
+import 'tile_clip.dart';
+import 'rd_icon_view.dart';
 
 /// A game tile: cover art plus badges (design 05 §5.2). Cover art is never
 /// greyed out; state shows as small badges.
@@ -20,7 +22,7 @@ class GameTileCard extends StatelessWidget {
     this.onOptions,
     this.autofocus = false,
     this.titleScale = 1,
-    this.radius = RdRadius.lg,
+    this.radius,
   });
 
   final GameTile tile;
@@ -30,37 +32,53 @@ class GameTileCard extends StatelessWidget {
   final VoidCallback? onOptions;
   final bool autofocus;
   final double titleScale;
-  final double radius;
+
+  /// A fixed corner radius; by default the theme's tile shape decides.
+  final double? radius;
 
   @override
   Widget build(BuildContext context) {
     final color = Color(tile.color);
-    return NavFocusable(
-      id: navId,
-      group: group,
-      label: tile.name,
-      color: color,
-      confirmLabel: 'Open',
-      onConfirm: onOpen,
-      onOptions: onOptions,
-      autofocus: autofocus,
-      radius: radius,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CoverArt(
-              name: tile.name,
-              color: color,
-              coverPath: tile.coverPath,
-              platformSlug: tile.platformSlug,
-              titleScale: titleScale,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final outline = tileOutline(
+          context,
+          constraints.biggest,
+          radius: radius,
+        );
+        return NavFocusable(
+          id: navId,
+          group: group,
+          label: tile.name,
+          color: color,
+          confirmLabel: 'Open',
+          onConfirm: onOpen,
+          onOptions: onOptions,
+          autofocus: autofocus,
+          radius: outline.radius,
+          continuous: outline.continuous,
+          child: TileClip(
+            outline: outline,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CoverArt(
+                  name: tile.name,
+                  color: color,
+                  coverPath: tile.coverPath,
+                  platformSlug: tile.platformSlug,
+                  titleScale: titleScale,
+                ),
+                Positioned(
+                  top: RdSpace.sm,
+                  right: RdSpace.sm,
+                  child: GameBadges(tile: tile),
+                ),
+              ],
             ),
-            Positioned(top: 8, right: 8, child: GameBadges(tile: tile)),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -98,10 +116,10 @@ class GameBadges extends ConsumerWidget {
       badges.add(
         _Badge(
           size: size,
-          child: Icon(
-            Icons.favorite_rounded,
+          child: RdIconView(
+            RdIcons.heart,
             size: size * 0.58,
-            color: RdAccent.coral,
+            color: c.favorite,
           ),
         ),
       );
@@ -115,8 +133,8 @@ class GameBadges extends ConsumerWidget {
             height: size * 0.66,
             child: ProgressRing(
               value: progress,
-              color: Colors.white,
-              track: Colors.white24,
+              color: c.onArt,
+              track: c.onArt.withValues(alpha: 0.24),
               stroke: 2.6,
             ),
           ),
@@ -127,22 +145,14 @@ class GameBadges extends ConsumerWidget {
       badges.add(
         _Badge(
           size: size,
-          child: Icon(
-            Icons.cloud_outlined,
-            size: size * 0.6,
-            color: Colors.white,
-          ),
+          child: RdIconView(RdIcons.cloud, size: size * 0.6, color: c.onArt),
         ),
       );
     } else if (tile.install is InstallStatus_Failed) {
       badges.add(
         _Badge(
           size: size,
-          child: Icon(
-            Icons.error_outline_rounded,
-            size: size * 0.6,
-            color: c.danger,
-          ),
+          child: RdIconView(RdIcons.error, size: size * 0.6, color: c.danger),
         ),
       );
     }
@@ -170,7 +180,7 @@ class _Badge extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.32),
+        color: context.rd.artScrim,
         shape: BoxShape.circle,
       ),
       child: child,
@@ -197,11 +207,11 @@ class ProgressRing extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(end: value.clamp(0.0, 1.0)),
-      duration: RdMotion.medium,
+      duration: context.motion.medium,
       builder: (context, v, _) => CustomPaint(
         painter: _RingPainter(
           v,
-          color ?? RdAccent.primary,
+          color ?? context.rd.accentColor,
           track ?? context.rd.chip,
           stroke,
         ),
@@ -268,13 +278,13 @@ class ProgressBar extends StatelessWidget {
             ColoredBox(color: c.chip),
             TweenAnimationBuilder<double>(
               tween: Tween(end: value.clamp(0.0, 1.0)),
-              duration: RdMotion.medium,
+              duration: context.motion.medium,
               builder: (context, v, _) => FractionallySizedBox(
                 alignment: Alignment.centerLeft,
                 widthFactor: v,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: paused ? null : RdAccent.gradient,
+                    gradient: paused ? null : c.accent,
                     color: paused ? c.textFaint : null,
                     borderRadius: BorderRadius.circular(height),
                   ),

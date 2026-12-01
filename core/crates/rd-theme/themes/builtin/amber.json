@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "id": "app.rommdeck.look.amber",
+  "name": "Amber Terminal",
+  "version": "0.1.0",
+  "author": "RommDeck",
+  "license": "GPL-3.0-only",
+  "status": "included",
+  "description": "A warm amber CRT: scanlines, glowing terminal headings and pixel icons, with a plain readable body face.",
+  "provides": [
+    "look",
+    "layout"
+  ],
+  "look": {
+    "modes": {
+      "light": {
+        "colors": {
+          "background": "#FAF3E3",
+          "surface": "#FFFBF1",
+          "surface_variant": "#F0E5CC",
+          "on_surface": "#2A1A05",
+          "on_surface_muted": "#69522F",
+          "accent": [
+            "#FFB000",
+            "#F59300"
+          ],
+          "on_accent": "#1E1200",
+          "focus": [
+            "#FFB000",
+            "#B86E00"
+          ],
+          "success": "#3D7A12",
+          "warning": "#8F5A00",
+          "error": "#B33A1F",
+          "divider": "#E6D8B8",
+          "shadow": "#5A3A0533",
+          "scrim": "#2A1A0599",
+          "tile_background": "#FFFBF1",
+          "tile_border": "#E3D3AE",
+          "focus_glow": "#FFB00073"
+        },
+        "glass": {
+          "tint": "#FFFBF1B2",
+          "rim": "#FFFFFFB2"
+        },
+        "contrast": {
+          "text": 13.45,
+          "muted": 5.89,
+          "on_accent": 7.93,
+          "semantic": 5.09
+        }
+      },
+      "dark": {
+        "colors": {
+          "background": "#0D0904",
+          "surface": "#161007",
+          "surface_variant": "#21180B",
+          "on_surface": "#FFC766",
+          "on_surface_muted": "#C99A55",
+          "accent": [
+            "#FFB000",
+            "#FF8C00"
+          ],
+          "on_accent": "#1A0F00",
+          "focus": [
+            "#FFE3A6",
+            "#FFB000"
+          ],
+          "success": "#B8E26B",
+          "warning": "#FFD27A",
+          "error": "#FF7A5C",
+          "divider": "#3A2A12",
+          "shadow": "#000000B3",
+          "scrim": "#000000CC",
+          "tile_background": "#140E06",
+          "tile_border": "#3D2C12",
+          "focus_glow": "#FFB000B2"
+        },
+        "glass": {
+          "tint": "#120C0599",
+          "rim": "#FFB00047"
+        },
+        "contrast": {
+          "text": 11.34,
+          "muted": 6.86,
+          "on_accent": 8.09,
+          "semantic": 7.37
+        }
+      }
+    },
+    "surface": {
+      "material": "glass",
+      "blur": 10,
+      "refraction": 0.2,
+      "rim_width": 1,
+      "radius": 14,
+      "pill_radius": 10,
+      "glass_on_tiles": false
+    },
+    "focus": {
+      "style": "ring",
+      "width": 3,
+      "gap": 2,
+      "glow": 22,
+      "scale": 1.08
+    },
+    "typography": {
+      "display": {
+        "family": "VT323",
+        "weights": [
+          400
+        ],
+        "use_weight": 400,
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "body": {
+        "family": "IBM Plex Sans",
+        "weights": [
+          400,
+          600
+        ],
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "scale": 1.0
+    },
+    "icons": {
+      "set": "pixelarticons",
+      "name": "Pixelarticons",
+      "style": "pixel",
+      "package": "pixelarticons",
+      "version": "2.4.2",
+      "license": "MIT"
+    },
+    "motion": {
+      "preset": "calm"
+    }
+  },
+  "layout": {
+    "home": {
+      "tile_shape": "rounded",
+      "tile_corner": 0.12,
+      "tile_border_width": 1
+    },
+    "folder_colors": {
+      "fav": [
+        "#FF7A3D",
+        "#E0561F"
+      ],
+      "recent": [
+        "#FFB000",
+        "#E08A00"
+      ],
+      "coop": [
+        "#9CCB4A",
+        "#6E9A2A"
+      ],
+      "inst": [
+        "#C9A878",
+        "#9C7E52"
+      ]
+    }
+  },
+  "notes": "Colours are #RRGGBB or #RRGGBBAA. accent and focus are gradient stops (135 degrees). tile_corner is the corner radius as a fraction of one grid cell side. focus.width, gap and glow are in dp. glass.tint/rim are per mode (07 has single numbers). on_accent, focus_glow, rim_width, pill_radius, tile_corner and tile_border_width are proposed additions to 07 section 7.2."
+}

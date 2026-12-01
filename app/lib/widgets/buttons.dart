@@ -2,8 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
+import 'rd_icon_view.dart';
 
 enum RdButtonKind { primary, secondary, ghost, danger }
+
+/// The corner of a pill [height] tall: the theme's pill radius (12 for
+/// Frost, fully round for most looks), at most half the height.
+double pillRadius(BuildContext context, double height) =>
+    context.radii.pill < height / 2 ? context.radii.pill : height / 2;
 
 /// A focusable pill button.
 class RdButton extends StatelessWidget {
@@ -41,7 +47,7 @@ class RdButton extends StatelessWidget {
     final c = context.rd;
     final enabled = onPressed != null;
     final (Color? fill, Gradient? gradient, Color fg) = switch (kind) {
-      RdButtonKind.primary => (null, RdAccent.gradient, Colors.white),
+      RdButtonKind.primary => (null, context.rd.accent, c.onAccent),
       RdButtonKind.secondary => (c.chip, null, c.text),
       RdButtonKind.ghost => (Colors.transparent, null, c.text),
       RdButtonKind.danger => (c.danger.withValues(alpha: 0.14), null, c.danger),
@@ -52,7 +58,7 @@ class RdButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (icon != null) ...[
-          Icon(icon, color: fg, size: large ? 26 : 20),
+          RdIconView(icon, color: fg, size: large ? 26 : 20),
           const SizedBox(width: RdSpace.sm),
         ],
         Flexible(
@@ -60,11 +66,8 @@ class RdButton extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: fg,
-              fontWeight: FontWeight.w700,
-              fontSize: large ? 18 : 15,
-            ),
+            style: (large ? context.text.titleMedium : context.text.labelLarge)
+                ?.copyWith(color: fg),
           ),
         ),
         if (trailing != null) ...[const SizedBox(width: RdSpace.sm), trailing!],
@@ -78,7 +81,7 @@ class RdButton extends StatelessWidget {
       onConfirm: onPressed,
       autofocus: autofocus,
       focusScale: 1.06,
-      radius: height / 2,
+      radius: pillRadius(context, height),
       child: Opacity(
         opacity: enabled ? 1 : 0.5,
         child: Container(
@@ -89,11 +92,11 @@ class RdButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: fill,
             gradient: gradient,
-            borderRadius: BorderRadius.circular(height / 2),
+            borderRadius: BorderRadius.circular(pillRadius(context, height)),
             boxShadow: kind == RdButtonKind.primary
                 ? [
                     BoxShadow(
-                      color: RdAccent.blue.withValues(alpha: 0.35),
+                      color: context.rd.focusGlow,
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
@@ -133,7 +136,7 @@ class RdIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
-    final color = active ? (activeColor ?? RdAccent.primary) : c.text;
+    final color = active ? (activeColor ?? context.rd.accentColor) : c.text;
     return NavFocusable(
       id: id,
       group: group,
@@ -149,7 +152,7 @@ class RdIconButton extends StatelessWidget {
           shape: BoxShape.circle,
           color: active ? color.withValues(alpha: 0.16) : c.chip,
         ),
-        child: Icon(icon, color: color, size: size * 0.5),
+        child: RdIconView(icon, color: color, size: size * 0.5),
       ),
     );
   }
@@ -177,7 +180,7 @@ class RdToggleChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
-    final fg = selected ? Colors.white : c.text;
+    final fg = selected ? c.onAccent : c.text;
     return NavFocusable(
       id: id,
       group: group,
@@ -185,35 +188,26 @@ class RdToggleChip extends StatelessWidget {
       confirmLabel: selected ? 'Turn off' : 'Turn on',
       onConfirm: () => onChanged(!selected),
       focusScale: 1.06,
-      radius: 20,
+      radius: pillRadius(context, 40),
       child: AnimatedContainer(
-        duration: RdMotion.fast,
+        duration: context.motion.fast,
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: RdSpace.lg),
         decoration: BoxDecoration(
           color: selected ? null : c.chip,
-          gradient: selected ? RdAccent.gradient : null,
-          borderRadius: BorderRadius.circular(20),
+          gradient: selected ? context.rd.accent : null,
+          borderRadius: BorderRadius.circular(pillRadius(context, 40)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              selected
-                  ? Icons.check_rounded
-                  : (icon ?? Icons.filter_alt_outlined),
+            RdIconView(
+              selected ? RdIcons.check : (icon ?? RdIcons.filter),
               size: 18,
               color: fg,
             ),
             const SizedBox(width: RdSpace.xs + 2),
-            Text(
-              label,
-              style: TextStyle(
-                color: fg,
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
-              ),
-            ),
+            Text(label, style: context.text.labelLarge?.copyWith(color: fg)),
           ],
         ),
       ),
@@ -245,7 +239,7 @@ class RdSegmented<T> extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: c.chip,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(pillRadius(context, 44)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -258,30 +252,28 @@ class RdSegmented<T> extends StatelessWidget {
               confirmLabel: 'Choose',
               onConfirm: () => onChanged(value),
               focusScale: 1.08,
-              radius: 19,
+              radius: pillRadius(context, 38),
               child: AnimatedContainer(
-                duration: RdMotion.fast,
+                duration: context.motion.fast,
                 height: 38,
                 padding: const EdgeInsets.symmetric(horizontal: RdSpace.md),
                 decoration: BoxDecoration(
-                  gradient: value == selected ? RdAccent.gradient : null,
-                  borderRadius: BorderRadius.circular(19),
+                  gradient: value == selected ? context.rd.accent : null,
+                  borderRadius: BorderRadius.circular(pillRadius(context, 38)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    RdIconView(
                       icon,
                       size: 18,
-                      color: value == selected ? Colors.white : c.textMuted,
+                      color: value == selected ? c.onAccent : c.textMuted,
                     ),
                     const SizedBox(width: RdSpace.xs + 2),
                     Text(
                       label,
-                      style: TextStyle(
-                        color: value == selected ? Colors.white : c.textMuted,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                      style: context.text.labelLarge?.copyWith(
+                        color: value == selected ? c.onAccent : c.textMuted,
                       ),
                     ),
                   ],

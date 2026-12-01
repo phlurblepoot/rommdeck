@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
 import '../theme/tokens.dart';
+import 'rd_icon_view.dart';
 
 Color lighten(Color c, double amount) => Color.lerp(c, Colors.white, amount)!;
 Color darken(Color c, double amount) => Color.lerp(c, Colors.black, amount)!;
 
 /// A game's cover. Uses the cached thumbnail when there is one; otherwise a
 /// placeholder in the game's colour with a soft gradient and the title.
+/// Text sizes on art follow the tile's size (a share of its shorter side),
+/// in the theme's display font.
 class CoverArt extends StatelessWidget {
   const CoverArt({
     super.key,
@@ -56,12 +59,18 @@ class CoverArt extends StatelessWidget {
   }
 
   Widget _placeholder(BuildContext context) {
+    final c = context.rd;
+    final type = context.tokens.fonts;
+    final display = context.text.headlineSmall!;
     return LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth.isFinite ? constraints.maxWidth : 160.0;
         final h = constraints.maxHeight.isFinite ? constraints.maxHeight : w;
         final shortest = w < h ? w : h;
-        final titleSize = (shortest * 0.13).clamp(11.0, 30.0) * titleScale;
+        final titleSize =
+            (shortest * 0.13).clamp(11.0, 30.0) *
+            titleScale *
+            type.displayTight;
         return DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -75,12 +84,15 @@ class CoverArt extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               // Soft light from the top right.
-              const DecoratedBox(
+              DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
-                    center: Alignment(0.8, -0.9),
+                    center: const Alignment(0.8, -0.9),
                     radius: 1.0,
-                    colors: [Color(0x40FFFFFF), Color(0x00FFFFFF)],
+                    colors: [
+                      c.onArt.withValues(alpha: 0.25),
+                      c.onArt.withValues(alpha: 0),
+                    ],
                   ),
                 ),
               ),
@@ -88,25 +100,25 @@ class CoverArt extends StatelessWidget {
                 Positioned(
                   right: -shortest * 0.12,
                   bottom: -shortest * 0.10,
-                  child: Icon(
-                    Icons.sports_esports_rounded,
+                  child: RdIconView(
+                    RdIcons.gamepad,
                     size: shortest * 0.62,
-                    color: Colors.white.withValues(alpha: 0.12),
+                    color: c.onArt.withValues(alpha: 0.12),
                   ),
                 ),
               // Legibility shade under the title.
               if (showTitle)
-                const DecoratedBox(
+                DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Color(0x00000000),
-                        Color(0x00000000),
-                        Color(0x59000000),
+                        c.artScrim.withValues(alpha: 0),
+                        c.artScrim.withValues(alpha: 0),
+                        c.artScrim,
                       ],
-                      stops: [0, 0.45, 1],
+                      stops: const [0, 0.45, 1],
                     ),
                   ),
                 ),
@@ -128,17 +140,15 @@ class CoverArt extends StatelessWidget {
                     name,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Colors.white,
+                    style: display.copyWith(
+                      color: c.onArt,
                       fontSize: titleSize,
                       height: 1.08,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
-                      shadows: const [
+                      shadows: [
                         Shadow(
-                          color: Color(0x66000000),
+                          color: c.artScrim,
                           blurRadius: 8,
-                          offset: Offset(0, 1),
+                          offset: const Offset(0, 1),
                         ),
                       ],
                     ),
@@ -160,10 +170,11 @@ class _Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.rd;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.22),
-        borderRadius: BorderRadius.circular(RdRadius.pill),
+        color: c.artScrim,
+        borderRadius: BorderRadius.circular(context.radii.pill),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(
@@ -172,10 +183,9 @@ class _Tag extends StatelessWidget {
         ),
         child: Text(
           text,
-          style: TextStyle(
-            color: Colors.white,
+          style: context.text.labelLarge!.copyWith(
+            color: c.onArt,
             fontSize: size,
-            fontWeight: FontWeight.w800,
             letterSpacing: 0.6,
           ),
         ),
@@ -199,6 +209,9 @@ class PlatformArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.rd;
+    final display = context.text.headlineSmall!;
+    final tight = context.tokens.fonts.displayTight;
     return LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth.isFinite ? constraints.maxWidth : 160.0;
@@ -223,16 +236,16 @@ class PlatformArt extends StatelessWidget {
                   height: s * 0.8,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.12),
+                    color: c.onArt.withValues(alpha: 0.12),
                   ),
                 ),
               ),
               Positioned(
                 right: s * 0.1,
                 top: s * 0.1,
-                child: Icon(
-                  Icons.folder_rounded,
-                  color: Colors.white.withValues(alpha: 0.9),
+                child: RdIconView(
+                  RdIcons.folder,
+                  color: c.onArt.withValues(alpha: 0.9),
                   size: s * 0.24,
                 ),
               ),
@@ -243,10 +256,9 @@ class PlatformArt extends StatelessWidget {
                     ? Image.file(File(logoPath!), height: s * 0.3)
                     : Text(
                         platformTag(slug),
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          fontSize: (s * 0.17).clamp(14.0, 44.0),
-                          fontWeight: FontWeight.w900,
+                        style: display.copyWith(
+                          color: c.onArt.withValues(alpha: 0.92),
+                          fontSize: (s * 0.17).clamp(14.0, 44.0) * tight,
                           letterSpacing: -0.5,
                         ),
                       ),

@@ -4,6 +4,7 @@ import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
 import 'glass.dart';
+import 'rd_icon_view.dart';
 
 /// Shows a modal glass dialog with its own navigation layer. Back closes it
 /// with null unless [dismissible] is false.
@@ -24,7 +25,7 @@ Future<T?> showRdDialog<T>(
     barrierDismissible: dismissible,
     barrierLabel: 'Close',
     barrierColor: context.rd.scrim,
-    transitionDuration: RdMotion.medium,
+    transitionDuration: context.motion.medium,
     pageBuilder: (dialogContext, _, _) {
       void close([T? result]) {
         if (Navigator.of(dialogContext).canPop()) {
@@ -97,7 +98,7 @@ class RdDialogBody extends StatelessWidget {
     final c = context.rd;
     return GlassPanel(
       strong: true,
-      radius: RdRadius.xl,
+      radius: context.radii.xl,
       padding: const EdgeInsets.all(RdSpace.xl),
       child: Material(
         type: MaterialType.transparency,
@@ -114,11 +115,14 @@ class RdDialogBody extends StatelessWidget {
                       height: 44,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: (iconColor ?? RdAccent.primary).withValues(
+                        color: (iconColor ?? context.rd.accentColor).withValues(
                           alpha: 0.15,
                         ),
                       ),
-                      child: Icon(icon, color: iconColor ?? RdAccent.primary),
+                      child: RdIconView(
+                        icon,
+                        color: iconColor ?? context.rd.accentColor,
+                      ),
                     ),
                     const SizedBox(width: RdSpace.md),
                   ],
@@ -162,7 +166,7 @@ Future<bool> confirmDialog(
   required String title,
   required String message,
   required String confirmLabel,
-  IconData icon = Icons.help_outline_rounded,
+  IconData icon = RdIcons.help,
   String cancelLabel = 'Cancel',
   bool danger = false,
 }) async {
@@ -199,7 +203,7 @@ Future<void> infoDialog(
   required String scopeId,
   required String title,
   required String message,
-  IconData icon = Icons.info_outline_rounded,
+  IconData icon = RdIcons.info,
   Color? iconColor,
 }) {
   return showRdDialog<void>(

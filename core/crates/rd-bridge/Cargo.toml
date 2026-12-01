@@ -16,6 +16,7 @@ rd-core.workspace = true
 rd-model.workspace = true
 rd-platform.workspace = true
 rd-input.workspace = true
+rd-theme.workspace = true
 anyhow.workspace = true
 chrono.workspace = true
 tokio.workspace = true

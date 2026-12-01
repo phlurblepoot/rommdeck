@@ -1,6 +1,12 @@
 import '../src/rust/api/app.dart' as core;
+import '../src/rust/api/home.dart' as home;
+import '../src/rust/api/home.dart';
+import '../src/rust/api/theme.dart' as theme;
+import '../src/rust/api/theme.dart';
 import '../src/rust/api/types.dart';
 
+export '../src/rust/api/home.dart';
+export '../src/rust/api/theme.dart';
 export '../src/rust/api/types.dart';
 
 /// Everything the UI asks of the Rust core, behind an interface so widget
@@ -20,7 +26,6 @@ abstract interface class RommBridge {
   Future<void> signOut();
 
   Future<void> libraryRefresh();
-  Future<HomeModel> home();
   Future<List<PlatformTile>> platforms();
   Future<LibraryPage> libraryPage(LibraryQuery query, int offset, int limit);
   Future<GameDetail> gameDetail(int gameId);
@@ -54,6 +59,62 @@ abstract interface class RommBridge {
   Future<String?> androidExportFolder({
     required bool allFilesAccess,
     String? appFilesDir,
+  });
+
+  // ---------- Appearance (design 05 §5.7–5.10, 07 §7.2) ----------
+
+  /// The stored interface preferences.
+  Future<UiPreferences> uiPreferences();
+
+  /// Stores the preferences; returns what was stored (made valid).
+  Future<UiPreferences> setUiPreferences(UiPreferences prefs);
+
+  /// Remembers the layout chosen on one library page; null forgets it.
+  Future<void> setPageLayout(String page, String? layout);
+
+  /// The design tokens for light or dark, preferences applied.
+  Future<ThemeTokens> themeTokens({required bool dark});
+
+  Future<PerformanceStatus> performanceStatus();
+
+  /// One window of frame times from the frame monitor.
+  Future<PerformanceStatus> reportFrameTimes(FrameSample sample);
+
+  /// The first-run benchmark's frame times.
+  Future<BenchmarkResult> recordBenchmark(FrameSample sample);
+
+  /// Frames the monitor collects before it reports.
+  int frameWindowSize();
+
+  /// RommDeck's built-in themes, the default first.
+  List<ThemeInfo> builtinThemes();
+
+  // ---------- Home (design 05 §5.2) ----------
+
+  /// This device's Home size class (synchronous: pure logic in the core).
+  HomeSizeClass homeSizeClass(HomeDeviceKind device, double shortestSide);
+
+  /// The size class's Home; the first-run layout the first time.
+  Future<HomeLayoutModel> homeLayout(HomeSizeClass sizeClass);
+
+  /// Apply an edit; [continues] joins it to the previous undo step.
+  Future<HomeLayoutModel> homeEdit(
+    HomeSizeClass sizeClass,
+    HomeEdit edit, {
+    bool continues = false,
+  });
+  Future<HomeLayoutModel> homeUndo(HomeSizeClass sizeClass);
+  Future<HomeLayoutModel> homeSetZoom(HomeSizeClass sizeClass, int zoom);
+  Future<HomeLayoutModel> homeSetScrollMode(
+    HomeSizeClass sizeClass,
+    HomeScrollMode mode,
+  );
+  Future<HomeLayoutModel> homeReset(HomeSizeClass sizeClass);
+
+  /// What the add picker offers, with games matching [search].
+  Future<HomeAddOptions> homeAddOptions(
+    HomeSizeClass sizeClass, {
+    String? search,
   });
 }
 
@@ -91,8 +152,6 @@ class RustBridge implements RommBridge {
   Future<void> libraryRefresh() => core.libraryRefresh();
 
   @override
-  Future<HomeModel> home() => core.home();
-
   @override
   Future<List<PlatformTile>> platforms() => core.platforms();
 
@@ -169,4 +228,75 @@ class RustBridge implements RommBridge {
     allFilesAccess: allFilesAccess,
     appFilesDir: appFilesDir,
   );
+
+  @override
+  Future<UiPreferences> uiPreferences() => theme.uiPreferences();
+
+  @override
+  Future<UiPreferences> setUiPreferences(UiPreferences prefs) =>
+      theme.setUiPreferences(prefs: prefs);
+
+  @override
+  Future<void> setPageLayout(String page, String? layout) =>
+      theme.setPageLayout(page: page, layout: layout);
+
+  @override
+  Future<ThemeTokens> themeTokens({required bool dark}) =>
+      theme.themeTokens(dark: dark);
+
+  @override
+  Future<PerformanceStatus> performanceStatus() => theme.performanceStatus();
+
+  @override
+  Future<PerformanceStatus> reportFrameTimes(FrameSample sample) =>
+      theme.reportFrameTimes(sample: sample);
+
+  @override
+  Future<BenchmarkResult> recordBenchmark(FrameSample sample) =>
+      theme.recordBenchmark(sample: sample);
+
+  @override
+  int frameWindowSize() => theme.frameWindowSize();
+
+  @override
+  List<ThemeInfo> builtinThemes() => theme.builtinThemes();
+
+  @override
+  HomeSizeClass homeSizeClass(HomeDeviceKind device, double shortestSide) =>
+      home.homeSizeClass(device: device, shortestSide: shortestSide);
+
+  @override
+  Future<HomeLayoutModel> homeLayout(HomeSizeClass sizeClass) =>
+      home.homeLayout(sizeClass: sizeClass);
+
+  @override
+  Future<HomeLayoutModel> homeEdit(
+    HomeSizeClass sizeClass,
+    HomeEdit edit, {
+    bool continues = false,
+  }) => home.homeEdit(sizeClass: sizeClass, edit: edit, continues: continues);
+
+  @override
+  Future<HomeLayoutModel> homeUndo(HomeSizeClass sizeClass) =>
+      home.homeUndo(sizeClass: sizeClass);
+
+  @override
+  Future<HomeLayoutModel> homeSetZoom(HomeSizeClass sizeClass, int zoom) =>
+      home.homeSetZoom(sizeClass: sizeClass, zoom: zoom);
+
+  @override
+  Future<HomeLayoutModel> homeSetScrollMode(
+    HomeSizeClass sizeClass,
+    HomeScrollMode mode,
+  ) => home.homeSetScrollMode(sizeClass: sizeClass, mode: mode);
+
+  @override
+  Future<HomeLayoutModel> homeReset(HomeSizeClass sizeClass) =>
+      home.homeReset(sizeClass: sizeClass);
+
+  @override
+  Future<HomeAddOptions> homeAddOptions(
+    HomeSizeClass sizeClass, {
+    String? search,
+  }) => home.homeAddOptions(sizeClass: sizeClass, search: search);
 }

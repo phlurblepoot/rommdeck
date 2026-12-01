@@ -97,7 +97,7 @@ fn run(var: &str, server_kind: &str) {
     assert_eq!(a.library_game(GAME_FILE), game);
     let tile = a.core().game(game).unwrap().unwrap();
     assert_eq!(tile.game.install_state, InstallState::NotInstalled);
-    assert!(!a.core().home().unwrap().platforms.is_empty());
+    assert!(!a.core().platforms().unwrap().is_empty());
     a.install(game);
     let roots = a.core().library_roots().unwrap();
     assert_eq!(roots.len(), 1);

@@ -463,7 +463,11 @@ class NavController {
 
     final layer = activeLayer;
     final dir = command.direction;
-    if (dir != null) return layer != null && move(dir);
+    if (dir != null) {
+      // A layer may take directions over first (Home moves a grabbed tile).
+      if (layer?.onCommand?.call(command) ?? false) return true;
+      return layer != null && move(dir);
+    }
 
     final node = layer?.focusedNode;
     switch (command) {

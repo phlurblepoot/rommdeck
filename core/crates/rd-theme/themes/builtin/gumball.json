@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "id": "app.rommdeck.look.gumball",
+  "name": "Gumball",
+  "version": "0.1.0",
+  "author": "RommDeck",
+  "license": "GPL-3.0-only",
+  "status": "included",
+  "description": "A vivid toy box: tomato, sunflower, grass and cobalt, chunky cartoon outlines and a big bouncy focus.",
+  "provides": [
+    "look",
+    "layout"
+  ],
+  "look": {
+    "modes": {
+      "light": {
+        "colors": {
+          "background": "#FFFDF6",
+          "surface": "#FFFFFF",
+          "surface_variant": "#FFF1D6",
+          "on_surface": "#201A17",
+          "on_surface_muted": "#5C524C",
+          "accent": [
+            "#2F5BEA",
+            "#1F44C9"
+          ],
+          "on_accent": "#FFFFFF",
+          "focus": [
+            "#FFC928",
+            "#FF5A36"
+          ],
+          "success": "#17824A",
+          "warning": "#9A5B00",
+          "error": "#CC2A2A",
+          "divider": "#F2E6CC",
+          "shadow": "#201A1740",
+          "scrim": "#201A1799",
+          "tile_background": "#FFFFFF",
+          "tile_border": "#201A17",
+          "focus_glow": "#FF5A3673"
+        },
+        "glass": {
+          "tint": "#FFFFFFB8",
+          "rim": "#201A17FF"
+        },
+        "contrast": {
+          "text": 15.39,
+          "muted": 6.8,
+          "on_accent": 5.52,
+          "semantic": 4.85
+        }
+      },
+      "dark": {
+        "colors": {
+          "background": "#17130F",
+          "surface": "#221C17",
+          "surface_variant": "#2E2620",
+          "on_surface": "#FFF6E8",
+          "on_surface_muted": "#C9B9A6",
+          "accent": [
+            "#7B9BFF",
+            "#5B82FF"
+          ],
+          "on_accent": "#0A0F2A",
+          "focus": [
+            "#FFD54A",
+            "#FF6B4A"
+          ],
+          "success": "#5BDB8E",
+          "warning": "#FFC94D",
+          "error": "#FF7B7B",
+          "divider": "#3A3028",
+          "shadow": "#000000A6",
+          "scrim": "#000000B3",
+          "tile_background": "#241E19",
+          "tile_border": "#FFF6E8",
+          "focus_glow": "#FF6B4A80"
+        },
+        "glass": {
+          "tint": "#1E1915A6",
+          "rim": "#FFF6E8E6"
+        },
+        "contrast": {
+          "text": 13.86,
+          "muted": 7.76,
+          "on_accent": 5.46,
+          "semantic": 6.72
+        }
+      }
+    },
+    "surface": {
+      "material": "glass",
+      "blur": 12,
+      "refraction": 0,
+      "rim_width": 2.5,
+      "radius": 24,
+      "pill_radius": 999,
+      "glass_on_tiles": false
+    },
+    "focus": {
+      "style": "ring",
+      "width": 4,
+      "gap": 3,
+      "glow": 20,
+      "scale": 1.08
+    },
+    "typography": {
+      "display": {
+        "family": "Lilita One",
+        "weights": [
+          400
+        ],
+        "use_weight": 400,
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "body": {
+        "family": "Rubik",
+        "weights": [
+          400,
+          600
+        ],
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "scale": 1.0
+    },
+    "icons": {
+      "set": "remix",
+      "name": "Remix Icon",
+      "style": "fill",
+      "package": "remixicon",
+      "version": "4.9.1",
+      "license": "Apache-2.0"
+    },
+    "motion": {
+      "preset": "snappy"
+    }
+  },
+  "layout": {
+    "home": {
+      "tile_shape": "rounded",
+      "tile_corner": 0.24,
+      "tile_border_width": 2.5
+    },
+    "folder_colors": {
+      "fav": [
+        "#FF5A36",
+        "#E03E1E"
+      ],
+      "recent": [
+        "#FFC928",
+        "#F5A800"
+      ],
+      "coop": [
+        "#2DBE60",
+        "#1E9A4A"
+      ],
+      "inst": [
+        "#2F5BEA",
+        "#1F44C9"
+      ]
+    }
+  },
+  "notes": "Colours are #RRGGBB or #RRGGBBAA. accent and focus are gradient stops (135 degrees). tile_corner is the corner radius as a fraction of one grid cell side. focus.width, gap and glow are in dp. glass.tint/rim are per mode (07 has single numbers). on_accent, focus_glow, rim_width, pill_radius, tile_corner and tile_border_width are proposed additions to 07 section 7.2."
+}

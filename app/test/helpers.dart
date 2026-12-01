@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rommdeck/app/app.dart';
 import 'package:rommdeck/core/providers.dart';
+import 'package:rommdeck/theme/appearance.dart';
 
 import 'fakes/fake_bridge.dart';
 
@@ -12,6 +13,7 @@ Future<ProviderContainer> pumpApp(
   FakeBridge bridge, {
   FakePlatformServices? platform,
   Size size = const Size(1280, 800),
+  List overrides = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -20,9 +22,11 @@ Future<ProviderContainer> pumpApp(
     overrides: [
       bridgeProvider.overrideWithValue(bridge),
       initialStatusProvider.overrideWithValue(bridge.statusNow),
+      initialAppearanceProvider.overrideWithValue(bridge.appearanceNow),
       platformServicesProvider.overrideWithValue(
         platform ?? FakePlatformServices(),
       ),
+      ...overrides,
     ],
     retry: (_, _) => null,
   );

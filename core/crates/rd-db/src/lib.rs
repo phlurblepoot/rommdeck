@@ -22,6 +22,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (2, include_str!("../migrations/0002_sync.sql")),
     (3, include_str!("../migrations/0003_emu.sql")),
     (4, include_str!("../migrations/0004_library.sql")),
+    (5, include_str!("../migrations/0005_home.sql")),
 ];
 
 /// The schema version this build writes.

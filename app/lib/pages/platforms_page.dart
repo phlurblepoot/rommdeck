@@ -10,6 +10,7 @@ import '../widgets/buttons.dart';
 import '../widgets/folder_tile.dart';
 import '../widgets/section.dart';
 import 'home_page.dart';
+import '../theme/rd_icons.dart';
 
 /// The Library tab's root (design 05 §5.3): smart folders above a grid of
 /// platform cards.
@@ -69,7 +70,7 @@ class PlatformsPage extends ConsumerWidget {
                           RdButton(
                             id: 'search',
                             label: 'Search',
-                            icon: Icons.search_rounded,
+                            icon: RdIcons.search,
                             onPressed: shell.openSearch,
                           ),
                         ],
@@ -160,7 +161,7 @@ class PlatformsPage extends ConsumerWidget {
       'All games',
       '$games games',
       kAllGamesColor,
-      Icons.apps_rounded,
+      RdIcons.apps,
       const GamesRoute(title: 'All games', color: kAllGamesColor),
     ),
     (
@@ -168,7 +169,7 @@ class PlatformsPage extends ConsumerWidget {
       'Favourites',
       'Smart folder',
       kFavoritesColor,
-      Icons.favorite_rounded,
+      RdIcons.heart,
       const GamesRoute(
         title: 'Favourites',
         favoritesOnly: true,
@@ -180,7 +181,7 @@ class PlatformsPage extends ConsumerWidget {
       'Installed',
       '$installed on this device',
       kInstalledColor,
-      Icons.download_done_rounded,
+      RdIcons.installed,
       const GamesRoute(
         title: 'Installed',
         installedOnly: true,

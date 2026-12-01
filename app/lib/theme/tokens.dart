@@ -1,10 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 
-/// RommDeck's default design tokens (design 05 §5.7–5.8).
-///
-/// These are RommDeck's own colours: a cool "glacier" base with an
-/// electric-blue → orchid → coral accent gradient. Themes will override them
-/// in Milestone 2; everything visual reads from here.
+import '../src/rust/api/theme.dart';
+
+export 'legacy_tokens.dart';
+
+/// RommDeck's design tokens (design 05 §5.7–5.8, 07 §7.2), built from what
+/// the Rust core resolved: the chosen theme for one mode, with the user's
+/// preferences and performance mode applied (`api::theme::theme_tokens`).
+/// The values live in `core/crates/rd-theme/themes/`; nothing visual is
+/// decided here.
+
+Color _c(int argb) => Color(argb);
+
+/// Evenly spread stops, top left to bottom right.
+LinearGradient _gradient(List<int> colors) {
+  final list = colors.isEmpty ? const [0xFF000000] : colors;
+  final cs = [for (final v in list) _c(v)];
+  return LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: cs.length == 1 ? [cs.first, cs.first] : cs,
+  );
+}
+
+/// One mode's colours. The field names are the UI's; each comes from a
+/// 07 §7.2 colour token.
 @immutable
 class RdColors extends ThemeExtension<RdColors> {
   const RdColors({
@@ -12,6 +32,8 @@ class RdColors extends ThemeExtension<RdColors> {
     required this.base,
     required this.wallpaperTop,
     required this.wallpaperBottom,
+    required this.wallpaperGlows,
+    required this.focusWash,
     required this.glassFill,
     required this.glassFillStrong,
     required this.glassRim,
@@ -25,27 +47,82 @@ class RdColors extends ThemeExtension<RdColors> {
     required this.warning,
     required this.danger,
     required this.info,
+    required this.accent,
+    required this.onAccent,
+    required this.focus,
+    required this.focusGlow,
+    required this.favorite,
+    required this.shadow,
+    required this.tileBackground,
+    required this.tileBorder,
+    required this.onArt,
+    required this.artScrim,
   });
 
+  factory RdColors.fromTokens(ThemeTokens t) {
+    final c = t.colors;
+    final s = t.surface;
+    final wallpaper = c.wallpaper.isEmpty ? [c.background] : c.wallpaper;
+    return RdColors(
+      brightness: t.dark ? Brightness.dark : Brightness.light,
+      base: _c(c.background),
+      wallpaperTop: _c(wallpaper.first),
+      wallpaperBottom: _c(wallpaper.last),
+      wallpaperGlows: [for (final g in c.wallpaperGlows) _c(g)],
+      focusWash: t.focusWash,
+      glassFill: _c(s.fill),
+      glassFillStrong: _c(s.fillStrong),
+      glassRim: _c(s.rimColor),
+      text: _c(c.onSurface),
+      textMuted: _c(c.onSurfaceMuted),
+      textFaint: _c(c.onSurfaceFaint),
+      divider: _c(c.divider),
+      chip: _c(c.surfaceVariant),
+      scrim: _c(c.scrim),
+      success: _c(c.success),
+      warning: _c(c.warning),
+      danger: _c(c.error),
+      info: _c(c.info),
+      accent: _gradient(c.accent),
+      onAccent: _c(c.onAccent),
+      focus: _gradient(t.focus.gradient),
+      focusGlow: _c(t.focus.glow),
+      favorite: _c(c.favorite),
+      shadow: _c(c.shadow),
+      tileBackground: _c(c.tileBackground),
+      tileBorder: _c(c.tileBorder),
+      onArt: _c(c.onArt),
+      artScrim: _c(c.artScrim),
+    );
+  }
+
   final Brightness brightness;
+
+  /// The window colour under everything (`background`).
   final Color base;
   final Color wallpaperTop;
   final Color wallpaperBottom;
 
-  /// Translucent fill drawn over the backdrop blur of glass panels.
+  /// Soft coloured glows on the wallpaper (`wallpaper_glows`).
+  final List<Color> wallpaperGlows;
+
+  /// How strongly the focused item's colour washes over the wallpaper.
+  final double focusWash;
+
+  /// A panel's fill: translucent glass, or denser in performance mode.
   final Color glassFill;
 
-  /// A denser glass fill for dialogs and toasts that must stay legible.
+  /// A denser fill for dialogs and toasts that must stay legible.
   final Color glassFillStrong;
 
-  /// The 1 px rim highlight on glass edges.
+  /// The rim highlight on glass edges, its strength applied.
   final Color glassRim;
   final Color text;
   final Color textMuted;
   final Color textFaint;
   final Color divider;
 
-  /// Neutral fill for chips, idle buttons and wells.
+  /// Neutral fill for chips, idle buttons and wells (`surface_variant`).
   final Color chip;
   final Color scrim;
   final Color success;
@@ -53,47 +130,38 @@ class RdColors extends ThemeExtension<RdColors> {
   final Color danger;
   final Color info;
 
+  /// The accent gradient.
+  final LinearGradient accent;
+
+  /// Text and icons on the accent gradient.
+  final Color onAccent;
+
+  /// The focus ring's gradient.
+  final LinearGradient focus;
+
+  /// The focus glow, its strength applied.
+  final Color focusGlow;
+  final Color favorite;
+  final Color shadow;
+  final Color tileBackground;
+  final Color tileBorder;
+
+  /// Text and icons over game art.
+  final Color onArt;
+
+  /// The shade under text and badges on game art.
+  final Color artScrim;
+
   bool get isDark => brightness == Brightness.dark;
 
-  static const light = RdColors(
-    brightness: Brightness.light,
-    base: Color(0xFFE9EEF8),
-    wallpaperTop: Color(0xFFF4F1FF),
-    wallpaperBottom: Color(0xFFDDEBFA),
-    glassFill: Color(0x8CFFFFFF),
-    glassFillStrong: Color(0xE6FBFCFF),
-    glassRim: Color(0xB3FFFFFF),
-    text: Color(0xFF151A2D),
-    textMuted: Color(0xFF545D7A),
-    textFaint: Color(0xFF8A92AD),
-    divider: Color(0x1F151A2D),
-    chip: Color(0x14151A2D),
-    scrim: Color(0x66101426),
-    success: Color(0xFF16A36A),
-    warning: Color(0xFFE08A00),
-    danger: Color(0xFFE5484D),
-    info: Color(0xFF3D6BFF),
-  );
+  /// The accent where one colour is needed.
+  Color get accentColor => accent.colors.first;
 
-  static const dark = RdColors(
-    brightness: Brightness.dark,
-    base: Color(0xFF0B0E1C),
-    wallpaperTop: Color(0xFF151433),
-    wallpaperBottom: Color(0xFF07131F),
-    glassFill: Color(0x7A1A2038),
-    glassFillStrong: Color(0xEB181D33),
-    glassRim: Color(0x24FFFFFF),
-    text: Color(0xFFF1F3FF),
-    textMuted: Color(0xFFA6AECB),
-    textFaint: Color(0xFF6E7694),
-    divider: Color(0x1FFFFFFF),
-    chip: Color(0x1AFFFFFF),
-    scrim: Color(0x99000000),
-    success: Color(0xFF3DD68C),
-    warning: Color(0xFFFFB224),
-    danger: Color(0xFFFF6369),
-    info: Color(0xFF7C9CFF),
-  );
+  /// The accent gradient's middle colour (a neutral accent tint).
+  Color get accentMid => accent.colors[(accent.colors.length - 1) ~/ 2];
+
+  /// The accent gradient's last colour.
+  Color get accentEnd => accent.colors.last;
 
   @override
   RdColors copyWith() => this;
@@ -102,11 +170,18 @@ class RdColors extends ThemeExtension<RdColors> {
   RdColors lerp(RdColors? other, double t) {
     if (other == null) return this;
     Color l(Color a, Color b) => Color.lerp(a, b, t)!;
+    List<Color> ls(List<Color> a, List<Color> b) => a.length == b.length
+        ? [for (var i = 0; i < a.length; i++) l(a[i], b[i])]
+        : (t < 0.5 ? a : b);
+    LinearGradient g(LinearGradient a, LinearGradient b) =>
+        LinearGradient.lerp(a, b, t)!;
     return RdColors(
       brightness: t < 0.5 ? brightness : other.brightness,
       base: l(base, other.base),
       wallpaperTop: l(wallpaperTop, other.wallpaperTop),
       wallpaperBottom: l(wallpaperBottom, other.wallpaperBottom),
+      wallpaperGlows: ls(wallpaperGlows, other.wallpaperGlows),
+      focusWash: focusWash + (other.focusWash - focusWash) * t,
       glassFill: l(glassFill, other.glassFill),
       glassFillStrong: l(glassFillStrong, other.glassFillStrong),
       glassRim: l(glassRim, other.glassRim),
@@ -120,42 +195,329 @@ class RdColors extends ThemeExtension<RdColors> {
       warning: l(warning, other.warning),
       danger: l(danger, other.danger),
       info: l(info, other.info),
+      accent: g(accent, other.accent),
+      onAccent: l(onAccent, other.onAccent),
+      focus: g(focus, other.focus),
+      focusGlow: l(focusGlow, other.focusGlow),
+      favorite: l(favorite, other.favorite),
+      shadow: l(shadow, other.shadow),
+      tileBackground: l(tileBackground, other.tileBackground),
+      tileBorder: l(tileBorder, other.tileBorder),
+      onArt: l(onArt, other.onArt),
+      artScrim: l(artScrim, other.artScrim),
     );
   }
 }
 
-/// The accent gradient and focus ring.
-abstract final class RdAccent {
-  static const blue = Color(0xFF3D6BFF);
-  static const orchid = Color(0xFFA95CFF);
-  static const coral = Color(0xFFFF6B8B);
+/// Corner radii (07 §7.2 additions: a scale for controls and cards).
+@immutable
+class RdRadii {
+  const RdRadii({
+    required this.xs,
+    required this.sm,
+    required this.md,
+    required this.lg,
+    required this.xl,
+    required this.pill,
+    required this.panel,
+  });
 
-  /// The primary accent, used where a single colour is needed.
-  static const primary = blue;
+  final double xs;
+  final double sm;
+  final double md;
+  final double lg;
+  final double xl;
 
-  static const gradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [blue, orchid, coral],
-    stops: [0.0, 0.55, 1.0],
+  /// Pills: chips, the tab bar (999 is fully round).
+  final double pill;
+
+  /// Glass panels and dialogs (`surface.radius`).
+  final double panel;
+
+  /// A fixed tile-like radius for elements that cannot measure themselves.
+  /// Tiles take theirs from the theme's tile shape instead: leave
+  /// `GameTileCard.radius` and `FolderTile.radius` unset.
+  double get tile => lg;
+}
+
+/// The panel material as drawn (performance mode already applied).
+@immutable
+class RdSurface {
+  const RdSurface({
+    required this.glass,
+    required this.blur,
+    required this.refraction,
+    required this.tintMix,
+    required this.rimWidth,
+    required this.sheen,
+    required this.glassOnTiles,
+    required this.shadowBlur,
+    required this.shadowOffset,
+  });
+
+  /// Glass (blur plus the refraction and rim shader); otherwise solid
+  /// translucent panels.
+  final bool glass;
+  final double blur;
+  final double refraction;
+
+  /// How much a panel's own colour mixes into the glass tint.
+  final double tintMix;
+  final double rimWidth;
+  final double sheen;
+  final bool glassOnTiles;
+  final double shadowBlur;
+  final double shadowOffset;
+}
+
+/// The focus visuals (05 §5.6).
+@immutable
+class RdFocus {
+  const RdFocus({
+    required this.style,
+    required this.width,
+    required this.gap,
+    required this.glowRadius,
+    required this.scale,
+  });
+
+  final FocusStyleToken style;
+  final double width;
+
+  /// Space between the item and the ring.
+  final double gap;
+
+  /// The glow's blur radius.
+  final double glowRadius;
+
+  /// A focused tile grows to this (05 §5.8: 1.08).
+  final double scale;
+}
+
+SpringDescription _spring(SpringToken s) => SpringDescription.withDampingRatio(
+  mass: 1,
+  stiffness: s.frequency * s.frequency,
+  ratio: s.damping,
+);
+
+/// Motion (05 §5.8): durations and springs with the theme's preset and the
+/// global speed already applied.
+@immutable
+class RdMotionSpec {
+  const RdMotionSpec({
+    required this.fast,
+    required this.medium,
+    required this.slow,
+    required this.hero,
+    required this.focus,
+    required this.snappy,
+    required this.gentle,
+    required this.speed,
+    required this.forcedReduce,
+  });
+
+  factory RdMotionSpec.fromTokens(MotionTokens m) => RdMotionSpec(
+    fast: Duration(milliseconds: m.fastMs),
+    medium: Duration(milliseconds: m.mediumMs),
+    slow: Duration(milliseconds: m.slowMs),
+    hero: Duration(milliseconds: m.heroMs),
+    focus: _spring(m.focus),
+    snappy: _spring(m.snappy),
+    gentle: _spring(m.gentle),
+    speed: m.speed,
+    forcedReduce: m.reduceMotion,
   );
 
-  /// The focus ring: a gradient stroke plus a soft glow.
-  static const ringWidth = 3.0;
-  static const glowBlur = 26.0;
-  static Color glow(RdColors c) =>
-      c.isDark ? const Color(0x997C6CFF) : const Color(0x664F6BFF);
+  /// Cursor moves, small fades.
+  final Duration fast;
+
+  /// Panels, menus, tab content.
+  final Duration medium;
+
+  /// Page changes.
+  final Duration slow;
+
+  /// The hero art crossfade.
+  final Duration hero;
+
+  /// The focus scale's spring.
+  final SpringDescription focus;
+
+  /// Damping 0.75, ~10 rad/s at 1×: focus, tab bar, screen swap.
+  final SpringDescription snappy;
+
+  /// Critically damped: large surfaces.
+  final SpringDescription gentle;
+  final double speed;
+
+  /// The user's reduce-motion choice; null follows the OS. RommDeckApp
+  /// applies it to `MediaQuery.disableAnimations`, which widgets read.
+  final bool? forcedReduce;
+
+  /// The easing of tweened (non-spring) motion.
+  Curve get curve => Curves.easeOutCubic;
 }
 
-abstract final class RdRadius {
-  static const xs = 6.0;
-  static const sm = 10.0;
-  static const md = 16.0;
-  static const lg = 22.0;
-  static const xl = 30.0;
-  static const pill = 999.0;
+@immutable
+class RdLayout {
+  const RdLayout({
+    required this.tileShape,
+    required this.tileCorner,
+    required this.tileBorderWidth,
+    required this.folderColors,
+    required this.pageLayouts,
+    required this.hints,
+    required this.carouselFocusScale,
+    required this.tabBarOnTop,
+  });
+
+  final TileShapeToken tileShape;
+
+  /// Corner radius as a fraction of one grid cell's side.
+  final double tileCorner;
+
+  /// The tile outline's width.
+  final double tileBorderWidth;
+
+  /// Smart-folder colours by key ("fav", "recent", "coop", "inst").
+  final Map<String, LinearGradient> folderColors;
+
+  /// Squircle tiles have continuous (superellipse) corners.
+  bool get continuousCorners => tileShape == TileShapeToken.squircle;
+
+  /// The corner radius of a tile one cell of [cellSide] across. Tiles
+  /// spanning several cells keep the one-cell radius.
+  double tileRadius(double cellSide) => cellSide * tileCorner;
+
+  /// Each library page's layout: the user's choice, else the theme's.
+  final Map<String, String> pageLayouts;
+  final ButtonHintsPref hints;
+  final double carouselFocusScale;
+  final bool tabBarOnTop;
+
+  /// The layout of [page], falling back to its kind ("games/snes" →
+  /// "games").
+  String? layoutFor(String page) {
+    final own = pageLayouts[page];
+    if (own != null) return own;
+    final slash = page.indexOf('/');
+    return slash > 0 ? pageLayouts[page.substring(0, slash)] : null;
+  }
 }
 
+/// The non-colour tokens of the active theme.
+@immutable
+class RdTokens extends ThemeExtension<RdTokens> {
+  const RdTokens({
+    required this.themeId,
+    required this.themeName,
+    required this.fonts,
+    required this.icons,
+    required this.radii,
+    required this.surface,
+    required this.focus,
+    required this.motion,
+    required this.layout,
+    required this.performanceMode,
+  });
+
+  factory RdTokens.fromTokens(ThemeTokens t) {
+    final s = t.surface;
+    return RdTokens(
+      themeId: t.themeId,
+      themeName: t.themeName,
+      fonts: RdType(
+        display: t.typography.display?.family,
+        body: t.typography.body?.family,
+        displayTight: t.typography.displayTight,
+      ),
+      icons: t.icons,
+      radii: RdRadii(
+        xs: t.radii.xs,
+        sm: t.radii.sm,
+        md: t.radii.md,
+        lg: t.radii.lg,
+        xl: t.radii.xl,
+        pill: s.pillRadius,
+        panel: s.radius,
+      ),
+      surface: RdSurface(
+        glass: s.material == SurfaceMaterial.glass,
+        blur: s.blur,
+        refraction: s.refraction,
+        tintMix: s.tintMix,
+        rimWidth: s.rimWidth,
+        sheen: s.sheen,
+        glassOnTiles: s.glassOnTiles,
+        shadowBlur: s.shadowBlur,
+        shadowOffset: s.shadowOffset,
+      ),
+      focus: RdFocus(
+        style: t.focus.style,
+        width: t.focus.width,
+        gap: t.focus.gap,
+        glowRadius: t.focus.glowRadius,
+        scale: t.focus.scale,
+      ),
+      motion: RdMotionSpec.fromTokens(t.motion),
+      layout: RdLayout(
+        tileShape: t.layout.tileShape,
+        tileCorner: t.layout.tileCorner,
+        tileBorderWidth: t.layout.tileBorderWidth,
+        folderColors: {
+          for (final f in t.layout.folderColors) f.key: _gradient(f.colors),
+        },
+        pageLayouts: {for (final l in t.layout.pageLayouts) l.page: l.layout},
+        hints: t.layout.hints,
+        carouselFocusScale: t.layout.carouselFocusScale,
+        tabBarOnTop: t.layout.tabBarOnTop,
+      ),
+      performanceMode: t.performanceMode,
+    );
+  }
+
+  final String themeId;
+  final String themeName;
+
+  /// Font families (not `type`: ThemeExtension keys on that).
+  final RdType fonts;
+
+  /// The icon set (only Tabler is bundled so far: `RdIcons`).
+  final IconTokens icons;
+  final RdRadii radii;
+  final RdSurface surface;
+  final RdFocus focus;
+  final RdMotionSpec motion;
+  final RdLayout layout;
+
+  /// Solid panels; no tilt or video wallpapers (05 §5.9).
+  final bool performanceMode;
+
+  @override
+  RdTokens copyWith() => this;
+
+  @override
+  RdTokens lerp(RdTokens? other, double t) =>
+      other == null || t < 0.5 ? this : other;
+}
+
+/// Font families (bundled with the app, see pubspec.yaml).
+@immutable
+class RdType {
+  const RdType({
+    required this.display,
+    required this.body,
+    required this.displayTight,
+  });
+
+  final String? display;
+  final String? body;
+
+  /// Display text in tight spots is scaled by this (very wide fonts).
+  final double displayTight;
+}
+
+/// Spacing. A fixed 4-point scale: 07 §7.2 leaves spacing out of themes.
 abstract final class RdSpace {
   static const xxs = 2.0;
   static const xs = 4.0;
@@ -167,41 +529,14 @@ abstract final class RdSpace {
   static const xxxl = 48.0;
 }
 
-/// Motion tokens from design 05 §5.8.
-abstract final class RdMotion {
-  static const fast = Duration(milliseconds: 120);
-  static const medium = Duration(milliseconds: 220);
-  static const slow = Duration(milliseconds: 360);
-  static const heroFade = Duration(milliseconds: 400);
-
-  /// Damping ratio 0.75, natural frequency 10 rad/s: peaks near 470 ms with a
-  /// slight overshoot. Focus scale, tab bar, screen swap.
-  static final snappy = SpringDescription.withDampingRatio(
-    mass: 1,
-    stiffness: 100,
-    ratio: 0.75,
-  );
-
-  /// Critically damped. Large surfaces and the reduced-motion fallback.
-  static final gentle = SpringDescription.withDampingRatio(
-    mass: 1,
-    stiffness: 100,
-    ratio: 1.0,
-  );
-
-  static const curve = Curves.easeOutCubic;
-
-  /// Focused tiles scale to this (design 05 §5.8).
-  static const focusScale = 1.08;
-}
-
-/// Blur strength for glass surfaces.
-abstract final class RdGlass {
-  static const blur = 22.0;
-  static const blurStrong = 30.0;
-}
-
 extension RdThemeX on BuildContext {
-  RdColors get rd => Theme.of(this).extension<RdColors>() ?? RdColors.light;
+  RdColors get rd => Theme.of(this).extension<RdColors>()!;
+  RdTokens get tokens => Theme.of(this).extension<RdTokens>()!;
+  RdRadii get radii => tokens.radii;
+  RdMotionSpec get motion => tokens.motion;
+
+  /// Reduce motion is on (the user's choice, else the OS's): keep only
+  /// crossfades (05 §5.8).
+  bool get reduceMotion => MediaQuery.maybeDisableAnimationsOf(this) ?? false;
   TextTheme get text => Theme.of(this).textTheme;
 }

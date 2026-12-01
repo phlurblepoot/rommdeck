@@ -19,15 +19,15 @@ use crate::error::{CoreError, Result};
 use crate::views::*;
 use crate::{Shared, queries};
 
-/// Games on Home's "Recently played" row (besides "Continue playing").
-const RECENT: u32 = 10;
-/// Games on Home's "Recently added" row.
+/// Recently played games whose covers are fetched ahead.
+const RECENT: u32 = 11;
+/// Recently added games whose covers are fetched ahead.
 const ADDED: u32 = 10;
 /// How long a game page waits for the server the first time it opens.
 const DETAIL_WAIT: Duration = Duration::from_secs(5);
 
 /// Each game's sync badge, from the vault, the ledger and pending work.
-fn badges(c: &Connection, server: ServerId) -> Result<HashMap<i64, SyncBadge>> {
+pub(crate) fn badges(c: &Connection, server: ServerId) -> Result<HashMap<i64, SyncBadge>> {
     let mut out: HashMap<i64, SyncBadge> = HashMap::new();
     let ids = |sql: &str, badge: SyncBadge, out: &mut HashMap<i64, SyncBadge>| -> Result<()> {
         let mut stmt = c.prepare(sql)?;
@@ -115,24 +115,6 @@ pub fn platforms(s: &Shared) -> Result<Vec<PlatformView>> {
             platform,
         })
         .collect())
-}
-
-pub fn home(s: &Shared) -> Result<HomeView> {
-    let a = s.require_account()?;
-    let (recent, added) = s.with_db(|c| {
-        Ok((
-            query::recently_played(c, a.server_id, RECENT + 1).map_err(CoreError::from_anyhow)?,
-            query::recently_added(c, a.server_id, ADDED).map_err(CoreError::from_anyhow)?,
-        ))
-    })?;
-    let mut recent = tiles(s, &a, recent)?.into_iter();
-    Ok(HomeView {
-        continue_playing: recent.next(),
-        recently_played: recent.collect(),
-        recently_added: tiles(s, &a, added)?,
-        platforms: platforms(s)?,
-        sync_progress: s.library_progress(),
-    })
 }
 
 /// A page of games and the total that match.
@@ -304,11 +286,11 @@ pub fn add_root(s: &Shared, path: &str) -> Result<i64> {
 }
 
 /// Ask for the covers of the games a user is likely to look at next:
-/// installed ones and the Home rows.
+/// installed ones and the recently played and added.
 pub fn prefetch_likely(s: &Shared, a: &Account) -> Result<()> {
     let rows = s.with_db(|c| {
         let mut rows =
-            query::recently_played(c, a.server_id, RECENT + 1).map_err(CoreError::from_anyhow)?;
+            query::recently_played(c, a.server_id, RECENT).map_err(CoreError::from_anyhow)?;
         rows.extend(query::recently_added(c, a.server_id, ADDED).map_err(CoreError::from_anyhow)?);
         let installed = GameQuery {
             installed_only: true,

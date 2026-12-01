@@ -130,6 +130,9 @@ pub struct GameQuery {
     pub search: Option<String>,
     pub installed_only: bool,
     pub favorites_only: bool,
+    /// `Some(true)`: only games played on any device; `Some(false)`: only
+    /// games never played (Home's smart folders).
+    pub played: Option<bool>,
     pub sort: Sort,
 }
 
@@ -272,6 +275,11 @@ pub fn games(
     if q.favorites_only {
         conds.push(FAVORITE.into());
     }
+    match q.played {
+        Some(true) => conds.push(format!("({LAST_PLAYED}) IS NOT NULL")),
+        Some(false) => conds.push(format!("({LAST_PLAYED}) IS NULL")),
+        None => {}
+    }
     let where_clause = sql(&conds.join(" AND "));
     let total: u32 = conn.query_row(
         &format!("SELECT COUNT(*) {GAME_FROM} WHERE {where_clause}"),
@@ -325,6 +333,31 @@ pub fn game(conn: &Connection, server: ServerId, game: GameId) -> anyhow::Result
     Ok(stmt
         .query_row(params![server.0, game.0], game_row)
         .optional()?)
+}
+
+/// The games with these ids that the lists show, in the order of `ids`.
+/// Ids of games that are removed, hidden, missing on the server's disk or
+/// not in the mirror are left out.
+pub fn visible_games(
+    conn: &Connection,
+    server: ServerId,
+    ids: &[i64],
+) -> anyhow::Result<Vec<GameRow>> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut stmt = conn.prepare_cached(&sql(&format!(
+        "SELECT {GAME_COLUMNS} {GAME_FROM}
+         WHERE g.server_id = ?1 AND {VISIBLE}
+           AND g.id IN (SELECT value FROM json_each(?2))"
+    )))?;
+    let json = serde_json::to_string(ids)?;
+    let mut rows: Vec<GameRow> = stmt
+        .query_map(params![server.0, json], game_row)?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let order = |id: i64| ids.iter().position(|i| *i == id).unwrap_or(usize::MAX);
+    rows.sort_by_key(|r| order(r.id));
+    Ok(rows)
 }
 
 /// A game's files in natural order of their paths.

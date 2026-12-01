@@ -12,8 +12,10 @@ import '../nav/nav_widgets.dart';
 import '../shell/background.dart';
 import '../shell/bottom_bar.dart';
 import '../theme/tokens.dart';
+import '../widgets/appearance_controls.dart';
 import '../widgets/buttons.dart';
 import '../widgets/glass.dart';
+import '../widgets/rd_icon_view.dart';
 
 enum OnboardingStep { welcome, server, storage, pair, token }
 
@@ -279,7 +281,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                           child: GlassPanel(
                             padding: const EdgeInsets.all(RdSpace.xxl),
                             child: AnimatedSwitcher(
-                              duration: RdMotion.medium,
+                              duration: context.motion.medium,
                               layoutBuilder: (current, previous) => Stack(
                                 alignment: Alignment.topCenter,
                                 children: [...previous, ?current],
@@ -359,7 +361,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.error_outline_rounded, color: context.rd.danger, size: 20),
+          RdIconView(RdIcons.error, color: context.rd.danger, size: 20),
           const SizedBox(width: RdSpace.sm),
           Expanded(
             child: Text(
@@ -375,7 +377,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
 
   Widget _welcome(BuildContext context) {
-    final mode = ref.watch(themeModeProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -384,12 +385,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           width: 64,
           height: 64,
           decoration: BoxDecoration(
-            gradient: RdAccent.gradient,
-            borderRadius: BorderRadius.circular(20),
+            gradient: context.rd.accent,
+            borderRadius: BorderRadius.circular(context.radii.lg),
           ),
-          child: const Icon(
-            Icons.sports_esports_rounded,
-            color: Colors.white,
+          child: RdIconView(
+            RdIcons.gamepad,
+            color: context.rd.onAccent,
             size: 36,
           ),
         ),
@@ -402,23 +403,14 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         const SizedBox(height: RdSpace.xl),
         Text('Look', style: context.text.titleSmall),
         const SizedBox(height: RdSpace.sm),
-        RdSegmented<ThemeMode>(
-          idPrefix: 'theme',
-          options: const [
-            (ThemeMode.light, 'Light', Icons.light_mode_rounded),
-            (ThemeMode.dark, 'Dark', Icons.dark_mode_rounded),
-            (ThemeMode.system, 'System', Icons.brightness_auto_rounded),
-          ],
-          selected: mode,
-          onChanged: ref.read(themeModeProvider.notifier).set,
-        ),
+        const ThemeModePicker(),
         const SizedBox(height: RdSpace.xl),
         Align(
           alignment: Alignment.centerRight,
           child: RdButton(
             id: 'start',
             label: 'Get started',
-            icon: Icons.arrow_forward_rounded,
+            icon: RdIcons.forward,
             kind: RdButtonKind.primary,
             large: true,
             autofocus: true,
@@ -445,7 +437,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           controller: _url,
           hint: 'https://romm.example.com',
           label: 'Server address',
-          icon: Icons.dns_rounded,
+          icon: RdIcons.server,
           keyboardType: TextInputType.url,
           autofocus: true,
           onSubmitted: (_) => _checkServer(),
@@ -466,7 +458,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             RdButton(
               id: 'continue',
               label: 'Continue',
-              icon: Icons.arrow_forward_rounded,
+              icon: RdIcons.forward,
               kind: RdButtonKind.primary,
               large: true,
               onPressed: _busy ? null : _checkServer,
@@ -505,13 +497,13 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             RdButton(
               id: 'recheck',
               label: 'Check again',
-              icon: Icons.refresh_rounded,
+              icon: RdIcons.refresh,
               onPressed: _recheckStorage,
             ),
             RdButton(
               id: 'allow',
               label: 'Allow access',
-              icon: Icons.folder_open_rounded,
+              icon: RdIcons.folderOpen,
               kind: RdButtonKind.primary,
               large: true,
               autofocus: true,
@@ -539,48 +531,49 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     ) = switch (state) {
       null => (
         'Asking RomM for a code…',
-        Icons.hourglass_top_rounded,
+        RdIcons.hourglass,
         c.textMuted,
         false,
       ),
       PairState_Pending() => (
         'Waiting for approval${remaining == null || remaining.isNegative ? '' : ' · code expires in ${remaining.inMinutes}:${(remaining.inSeconds % 60).toString().padLeft(2, '0')}'}',
-        Icons.hourglass_top_rounded,
+        RdIcons.hourglass,
         c.textMuted,
         false,
       ),
       PairState_Approved(:final username) => (
         'Approved. Signed in as $username',
-        Icons.check_circle_rounded,
+        RdIcons.checkCircle,
         c.success,
         false,
       ),
       PairState_Denied() => (
         'The request was denied in RomM.',
-        Icons.block_rounded,
+        RdIcons.ban,
         c.danger,
         true,
       ),
       PairState_Expired() => (
         'This code expired.',
-        Icons.timer_off_rounded,
+        RdIcons.timerOff,
         c.warning,
         true,
       ),
       PairState_Failed(:final message) => (
         'Pairing failed: $message',
-        Icons.error_outline_rounded,
+        RdIcons.error,
         c.danger,
         true,
       ),
     };
+    // A QR code stays dark on white in every theme: scanners need it.
     final qr = Container(
       width: 232,
       height: 232,
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(RdRadius.lg),
+        borderRadius: BorderRadius.circular(context.radii.lg),
       ),
       child: code == null
           ? const Center(child: CircularProgressIndicator(strokeWidth: 3))
@@ -621,9 +614,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         const SizedBox(height: RdSpace.xs),
         Text(
           code?.userCode ?? '····-····',
-          style: TextStyle(
-            fontSize: 52,
-            fontWeight: FontWeight.w900,
+          style: context.text.displayMedium?.copyWith(
             letterSpacing: 4,
             color: problem ? c.textFaint : c.text,
             fontFeatures: const [FontFeature.tabularFigures()],
@@ -632,7 +623,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         const SizedBox(height: RdSpace.md),
         Row(
           children: [
-            Icon(statusIcon, size: 20, color: statusColor),
+            RdIconView(statusIcon, size: 20, color: statusColor),
             const SizedBox(width: RdSpace.sm),
             Expanded(
               child: Text(
@@ -682,14 +673,14 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             RdButton(
               id: 'token',
               label: 'Use a token instead',
-              icon: Icons.key_rounded,
+              icon: RdIcons.key,
               kind: RdButtonKind.ghost,
               onPressed: () => _go(OnboardingStep.token),
             ),
             RdButton(
               id: 'new-code',
               label: problem ? 'Get a new code' : 'New code',
-              icon: Icons.refresh_rounded,
+              icon: RdIcons.refresh,
               kind: problem ? RdButtonKind.primary : RdButtonKind.secondary,
               autofocus: true,
               onPressed: _startPairing,
@@ -716,7 +707,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           controller: _token,
           hint: 'rmm_…',
           label: 'API token',
-          icon: Icons.key_rounded,
+          icon: RdIcons.key,
           obscure: true,
           autofocus: true,
           onSubmitted: (_) => _connectWithToken(),
@@ -744,7 +735,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             RdButton(
               id: 'connect',
               label: 'Connect',
-              icon: Icons.link_rounded,
+              icon: RdIcons.link,
               kind: RdButtonKind.primary,
               large: true,
               onPressed: _busy ? null : _connectWithToken,
@@ -774,13 +765,13 @@ class _StepDots extends StatelessWidget {
       children: [
         for (var i = 0; i < 4; i++)
           AnimatedContainer(
-            duration: RdMotion.medium,
+            duration: context.motion.medium,
             curve: Curves.easeOutBack,
             margin: const EdgeInsets.symmetric(horizontal: 3),
             width: i == index ? 24 : 8,
             height: 8,
             decoration: BoxDecoration(
-              gradient: i == index ? RdAccent.gradient : null,
+              gradient: i == index ? context.rd.accent : null,
               color: i == index
                   ? null
                   : context.rd.textFaint.withValues(alpha: 0.5),

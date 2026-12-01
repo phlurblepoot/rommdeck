@@ -19,10 +19,10 @@ class ShellBackground extends StatelessWidget {
     return ValueListenableBuilder<NavFocusInfo>(
       valueListenable: nav.focusInfo,
       builder: (context, info, _) {
-        final target = overrideColor ?? info.color ?? RdAccent.orchid;
+        final target = overrideColor ?? info.color ?? context.rd.accentMid;
         return TweenAnimationBuilder<Color?>(
           tween: ColorTween(end: target),
-          duration: RdMotion.heroFade,
+          duration: context.motion.hero,
           curve: Curves.easeInOut,
           builder: (context, color, _) =>
               _Paint(colors: c, focus: color ?? target),
@@ -41,7 +41,18 @@ class _Paint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = colors;
-    final glow = c.isDark ? 0.55 : 0.42;
+    // The focused item's colour washes over the wallpaper; the look's two
+    // wallpaper glows sit in the corners.
+    final glows = c.wallpaperGlows;
+    Widget glow(Alignment center, double radius, Color color) => DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: center,
+          radius: radius,
+          colors: [color, color.withValues(alpha: 0)],
+        ),
+      ),
+    );
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -54,42 +65,13 @@ class _Paint extends StatelessWidget {
             ),
           ),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(-0.55, -0.6),
-              radius: 1.1,
-              colors: [
-                focus.withValues(alpha: glow),
-                focus.withValues(alpha: 0),
-              ],
-            ),
-          ),
+        glow(
+          const Alignment(-0.55, -0.6),
+          1.1,
+          focus.withValues(alpha: c.focusWash),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0.9, 0.95),
-              radius: 0.9,
-              colors: [
-                RdAccent.blue.withValues(alpha: c.isDark ? 0.30 : 0.22),
-                RdAccent.blue.withValues(alpha: 0),
-              ],
-            ),
-          ),
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0.75, -1.0),
-              radius: 0.7,
-              colors: [
-                RdAccent.coral.withValues(alpha: c.isDark ? 0.18 : 0.16),
-                RdAccent.coral.withValues(alpha: 0),
-              ],
-            ),
-          ),
-        ),
+        if (glows.isNotEmpty) glow(const Alignment(0.9, 0.95), 0.9, glows[0]),
+        if (glows.length > 1) glow(const Alignment(0.75, -1.0), 0.7, glows[1]),
       ],
     );
   }
