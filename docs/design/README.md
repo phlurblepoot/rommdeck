@@ -19,6 +19,7 @@ This folder is the design. Each document stands on its own. This page summarises
 | 7 | [Themes and overlays](07-themes-overlays.md) | Theme pack format, design tokens, the layered cover-overlay system and editor |
 | 8 | [Platform notes](08-platforms.md) | Android, Windows, macOS, Linux, iOS specifics |
 | 9 | [Roadmap](09-roadmap.md) | Milestones with acceptance criteria, the detailed Milestone 1 plan, testing, risks, open questions |
+| 10 | [Discovery](10-discovery.md) | Finding something to play in a huge library: one tile per game, sorts and filters, saved views, suggestions from play history (M8) |
 
 ## Principles
 
@@ -42,6 +43,7 @@ This folder is the design. Each document stands on its own. This page summarises
 | Library | RomM is the library: a mirrored catalog, with local files only as installs |
 | Emulation | External emulators first. Embedded libretro later. |
 | Emulator setup | Later (M7): RommDeck downloads and sets up emulators on first launch, so a non-technical user can sign in and play. Until then it uses the emulators already installed. |
+| Discovery | Its own milestone (M8): make a full-set library easy to browse, with one tile per game, sorting and filtering by ratings and features, and suggestions based on past play and on well-rated games |
 | Sync scope | Saves, save states, play time, favorites, collections, ratings and status, app settings, themes and layouts |
 | Server | The owner runs RomM 5.4 and will move to 5.5 when it is stable. Both sync paths are built. |
 | Conflicts | Sync automatically when only one side changed. On a true conflict, ask: Keep mine, Use theirs, or Keep both. Always back up first. |

@@ -13,6 +13,7 @@ Each milestone ends with a build the owner tests on real devices and a tagged re
 | **M5** | Themes and overlays | Theme packs: format, import/export, mixing, live preview. The layered overlay renderer, its cache and the editor; built-in presets; theme and overlay file sync | A theme and an overlay made on one device appear on another |
 | **M6** | Extras | RetroAchievements (tab, badges, progress from RomM), extra artwork sources (SteamGridDB, ScreenScraper, iiDB), the music player, Android home-screen replacement with an apps drawer, RomM "send to device" | Each feature's acceptance list |
 | **M7** | Emulator setup | Managed emulator setup ([04 §4.9](04-emulators-launching.md#49-managed-emulator-setup-planned-m7)): an onboarding step and Settings → Emulators set up the recommended player for each platform in the library from official sources; managed desktop installs with a RommDeck-written config and cores; Android through the system installer or store pages; updates offered | On a clean Windows PC and a clean Android device, a new user pairs and plays a SNES and a PlayStation game without installing anything by hand |
+| **M8** | Discovery | [10](10-discovery.md): one tile per game (sibling groups, region order, release filters for betas, hacks and the like); sorts by ratings, popularity, length and play history; a controller-driven filter panel and saved views; suggestion rows worked out on the device from play history ("Because you played …", "Highly rated on …", "Couch co-op", "Hidden gems"); a Discover page, Home widgets and "More like this" | [10 §10.7](10-discovery.md#107-done-when-m8): on the owner's full-set library, one tile per game and sub-100 ms sorts and filters on the AYN Thor, with suggestion rows that respond to play |
 | Later | | Embedded libretro (Android and desktop), iOS, a Google Play build (SAF storage mode), F-Droid, Linux packaging, several servers or accounts, translations | |
 
 Out of scope for v1 (proposal P9): social features (Discord or Steam friends, messaging), a hosted theme store, netplay, and streaming music or video from RomM.
@@ -106,6 +107,6 @@ All answered on 2026-11-30, together with the [approved proposals](README.md#app
 1. **Primary dual-screen test device:** the **AYN Thor**. It is the first device-table entry: the bottom 3.92" touch panel is Control and the top 6" 120 Hz panel is Companion.
 2. **Games on dual-screen handhelds open on the Companion (larger) screen by default:** yes.
 3. **Games the server marks as missing from its file system are hidden:** yes.
-4. **Regional versions (RomM "siblings") are grouped into one tile:** not in v1; a setting later.
+4. **Regional versions (RomM "siblings") are grouped into one tile:** not in v1; a setting later. Planned for M8 as a setting, on by default ([10 §10.2](10-discovery.md#102-one-game-one-tile)).
 5. **RommDeck changes a game's RomM status automatically:** no.
 6. **App icon and branding:** a placeholder until M2.
