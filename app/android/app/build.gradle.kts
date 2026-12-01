@@ -29,11 +29,26 @@ android {
         versionName = flutter.versionName
     }
 
+    // Release builds must all be signed with one key, or Android refuses to
+    // update one with another (design 08, Android). CI passes the owner's
+    // keystore through these variables (from GitHub Actions secrets). Without
+    // them, release builds fall back to the debug key, which differs per
+    // machine: fine for local testing, but such builds cannot update each other.
+    val releaseKeystore = System.getenv("ROMMDECK_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("ROMMDECK_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ROMMDECK_KEY_ALIAS")
+                keyPassword = System.getenv("ROMMDECK_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
 }
