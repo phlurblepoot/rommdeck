@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/glass.dart';
@@ -138,8 +139,18 @@ class QuickMenuRegistry extends ChangeNotifier {
     return r;
   }
 
+  /// Pages still on screen when the app shuts down leave after the
+  /// registry has gone.
+  bool _disposed = false;
+
   void _remove(_Registration r) {
-    if (_pages.remove(r)) notifyListeners();
+    if (_pages.remove(r) && !_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
 
@@ -234,7 +245,7 @@ bool openQuickMenu(BuildContext context, WidgetRef ref) {
   showGeneralDialog<void>(
     context: navigator.context,
     barrierDismissible: true,
-    barrierLabel: 'Close',
+    barrierLabel: context.l10n.hintClose,
     barrierColor: context.rd.scrim.withValues(alpha: context.rd.scrim.a * 0.4),
     transitionDuration: context.motion.medium,
     pageBuilder: (dialogContext, _, _) {
@@ -324,7 +335,7 @@ class _QuickMenuPanel extends ConsumerWidget {
                         const SizedBox(width: RdSpace.sm),
                         Expanded(
                           child: Text(
-                            registry.title ?? 'Quick menu',
+                            registry.title ?? context.l10n.hintQuickMenu,
                             style: context.text.headlineSmall,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -395,6 +406,8 @@ class _Row extends StatelessWidget {
     required this.confirmLabel,
     this.trailing,
     this.selected = false,
+    this.semanticSelected,
+    this.semanticToggled,
     this.autofocus = false,
     this.compact = false,
   });
@@ -406,6 +419,10 @@ class _Row extends StatelessWidget {
   final String confirmLabel;
   final Widget? trailing;
   final bool selected;
+
+  /// Screen readers: a choice (selected or not) or a toggle (on or off).
+  final bool? semanticSelected;
+  final bool? semanticToggled;
   final bool autofocus;
   final bool compact;
 
@@ -420,6 +437,8 @@ class _Row extends StatelessWidget {
       id: id,
       group: _entryGroup,
       label: label,
+      selected: semanticSelected,
+      toggled: semanticToggled,
       confirmLabel: confirmLabel,
       onConfirm: onConfirm,
       autofocus: autofocus,
@@ -427,7 +446,9 @@ class _Row extends StatelessWidget {
       focusScale: 1.03,
       child: AnimatedContainer(
         duration: context.motion.fast,
-        height: compact ? 40 : 46,
+        // Grows with the text scale (05 §5.10).
+        constraints: BoxConstraints(minHeight: compact ? 40 : 46),
+        alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: RdSpace.md),
         decoration: BoxDecoration(
           gradient: selected ? c.accent : null,
@@ -504,8 +525,11 @@ class _ToggleRow extends StatelessWidget {
       label: entry.label,
       icon: entry.icon,
       selected: entry.value,
+      semanticToggled: entry.value,
       autofocus: autofocus,
-      confirmLabel: entry.value ? 'Turn off' : 'Turn on',
+      confirmLabel: entry.value
+          ? context.l10n.hintTurnOff
+          : context.l10n.hintTurnOn,
       onConfirm: () => entry.onChanged(!entry.value),
       trailing: entry.value
           ? RdIconView(RdIcons.check, size: 18, color: c.onAccent)
@@ -534,8 +558,9 @@ class _ChoiceRow extends StatelessWidget {
             icon: o.icon,
             compact: true,
             selected: o.value == entry.selected,
+            semanticSelected: o.value == entry.selected,
             autofocus: autofocus && i == 0,
-            confirmLabel: 'Choose',
+            confirmLabel: context.l10n.hintChoose,
             onConfirm: () => entry.choose(o.value),
           ),
       ],

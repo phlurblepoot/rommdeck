@@ -196,10 +196,12 @@ pub async fn retroarch_confirm_saves() -> Result<RetroArchCheckInfo> {
 #[derive(Debug, Clone)]
 pub struct RenameResult {
     pub name: String,
-    /// RomM shows the new name too.
+    /// RomM shows the new name too. When not, RomM gets it the next time
+    /// this device pairs.
     pub on_server: bool,
-    /// Why RomM does not have it yet.
-    pub message: Option<String>,
+    /// Why RomM could not be told (a technical error, shown as it is);
+    /// None when it was, or when no server is paired.
+    pub error: Option<String>,
 }
 
 /// Rename this device: kept here and sent to RomM (`PUT /api/devices/{id}`)

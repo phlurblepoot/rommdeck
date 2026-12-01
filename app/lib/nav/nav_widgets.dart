@@ -3,8 +3,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../src/rust/api/theme.dart' show FocusStyleToken;
 import '../theme/tokens.dart';
 import 'nav_controller.dart';
@@ -171,6 +173,13 @@ class _NavCommandListenerState extends State<NavCommandListener> {
 /// `spring.snappy`, 1.08) with the focus ring and glow, drawn in an overlay
 /// layer above its neighbours so nothing reflows (design 05 §5.6). With
 /// reduce motion on, the ring and glow crossfade in and nothing scales.
+///
+/// Screen readers (05 §5.10) see one node per focusable: [semanticLabel]
+/// (else [label]) says what it is, the role follows what it does (a button
+/// when it confirms, [selected] for tabs and one-of-many choices,
+/// [toggled] for chips and switches), and Options is a custom action. The
+/// child's own semantics are left out when there is a label, so a tile's
+/// art and captions are not read twice; text fields keep theirs.
 class NavFocusable extends StatefulWidget {
   const NavFocusable({
     super.key,
@@ -192,11 +201,42 @@ class NavFocusable extends StatefulWidget {
     this.revealMargin = 28,
     this.onFocusChange,
     this.confirmSound,
+    this.semanticLabel,
+    this.semanticValue,
+    this.selected,
+    this.toggled,
+    this.enabled,
+    this.excludeChildSemantics,
   });
 
   final String id;
   final String? group;
+
+  /// What the item is, short: the focus pill shows it ("Lantern Keep"),
+  /// and screen readers read it unless [semanticLabel] says more.
   final String? label;
+
+  /// The full label for screen readers ("Lantern Keep, NES, installed,
+  /// favourite"); defaults to [label].
+  final String? semanticLabel;
+
+  /// A value read after the label ("40 percent", "English").
+  final String? semanticValue;
+
+  /// Tabs and one-of-many choices: whether this one is chosen.
+  final bool? selected;
+
+  /// Chips and switches: on or off.
+  final bool? toggled;
+
+  /// False for a control that does nothing now (a disabled button): screen
+  /// readers say it is unavailable. Null: not a control that can be
+  /// disabled.
+  final bool? enabled;
+
+  /// Leave the child's semantics out. Defaults to true when the item has a
+  /// label and is not a text field.
+  final bool? excludeChildSemantics;
   final Color? color;
   final String? confirmLabel;
   final VoidCallback? onConfirm;
@@ -469,11 +509,46 @@ class _NavFocusableState extends State<NavFocusable>
     return clip;
   }
 
+  Widget _semantics(BuildContext context, Widget child) {
+    final label = widget.semanticLabel ?? widget.label;
+    final exclude =
+        widget.excludeChildSemantics ??
+        (label != null && widget.textFocus == null);
+    final confirm = widget.onConfirm;
+    final options = widget.onOptions;
+    return Semantics(
+      container: true,
+      excludeSemantics: exclude,
+      label: label,
+      value: widget.semanticValue,
+      button:
+          (confirm != null || widget.enabled == false) && widget.toggled == null
+          ? true
+          : null,
+      enabled: widget.enabled,
+      selected: widget.selected,
+      toggled: widget.toggled,
+      focusable: true,
+      focused: _shownFocused,
+      // The child's gestures are left out with its semantics, so the
+      // actions are given here.
+      onTap: exclude && confirm != null ? _tap : null,
+      onLongPress: exclude && options != null ? _options : null,
+      customSemanticsActions: options == null
+          ? null
+          : {
+              CustomSemanticsAction(label: context.l10n.a11yOptionsAction):
+                  _options,
+            },
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final raisedNow = widget.raise && _portal.isShowing;
     Widget inPlace = raisedNow
-        ? Opacity(opacity: 0, child: widget.child)
+        ? Opacity(opacity: 0, alwaysIncludeSemantics: true, child: widget.child)
         : _decorated(widget.child);
 
     if (widget.handleTaps) {
@@ -494,12 +569,7 @@ class _NavFocusableState extends State<NavFocusable>
       onHover: (_) => _hover(),
       child: inPlace,
     );
-    inPlace = Semantics(
-      button: widget.onConfirm != null,
-      label: widget.label,
-      focused: _shownFocused,
-      child: inPlace,
-    );
+    inPlace = _semantics(context, inPlace);
     if (!widget.raise) return inPlace;
 
     return OverlayPortal.overlayChildLayoutBuilder(
@@ -515,20 +585,32 @@ class _NavFocusableState extends State<NavFocusable>
         if (clip != null && (clip.isEmpty || !clip.overlaps(rect))) {
           return const SizedBox.shrink();
         }
-        final raised = Positioned.fromRect(
-          rect: rect,
-          child: MouseRegion(
-            cursor: widget.onConfirm != null
-                ? SystemMouseCursors.click
-                : MouseCursor.defer,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: widget.handleTaps
-                  ? (widget.onConfirm == null ? null : _tap)
-                  : null,
-              onSecondaryTap: widget.onOptions == null ? null : _options,
-              onLongPress: widget.onOptions == null ? null : _options,
-              child: _decorated(widget.child),
+        // Laid out at the item's own size and drawn with its transform, so
+        // an item a FittedBox scales down (large text, 05 §5.10) is not
+        // squeezed into its scaled rectangle.
+        final raised = Positioned(
+          left: 0,
+          top: 0,
+          child: Transform(
+            transform: info.childPaintTransform,
+            child: SizedBox.fromSize(
+              size: info.childSize,
+              child: MouseRegion(
+                cursor: widget.onConfirm != null
+                    ? SystemMouseCursors.click
+                    : MouseCursor.defer,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.handleTaps
+                      ? (widget.onConfirm == null ? null : _tap)
+                      : null,
+                  onSecondaryTap: widget.onOptions == null ? null : _options,
+                  onLongPress: widget.onOptions == null ? null : _options,
+                  // The copy drawn above the neighbours is for the eye only;
+                  // screen readers read the item in place.
+                  child: ExcludeSemantics(child: _decorated(widget.child)),
+                ),
+              ),
             ),
           ),
         );

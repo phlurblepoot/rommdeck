@@ -1,16 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/appearance.dart';
 import '../theme/tokens.dart';
 import '../widgets/appearance_controls.dart';
 import '../widgets/buttons.dart';
 import '../widgets/rd_icon_view.dart';
 import 'step_parts.dart';
-
-/// The languages RommDeck ships (design 05 §5.10: English first; the
-/// picker is ready for community translations).
-const kLanguages = [('en', 'English')];
 
 /// Step 1: language, light or dark, and the look (the built-in themes,
 /// applied at once).
@@ -25,45 +22,37 @@ class WelcomeStep extends ConsumerWidget {
     final selected = ref.watch(appearanceProvider.select((a) => a.prefs.theme));
     final notifier = ref.read(appearanceProvider.notifier);
     final c = context.rd;
+    final l = context.l10n;
     Widget label(String text) => Padding(
       padding: const EdgeInsets.only(top: RdSpace.lg, bottom: RdSpace.sm),
-      child: Text(text, style: context.text.titleSmall),
+      child: Semantics(
+        header: true,
+        child: Text(text, style: context.text.titleSmall),
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const StepTitle(
-          'Welcome to RommDeck',
-          'Play your RomM library on this device. Your saves, play time and '
-              'favourites follow you everywhere you play.',
-          icon: RdIcons.gamepad,
-        ),
-        label('Language'),
-        Row(
+        StepTitle(l.welcomeTitle, l.welcomeIntro, icon: RdIcons.gamepad),
+        label(l.settingsLanguage),
+        // The languages RommDeck has translations for (05 §5.10: English
+        // first, community translations later).
+        Wrap(
+          spacing: RdSpace.md,
+          runSpacing: RdSpace.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            RdSegmented<String>(
-              idPrefix: 'language',
-              group: 'welcome-language',
-              options: [
-                for (final (code, name) in kLanguages)
-                  (code, name, RdIcons.tag),
-              ],
-              selected: 'en',
-              onChanged: (_) {},
-            ),
-            const SizedBox(width: RdSpace.md),
-            Flexible(
-              child: Text(
-                'More languages come with community translations.',
-                style: context.text.bodySmall?.copyWith(color: c.textMuted),
-              ),
+            const LanguagePicker(group: 'welcome-language'),
+            Text(
+              l.settingsLanguageNote,
+              style: context.text.bodySmall?.copyWith(color: c.textMuted),
             ),
           ],
         ),
-        label('Light or dark'),
+        label(l.settingsLightOrDark),
         const ThemeModePicker(group: 'welcome-mode'),
-        label('Look'),
+        label(l.settingsLook),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
@@ -77,7 +66,7 @@ class WelcomeStep extends ConsumerWidget {
           children: [
             RdButton(
               id: 'start',
-              label: 'Get started',
+              label: l.welcomeGetStarted,
               icon: RdIcons.forward,
               kind: RdButtonKind.primary,
               large: true,

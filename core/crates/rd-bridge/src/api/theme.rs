@@ -85,6 +85,9 @@ pub struct UiPreferences {
     pub sounds: bool,
     /// UI sound volume, 0–1.
     pub sound_volume: f64,
+    /// The interface language, a BCP 47 tag ("en"); None follows the OS
+    /// (05 §5.10). Dart lists the languages it has translations for.
+    pub language: Option<String>,
 }
 
 // ---------- Tokens ----------
@@ -649,6 +652,7 @@ fn prefs_dto(p: &rd_theme::UiPreferences) -> UiPreferences {
             .collect(),
         sounds: p.sounds,
         sound_volume: p.sound_volume,
+        language: p.language.clone(),
     }
 }
 
@@ -685,6 +689,7 @@ fn prefs_core(p: &UiPreferences) -> rd_theme::UiPreferences {
             .collect(),
         sounds: p.sounds,
         sound_volume: p.sound_volume,
+        language: p.language.clone().filter(|l| !l.trim().is_empty()),
     }
 }
 
@@ -969,6 +974,7 @@ mod tests {
             nintendo_layout: true,
             sounds: true,
             sound_volume: 0.4,
+            language: Some("en".into()),
             ..rd_theme::UiPreferences::default()
         };
         core.page_layouts.insert("games".into(), "carousel".into());
@@ -979,6 +985,9 @@ mod tests {
         let mut dto = prefs_dto(&default);
         dto.accent = Some(" ".into());
         assert_eq!(prefs_core(&dto).accent, None);
+        // So does an empty language: follow the OS.
+        dto.language = Some("".into());
+        assert_eq!(prefs_core(&dto).language, None);
     }
 
     #[test]

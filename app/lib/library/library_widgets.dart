@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/cover_art.dart';
@@ -75,6 +76,8 @@ class _BackdropArt extends StatelessWidget {
           )
         : Image.file(
             File(path),
+            // Art is decoration: the item's label says what it is.
+            excludeFromSemantics: true,
             fit: BoxFit.cover,
             // Tiny on purpose: scaled up, it reads as a soft blur.
             cacheWidth: 40,
@@ -243,27 +246,6 @@ void scrollToOffset(
   }
 }
 
-/// A game's install state in a few words.
-String installLabel(InstallStatus s) => switch (s) {
-  InstallStatus_Installed() => 'Installed',
-  InstallStatus_Downloading(:final progress) =>
-    'Downloading ${(progress * 100).round()}%',
-  InstallStatus_Paused() => 'Paused',
-  InstallStatus_Queued() => 'Queued',
-  InstallStatus_Failed() => 'Download failed',
-  InstallStatus_Missing() => 'Files missing',
-  InstallStatus_Orphaned() => 'Removed from RomM',
-  InstallStatus_NotInstalled() => 'On RomM',
-};
-
-String saveStatusLabel(SyncBadge b) => switch (b) {
-  SyncBadge.synced => 'Save synced',
-  SyncBadge.pending => 'Sync waiting',
-  SyncBadge.conflict => 'Save conflict',
-  SyncBadge.offline => 'Offline',
-  SyncBadge.none => 'No save',
-};
-
 Color? saveStatusColor(RdColors c, SyncBadge b) => switch (b) {
   SyncBadge.synced => c.success,
   SyncBadge.pending || SyncBadge.offline => c.warning,
@@ -332,16 +314,24 @@ class StatChip extends StatelessWidget {
             RdIconView(icon, size: 14, color: fg),
             const SizedBox(width: RdSpace.xs),
           ],
-          Text(text, style: context.text.labelMedium?.copyWith(color: fg)),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelMedium?.copyWith(color: fg),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// "Played 3 hours" or "Never played" for a summary.
-String playtimeLine(int minutes) =>
-    minutes == 0 ? 'Not played yet' : 'Played ${formatPlaytime(minutes)}';
+/// "Played 3 h" or "Not played yet" for a summary.
+String playtimeLine(AppLocalizations l, int minutes) => minutes == 0
+    ? l.formatNotPlayedYet
+    : l.libraryPlayedFor(formatPlaytime(l, minutes));
 
 /// The pager of a list, for widgets that only read items.
 LibraryPager pagerOf(WidgetRef ref, LibraryQuery query) =>

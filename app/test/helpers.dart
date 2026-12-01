@@ -1,11 +1,16 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rommdeck/app/app.dart';
 import 'package:rommdeck/core/providers.dart';
+import 'package:rommdeck/l10n/l10n.dart';
 import 'package:rommdeck/theme/appearance.dart';
 
 import 'fakes/fake_bridge.dart';
+
+/// The English messages, for labels the tests look for.
+final en = lookupAppLocalizations(const Locale('en'));
 
 /// Pumps the whole app against [bridge] at a handheld-like size.
 Future<ProviderContainer> pumpApp(

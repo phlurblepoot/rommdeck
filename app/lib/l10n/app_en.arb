@@ -1,0 +1,2769 @@
+{
+  "@@locale": "en",
+  "languageName": "English",
+  "@languageName": {
+    "description": "This language's own name for itself (an endonym), shown in the language picker. Never translated into another language."
+  },
+  "appTitle": "RommDeck",
+  "@appTitle": {
+    "description": "The app's name. Not translated."
+  },
+  "formatFileSize": "{size} {unit, select, b{B} kb{KB} mb{MB} gb{GB} other{TB}}",
+  "@formatFileSize": {
+    "description": "A file size; size is the number, already formatted.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "formatTransferRate": "{size}/s",
+  "@formatTransferRate": {
+    "description": "A download speed; size is a file size such as \"3.2 MB\".",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "formatTimeLeftUnderMinute": "Less than a minute",
+  "formatMinutes": "{minutes} min",
+  "@formatMinutes": {
+    "description": "A duration under an hour.",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "formatHours": "{hours} h",
+  "@formatHours": {
+    "description": "A duration in whole hours.",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "formatHoursMinutes": "{hours} h {minutes} min",
+  "@formatHoursMinutes": {
+    "description": "A duration; minutes has two digits (\"05\").",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "formatUnknown": "Unknown",
+  "formatNotPlayedYet": "Not played yet",
+  "formatNever": "Never",
+  "formatToday": "Today",
+  "formatYesterday": "Yesterday",
+  "formatDaysAgo": "{days, plural, one{1 day ago} other{{days} days ago}}",
+  "@formatDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "formatNeverInSentence": "never",
+  "@formatNeverInSentence": {
+    "description": "Inside a sentence, as in \"Played never\"."
+  },
+  "formatTodayInSentence": "today",
+  "@formatTodayInSentence": {
+    "description": "Inside a sentence, as in \"Played today\"."
+  },
+  "formatYesterdayInSentence": "yesterday",
+  "@formatYesterdayInSentence": {
+    "description": "Inside a sentence, as in \"Played yesterday\"."
+  },
+  "formatOnDate": "on {date}",
+  "@formatOnDate": {
+    "description": "Inside a sentence, as in \"Installed on 11 Nov 2026\".",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "formatDatePattern": "d MMM y",
+  "@formatDatePattern": {
+    "description": "An intl DateFormat pattern for dates (https://pub.dev/documentation/intl/latest/intl/DateFormat-class.html). English shows \"29 Nov 2026\"."
+  },
+  "formatTimePattern": "HH:mm",
+  "@formatTimePattern": {
+    "description": "An intl DateFormat pattern for the time of day (\"22:45\")."
+  },
+  "formatDateAndTime": "{date}, {time}",
+  "@formatDateAndTime": {
+    "description": "A date and a time of day: \"29 Nov 2026, 22:45\".",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeSaveUploaded": "Save synced to RomM",
+  "noticeSaveDownloaded": "Loaded the latest save from RomM",
+  "noticeSavedOffline": "Saved on this device; it will sync when RomM is reachable",
+  "noticeSignInRefused": "RomM did not accept this device's sign-in. Reconnect to RomM in Settings.",
+  "noticeSavesUnreadable": "RommDeck can't read this game's saves ({reason})",
+  "@noticeSavesUnreadable": {
+    "description": "reason is a technical error from the system, shown as it is.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeDownloadFailed": "{game} could not be downloaded: {reason}",
+  "@noticeDownloadFailed": {
+    "description": "reason is one of the downloadFailure… messages.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeDownloadedNeedsEmulator": "Downloaded. Install an emulator for {platform} to play it.",
+  "@noticeDownloadedNeedsEmulator": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeDownloadedFilesMissing": "The game's files are not on this device.",
+  "noticeSessionSaveFailed": "The save of the last session could not be processed: {detail}",
+  "@noticeSessionSaveFailed": {
+    "description": "detail is a technical error, shown as it is.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeRemovalsHeld": "{count, plural, one{1 game is no longer listed by RomM. RommDeck keeps it until you confirm.} other{{count} games are no longer listed by RomM. RommDeck keeps them until you confirm.}}",
+  "@noticeRemovalsHeld": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noticeKeystoreUnavailable": "RommDeck could not save your sign-in in the system keystore; you will need to pair again after restarting",
+  "noticeConflictKeptMine": "Kept this device's save; the other is in the save history",
+  "noticeConflictUsedTheirs": "Using the save from the other device; yours is in the save history",
+  "noticeConflictKeptBoth": "Kept both: your save is now a separate playthrough",
+  "noticeConflictPlayedWithoutSync": "Playing without syncing",
+  "noticeSyncFinished": "{games, plural, =0{Everything is in sync} one{Synced 1 game} other{Synced {games} games}}",
+  "@noticeSyncFinished": {
+    "placeholders": {
+      "games": {
+        "type": "int"
+      }
+    }
+  },
+  "launchErrorAlreadyRunning": "This game is already running",
+  "launchErrorPrivateInstall": "Emulators can't open this copy: an earlier RommDeck build saved it in RommDeck's private storage. Uninstall it on this page, then download it again.",
+  "launchErrorWrongInstall": "{emulator} is installed in a way that can't be started on this system",
+  "@launchErrorWrongInstall": {
+    "placeholders": {
+      "emulator": {
+        "type": "String"
+      }
+    }
+  },
+  "launchErrorNeedsExtraction": "{player} can't open archives. Delete the game from this device, then download it again so RommDeck unpacks it.",
+  "@launchErrorNeedsExtraction": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      }
+    }
+  },
+  "launchErrorNeedsPlaylist": "{player} starts multi-disc games from an .m3u playlist, and this game has none",
+  "@launchErrorNeedsPlaylist": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      }
+    }
+  },
+  "launchErrorSetup": "The emulator isn't set up to start this game ({detail})",
+  "@launchErrorSetup": {
+    "description": "detail is a technical error, shown as it is.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "launchErrorPrepare": "Could not prepare the launch ({detail})",
+  "@launchErrorPrepare": {
+    "description": "detail is a technical error, shown as it is.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "launchErrorStartFailed": "The emulator did not start ({detail})",
+  "@launchErrorStartFailed": {
+    "description": "detail is a technical error, shown as it is.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "launchErrorConflictNotResolved": "The save conflict was not resolved, so the game did not start ({detail})",
+  "@launchErrorConflictNotResolved": {
+    "description": "detail is a technical error, shown as it is.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFailureOffline": "RomM can't be reached",
+  "downloadFailureServer": "RomM answered with an error ({detail})",
+  "@downloadFailureServer": {
+    "description": "detail is a technical error, shown as it is.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFailureNotOnServer": "The file is no longer on RomM",
+  "downloadFailureSignInRefused": "RomM did not accept the sign-in; reconnect, then retry",
+  "downloadFailureDiskFull": "The library folder's drive is full",
+  "downloadFailureNotEnoughSpace": "Not enough free space: {needed} needed, {available} free",
+  "@downloadFailureNotEnoughSpace": {
+    "description": "needed and available are file sizes such as \"1.2 GB\".",
+    "placeholders": {
+      "needed": {
+        "type": "String"
+      },
+      "available": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFailureWriteFailed": "A file could not be written ({detail})",
+  "@downloadFailureWriteFailed": {
+    "description": "detail is a technical error, shown as it is.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFailureChecksum": "{detail}. It failed verification twice; the server's checksum may be out of date (rescan the game in RomM), then retry",
+  "@downloadFailureChecksum": {
+    "description": "detail is a technical description of the mismatch, shown as it is.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFailureExtractFailed": "The game could not be unpacked ({detail})",
+  "@downloadFailureExtractFailed": {
+    "description": "detail is a technical error, shown as it is.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFailureChangedOnServer": "{file} changed on the server; refresh the library and try again",
+  "@downloadFailureChangedOnServer": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFailureInterrupted": "The transfer was cut short ({detail})",
+  "@downloadFailureInterrupted": {
+    "description": "detail is a technical error, shown as it is.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFailureUnknown": "The download failed",
+  "downloadStateQueued": "Waiting",
+  "downloadStateDownloading": "Downloading",
+  "downloadStatePaused": "Paused",
+  "downloadStateVerifying": "Checking files",
+  "downloadStateExtracting": "Unpacking",
+  "downloadStateFailed": "Failed",
+  "toastGameReady": "{game} is ready to play",
+  "@toastGameReady": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "toastSaveConflict": "Save conflict in {game}",
+  "@toastSaveConflict": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yOptionsAction": "Options",
+  "@a11yOptionsAction": {
+    "description": "A screen reader action that opens an item's options menu (the X button)."
+  },
+  "tabHome": "Home",
+  "tabLibrary": "Library",
+  "tabDownloads": "Downloads",
+  "tabSettings": "Settings",
+  "hintBack": "Back",
+  "@hintBack": {
+    "description": "Button hint: what the Back button (B) does."
+  },
+  "hintClose": "Close",
+  "@hintClose": {
+    "description": "Button hint: Back closes the open panel or dialog."
+  },
+  "hintCancel": "Cancel",
+  "@hintCancel": {
+    "description": "Button hint: Back cancels."
+  },
+  "hintOptions": "Options",
+  "@hintOptions": {
+    "description": "Button hint: the X button opens the focused item's options."
+  },
+  "hintQuickMenu": "Quick menu",
+  "@hintQuickMenu": {
+    "description": "Button hint: the Select button opens the page's quick menu."
+  },
+  "hintSearch": "Search",
+  "@hintSearch": {
+    "description": "Button hint: the Y button opens search."
+  },
+  "hintSelect": "Select",
+  "@hintSelect": {
+    "description": "Button hint: what Confirm (A) does when the item does not say."
+  },
+  "onboardingStepOf": "Step {step} of {count}",
+  "@onboardingStepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "installInstalled": "Installed",
+  "installDownloading": "Downloading {percent}%",
+  "@installDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "installPaused": "Paused",
+  "installQueued": "Queued",
+  "installFailed": "Download failed",
+  "installMissing": "Files missing",
+  "installOrphaned": "Removed from RomM",
+  "installNotInstalled": "On RomM",
+  "saveStatusSynced": "Save synced",
+  "saveStatusPending": "Sync waiting",
+  "saveStatusConflict": "Save conflict",
+  "saveStatusOffline": "Offline",
+  "saveStatusNone": "No save",
+  "a11yJoin": "{first}, {second}",
+  "@a11yJoin": {
+    "description": "Joins two parts of a screen-reader label, as a list in this language.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yInstalled": "installed",
+  "@a11yInstalled": {
+    "description": "Screen reader: a game's install state."
+  },
+  "a11yDownloading": "downloading, {percent} percent",
+  "@a11yDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yPaused": "download paused at {percent} percent",
+  "@a11yPaused": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yQueued": "waiting to download",
+  "a11yDownloadFailed": "download failed",
+  "a11yFilesMissing": "files missing",
+  "a11yRemovedFromRomm": "removed from RomM",
+  "a11yNotDownloaded": "not downloaded",
+  "a11yFavourite": "favourite",
+  "a11ySaveConflict": "save conflict",
+  "a11ySaveWaiting": "save waiting to sync",
+  "hintOpen": "Open",
+  "@hintOpen": {
+    "description": "Button hint: Confirm opens the focused item."
+  },
+  "hintTurnOn": "Turn on",
+  "@hintTurnOn": {
+    "description": "Button hint: Confirm turns the focused setting on."
+  },
+  "hintTurnOff": "Turn off",
+  "@hintTurnOff": {
+    "description": "Button hint: Confirm turns the focused setting off."
+  },
+  "hintChoose": "Choose",
+  "@hintChoose": {
+    "description": "Button hint: Confirm picks the focused option."
+  },
+  "hintType": "Type",
+  "@hintType": {
+    "description": "Button hint: Confirm starts typing in the focused text field."
+  },
+  "commonCancel": "Cancel",
+  "commonOk": "OK",
+  "commonTryAgain": "Try again",
+  "errorSomethingWentWrong": "Something went wrong",
+  "panelClose": "Close {panel}",
+  "@panelClose": {
+    "description": "Screen reader: the shaded area around an open panel closes it.",
+    "placeholders": {
+      "panel": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingTitle": "NOW PLAYING",
+  "@nowPlayingTitle": {
+    "description": "A label above the game's name; written in capitals in English."
+  },
+  "nowPlayingYourGame": "Your game",
+  "@nowPlayingYourGame": {
+    "description": "Stands in for the game's name while it loads."
+  },
+  "nowPlayingElapsed": "Playing for {time}",
+  "@nowPlayingElapsed": {
+    "description": "Screen reader: time is minutes and seconds, \"12:05\".",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nowPlayingSyncNote": "RommDeck syncs your save to RomM when you quit the game.",
+  "nowPlayingHide": "Hide",
+  "signOutTitle": "Sign out of RomM?",
+  "signOutMessage": "Downloaded games and saves stay on this device. You can pair again at any time.",
+  "signOutConfirm": "Sign out",
+  "errorCouldNotSignOut": "Could not sign out: {error}",
+  "@errorCouldNotSignOut": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsTitle": "Notifications",
+  "notificationsEmpty": "Nothing new",
+  "notificationsClearAll": "Clear all",
+  "menuSettings": "Settings",
+  "menuDownloads": "Downloads",
+  "menuSyncCenter": "Sync center",
+  "menuSearch": "Search",
+  "menuHelp": "Help and about",
+  "menuSignOut": "Sign out",
+  "menuQuit": "Quit RommDeck",
+  "menuSignedIn": "Signed in as {user}",
+  "@menuSignedIn": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "menuSignedInDemo": "Signed in as {user} (demo library)",
+  "@menuSignedInDemo": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "helpConfirm": "Open, confirm",
+  "helpBack": "Back, close",
+  "helpOptions": "Options for the focused item",
+  "helpSearch": "Search",
+  "helpTabPrev": "Previous tab",
+  "helpTabNext": "Next tab",
+  "helpPanelLeft": "Activity: downloads and sync",
+  "helpPanelRight": "Quick settings",
+  "helpStart": "This menu",
+  "helpSelect": "Menu for the current page",
+  "helpLetterPrev": "Previous letter in long lists",
+  "helpLetterNext": "Next letter in long lists",
+  "helpYourController": "Your controller",
+  "helpNoController": "No controller connected: showing Xbox names",
+  "helpControls": "Controls",
+  "helpAbout": "About",
+  "helpVersion": "RommDeck {version}",
+  "@helpVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "helpLicence": "Free software under the GPL-3.0. Your library lives on your RomM server.",
+  "quickSettingsTitle": "Quick settings",
+  "quickSettingsAll": "All appearance settings",
+  "settingsLightOrDark": "Light or dark",
+  "settingsLook": "Look",
+  "@settingsLook": {
+    "description": "The visual theme: colours, fonts, icons and tile shape."
+  },
+  "settingsReduceMotion": "Reduce motion",
+  "settingsPerformanceMode": "Performance mode",
+  "optionSystem": "System",
+  "@optionSystem": {
+    "description": "A choice that follows the device's own setting."
+  },
+  "optionOn": "On",
+  "optionOff": "Off",
+  "optionAuto": "Auto",
+  "hintUse": "Use",
+  "@hintUse": {
+    "description": "Button hint: Confirm uses the focused look."
+  },
+  "freeSpaceTitle": "Free up space",
+  "activityTitle": "Activity",
+  "@activityTitle": {
+    "description": "The LT panel: downloads and sync."
+  },
+  "statusMenu": "Menu",
+  "syncStateSynced": "Synced",
+  "syncStateSyncing": "Syncing",
+  "syncStateWaiting": "Waiting to upload",
+  "syncStateOffline": "Offline",
+  "syncStateConflict": "Conflict",
+  "statusSync": "Sync: {state}",
+  "@statusSync": {
+    "description": "Screen reader: the status bar's sync indicator; state is one of the syncState… messages.",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "statusSyncCount": "Sync: {state}, {count}",
+  "@statusSyncCount": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusDownloading": "{count, plural, one{1 downloading, {percent} percent} other{{count} downloading, {percent} percent}}",
+  "@statusDownloading": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "statusNotificationsUnread": "{count, plural, one{Notifications, 1 new} other{Notifications, {count} new}}",
+  "@statusNotificationsUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "networkWifi": "Wi-Fi",
+  "networkWired": "Wired network",
+  "networkMobile": "Mobile data",
+  "networkNone": "No network",
+  "networkOther": "Connected",
+  "networkUnknown": "Network unknown",
+  "batteryLevel": "Battery {percent}%",
+  "@batteryLevel": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryCharging": "Battery {percent}%, charging",
+  "@batteryCharging": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryPercent": "{percent}%",
+  "@batteryPercent": {
+    "description": "The battery level next to its icon.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "activityNothingDownloading": "Nothing downloading",
+  "activityAllDownloads": "{count, plural, one{All 1 download} other{All {count} downloads}}",
+  "@activityAllDownloads": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityOpenDownloads": "Open Downloads",
+  "activitySync": "Sync",
+  "activityOpenSyncCenter": "Open Sync center",
+  "syncUnavailable": "Sync status unavailable: {error}",
+  "@syncUnavailable": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncChecking": "Checking sync…",
+  "syncConflicts": "Conflicts",
+  "syncWaitingTitle": "Waiting to sync",
+  "syncNothingWaiting": "Nothing waiting",
+  "syncLastSynced": "Last synced",
+  "syncNoneYet": "No saves synced yet",
+  "syncHeadlineSynced": "Everything is in sync",
+  "syncHeadlineSyncing": "Syncing…",
+  "syncHeadlineWaiting": "{count, plural, one{1 game waits to sync} other{{count} games wait to sync}}",
+  "@syncHeadlineWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncHeadlineOfflineWaiting": "{count, plural, one{Offline: 1 game waits for the server} other{Offline: {count} games wait for the server}}",
+  "@syncHeadlineOfflineWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncHeadlineConflicts": "{count, plural, one{1 save conflict needs you} other{{count} save conflicts need you}}",
+  "@syncHeadlineConflicts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncLastSync": "Last sync: {when}",
+  "@syncLastSync": {
+    "description": "when is a date and time, or \"Never\".",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNow": "Sync now",
+  "errorCouldNotSync": "Could not sync: {error}",
+  "@errorCouldNotSync": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAnotherDevice": "another device",
+  "@syncAnotherDevice": {
+    "description": "Inside a sentence: \"Saves differ between this device and another device\"."
+  },
+  "syncConflictSubtitle": "Saves differ between this device and {device}",
+  "@syncConflictSubtitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncResolve": "Resolve",
+  "errorCouldNotResolveConflict": "Could not resolve the conflict: {error}",
+  "@errorCouldNotResolveConflict": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWaitOffline": "Waiting for the server",
+  "syncWaitRetry": "Will try again",
+  "syncWaitRetryDetail": "Will try again: {detail}",
+  "@syncWaitRetryDetail": {
+    "description": "detail is a technical error, shown as it is.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWaitReconnect": "Sign in again in Settings",
+  "syncWaitUnreadable": "Cannot read the save folder",
+  "syncWaitUnreadableDetail": "Cannot read the save folder: {detail}",
+  "@syncWaitUnreadableDetail": {
+    "description": "detail is a technical error, shown as it is.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWaitingSince": "{reason} · since {when}",
+  "@syncWaitingSince": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadProgress": "{percent}% · {received} of {total}",
+  "@downloadProgress": {
+    "description": "received and total are file sizes such as \"1.2 GB\".",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "hintResume": "Resume",
+  "hintPause": "Pause",
+  "downloadResumeGame": "Resume {game}",
+  "@downloadResumeGame": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadPauseGame": "Pause {game}",
+  "@downloadPauseGame": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCouldNotStart": "Could not start {game}: {error}",
+  "@errorCouldNotStart": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "needsDownloadTitle": "Download {game}?",
+  "@needsDownloadTitle": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "needsDownloadMessage": "{game} is not on this device yet. RommDeck can download it from RomM and start it when it is ready.",
+  "@needsDownloadMessage": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "needsEmulatorTitle": "No player for {platform}",
+  "@needsEmulatorTitle": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "needsEmulatorMessage": "RommDeck starts games in an emulator installed on this device, and none of the ones it knows can run {platform} games here yet. Install one (RetroArch covers most systems), then open Settings → Emulators and choose Rescan. If it is already installed somewhere RommDeck did not look, choose Locate there instead.",
+  "@needsEmulatorMessage": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "needsEmulatorOpenSettings": "Open Settings",
+  "toastDownloadingThenPlay": "Downloading {game}. It starts when ready.",
+  "@toastDownloadingThenPlay": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "toastDownloading": "Downloading {game}",
+  "@toastDownloading": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCouldNotDownload": "Could not download {game}: {error}",
+  "@errorCouldNotDownload": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCouldNotUpdateFavourites": "Could not update favourites: {error}",
+  "@errorCouldNotUpdateFavourites": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCouldNotPause": "Could not pause: {error}",
+  "@errorCouldNotPause": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCouldNotResume": "Could not resume: {error}",
+  "@errorCouldNotResume": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCouldNotCancel": "Could not cancel: {error}",
+  "@errorCouldNotCancel": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCouldNotDelete": "Could not delete {game}: {error}",
+  "@errorCouldNotDelete": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "uninstallTitle": "Delete {game} from this device?",
+  "@uninstallTitle": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "uninstallMessage": "The game stays in your RomM library and can be downloaded again. Saves are kept.",
+  "uninstallConfirm": "Delete",
+  "gamePlay": "Play",
+  "gameDownloadAndPlay": "Download and play",
+  "gamePauseDownload": "Pause download",
+  "gameResumeDownload": "Resume download",
+  "gameCancelDownload": "Cancel download",
+  "gameDownloadOnly": "Download only",
+  "gameRemoveFavourite": "Remove from favourites",
+  "gameAddFavourite": "Add to favourites",
+  "gameDetails": "Details",
+  "gameDeleteFromDevice": "Delete from this device",
+  "conflictOnThisDevice": "On this device",
+  "@conflictOnThisDevice": {
+    "description": "Shown in capitals over the card of this device's save."
+  },
+  "conflictThisDevice": "This device",
+  "conflictKeepMine": "Keep mine",
+  "conflictOnRomm": "On RomM",
+  "@conflictOnRomm": {
+    "description": "Shown in capitals over the card of the save on the server."
+  },
+  "conflictAnotherDevice": "Another device",
+  "conflictUseTheirs": "Use theirs",
+  "conflictTitle": "Save conflict",
+  "conflictMessage": "{game} ({slot}) changed here and on another device since the last sync. Choose which save to continue from. The other one stays in the save history.",
+  "@conflictMessage": {
+    "description": "slot is the save slot's name, such as \"autosave\".",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictKeepBoth": "Keep both",
+  "conflictPlayWithoutSync": "Play without syncing",
+  "conflictSaved": "Saved",
+  "@conflictSaved": {
+    "description": "Label before when a save was made."
+  },
+  "conflictPlayed": "Played",
+  "@conflictPlayed": {
+    "description": "Label before how long the session that made a save was played."
+  },
+  "libraryPlayedFor": "Played {duration}",
+  "@libraryPlayedFor": {
+    "description": "duration is a play time such as \"1 h 15 min\".",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "formatMonthPattern": "MMM y",
+  "@formatMonthPattern": {
+    "description": "An intl DateFormat pattern for a month of a year (\"Nov 2026\")."
+  },
+  "layoutGrid": "Grid",
+  "layoutCarousel": "Carousel",
+  "layoutRows": "Rows",
+  "layoutList": "List",
+  "layoutShowcase": "Showcase",
+  "errorCouldNotRememberLayout": "Could not remember the layout: {error}",
+  "@errorCouldNotRememberLayout": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "sortName": "Name",
+  "sortLastPlayed": "Last played",
+  "sortRecentlyAdded": "Recently added",
+  "sortReleaseDate": "Release date",
+  "sortAToZ": "A to Z",
+  "sortZToA": "Z to A",
+  "sortMostRecentFirst": "Most recent first",
+  "sortLeastRecentFirst": "Least recent first",
+  "sortNewestFirst": "Newest first",
+  "sortOldestFirst": "Oldest first",
+  "rowContinuePlaying": "Continue playing",
+  "rowInstalled": "Installed",
+  "rowRecentlyAdded": "Recently added",
+  "rowAllGames": "All games",
+  "libraryGamesInstalled": "{games} · {installed} installed",
+  "@libraryGamesInstalled": {
+    "description": "games is a count of games such as \"24 games\".",
+    "placeholders": {
+      "games": {
+        "type": "String"
+      },
+      "installed": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryCollection": "Collection",
+  "libraryFolders": "Folders",
+  "libraryPlatforms": "Platforms",
+  "libraryInstalledCount": "{count} installed",
+  "@libraryInstalledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryOnThisDevice": "{count} on this device",
+  "@libraryOnThisDevice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryPlayedLately": "Played lately",
+  "libraryInThisFolder": "In this folder",
+  "libraryPlayedWhen": "played {when}",
+  "@libraryPlayedWhen": {
+    "description": "Screen reader, after a game's name: when is \"today\", \"3 days ago\" or \"on 11 Nov 2026\".",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryPlatformAndState": "{platform} · {state}",
+  "@libraryPlatformAndState": {
+    "description": "state is an install state such as \"Installed\".",
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "librarySyncedWhen": "Synced {when}",
+  "@librarySyncedWhen": {
+    "description": "when is \"today\", \"3 days ago\" or \"on 11 Nov 2026\".",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "gameFavourite": "Favourite",
+  "smartFavourites": "Favourites",
+  "smartNeverPlayed": "Never played",
+  "widgetRecentlyPlayed": "Recently played",
+  "widgetSyncStatus": "Sync status",
+  "widgetClock": "Clock",
+  "widgetRommStats": "RomM stats",
+  "homeFolder": "Folder",
+  "homeTile": "Tile",
+  "gamesCount": "{count, plural, one{1 game} other{{count} games}}",
+  "@gamesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeEditPutDown": "Put down",
+  "@homeEditPutDown": {
+    "description": "Button hint in Home's edit mode: Confirm puts the picked-up tile down."
+  },
+  "homeEditMove": "Move",
+  "@homeEditMove": {
+    "description": "Button hint in Home's edit mode: Confirm picks the tile up to move it."
+  },
+  "widgetPlatformsCollections": "{platforms, plural, one{1 platform} other{{platforms} platforms}} · {collections, plural, one{1 collection} other{{collections} collections}}",
+  "@widgetPlatformsCollections": {
+    "placeholders": {
+      "platforms": {
+        "type": "int"
+      },
+      "collections": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetPickSomething": "Pick something to play",
+  "widgetGamesShowUpHere": "Games you play show up here.",
+  "widgetNothingPlayed": "Nothing played yet",
+  "widgetSaveConflicts": "{count, plural, one{1 save conflict} other{{count} save conflicts}}",
+  "@widgetSaveConflicts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetWaitingToSync": "{count} waiting to sync",
+  "@widgetWaitingToSync": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetSavesSynced": "Saves synced",
+  "widgetRomm": "RomM",
+  "widgetRommVersion": "RomM {version}",
+  "@widgetRommVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetPlatformWhen": "{platform} · {when}",
+  "@widgetPlatformWhen": {
+    "description": "when is \"Today\", \"3 days ago\" or a date.",
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetDownloadsCount": "Downloads · {count}",
+  "@widgetDownloadsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeErrorChange": "Could not change Home: {error}",
+  "@homeErrorChange": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "homeErrorUndo": "Could not undo: {error}",
+  "@homeErrorUndo": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "homeErrorZoom": "Could not zoom: {error}",
+  "@homeErrorZoom": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "homeErrorScrolling": "Could not change scrolling: {error}",
+  "@homeErrorScrolling": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "homeErrorReset": "Could not reset Home: {error}",
+  "@homeErrorReset": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSize": "{width}×{height}",
+  "@homeSize": {
+    "description": "A tile's size in grid cells, width by height.",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "homeEditDone": "Done",
+  "homeEditAddTile": "Add tile",
+  "homeEditUndo": "Undo",
+  "homeEditMoreRows": "More rows",
+  "homeEditFewerRows": "Fewer rows",
+  "homeEditPagesOn": "Pages: on",
+  "homeEditPagesOff": "Pages: off",
+  "homeEditReset": "Reset",
+  "homeResetTitle": "Reset Home?",
+  "homeResetMessage": "Home goes back to how it started, built from your library as it is now. You can undo this.",
+  "homeRows": "{count, plural, one{1 row} other{{count} rows}}",
+  "@homeRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeEditHome": "Edit Home",
+  "homeRemoveTile": "Remove from Home",
+  "homeMakeSize": "Make it {size}",
+  "@homeMakeSize": {
+    "description": "size is a tile size such as \"2×1\".",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "homeAddTileHere": "Add a tile here",
+  "homeDoneEditing": "Done editing",
+  "homeOnHome": "{tile} (on Home)",
+  "@homeOnHome": {
+    "placeholders": {
+      "tile": {
+        "type": "String"
+      }
+    }
+  },
+  "homeAddTitle": "Add to Home",
+  "homeSearchGames": "Search games",
+  "homeErrorListTiles": "Could not list tiles: {error}",
+  "@homeErrorListTiles": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "homeAddGames": "Games",
+  "homeAddWidgets": "Widgets",
+  "homeAddSmartFolders": "Smart folders",
+  "homeAddCollections": "Collections",
+  "homeAddATile": "Add a tile",
+  "homeZoom": "Zoom",
+  "homeFewerLargerRows": "Fewer, larger rows",
+  "homeMoreSmallerRows": "More, smaller rows",
+  "homePageMode": "Page Mode",
+  "homeEmpty": "Home is empty",
+  "homeAddTiles": "Add tiles",
+  "homeSyncProgress": "{done} / {total}",
+  "@homeSyncProgress": {
+    "description": "Library sync progress: items done of the total.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "menuLayout": "Layout",
+  "libraryRefresh": "Refresh from RomM",
+  "libraryEmptyTitle": "Your library is empty",
+  "libraryEmptyMessage": "Games appear here once RomM has them and the first sync has finished.",
+  "libraryHeaderCounts": "{games} on {platforms, plural, one{1 platform} other{{platforms} platforms}} · {installed} on this device",
+  "@libraryHeaderCounts": {
+    "description": "games is a count of games such as \"24 games\".",
+    "placeholders": {
+      "games": {
+        "type": "String"
+      },
+      "platforms": {
+        "type": "int"
+      },
+      "installed": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryView": "View",
+  "menuSort": "Sort",
+  "menuSortBy": "Sort by",
+  "menuOrder": "Order",
+  "menuFilter": "Filter",
+  "filterInstalledOnly": "Installed only",
+  "filterFavouritesOnly": "Favourites only",
+  "filterPlayed": "Played",
+  "filterAll": "All",
+  "menuLargerCovers": "Larger covers",
+  "menuSmallerCovers": "Smaller covers",
+  "menuSpinDisc": "Spin the disc",
+  "gamesEmptyTitle": "No games here",
+  "gamesEmptyFiltered": "Try turning off a filter in Sort & view.",
+  "commonLoading": "Loading…",
+  "gamesSortSummary": "{sort}, {direction}",
+  "@gamesSortSummary": {
+    "description": "The page's order: \"Name, A to Z\".",
+    "placeholders": {
+      "sort": {
+        "type": "String"
+      },
+      "direction": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesFilterInstalledOnly": "installed only",
+  "@gamesFilterInstalledOnly": {
+    "description": "In a summary line after the game count."
+  },
+  "gamesFilterFavouritesOnly": "favourites only",
+  "@gamesFilterFavouritesOnly": {
+    "description": "In a summary line after the game count."
+  },
+  "gamesFilterPlayed": "played",
+  "@gamesFilterPlayed": {
+    "description": "In a summary line after the game count."
+  },
+  "gamesFilterNeverPlayed": "never played",
+  "@gamesFilterNeverPlayed": {
+    "description": "In a summary line after the game count."
+  },
+  "gamesSortAndView": "Sort & view",
+  "gamesNextPlatform": "Next platform",
+  "gamesPreviousPlatform": "Previous platform",
+  "gameTabInfo": "Info",
+  "gameTabSaves": "Saves",
+  "gameTabActivity": "Activity",
+  "gameTabMedia": "Media",
+  "a11yTabAlerts": "{count, plural, one{1 needs attention} other{{count} need attention}}",
+  "@a11yTabAlerts": {
+    "description": "Screen reader, after a tab's name: open save conflicts on it.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hintShow": "Show",
+  "@hintShow": {
+    "description": "Button hint: Confirm shows the focused tab."
+  },
+  "hintTabs": "Tabs",
+  "@hintTabs": {
+    "description": "Button hint: Select opens the game page's tab menu."
+  },
+  "gameOtherVersions": "Other versions",
+  "gameOtherVersionsMessage": "The same game in another region or revision on RomM.",
+  "gameSaveHistory": "Save history",
+  "gamePlayActivity": "Play activity",
+  "gameOtherVersionsMenu": "Other versions…",
+  "gameMenuShow": "Show",
+  "gameMenuTab": "Tab",
+  "gameMenuGame": "Game",
+  "gameMoreOptions": "More options",
+  "formatDayMonthPattern": "d MMM",
+  "@formatDayMonthPattern": {
+    "description": "An intl DateFormat pattern for a day and month without the year (\"30 Nov\")."
+  },
+  "saveSlotMain": "Main save",
+  "saveSlotHardcore": "Hardcore save",
+  "saveOriginPlayedHere": "Played here",
+  "saveOriginDownloaded": "From RomM",
+  "saveOriginFoundOnDisk": "Found on disk",
+  "saveOriginRestored": "Restored",
+  "saveOriginImported": "Imported",
+  "saveKeepPinned": "Pinned: always kept",
+  "saveKeepUnsynced": "Kept until it is on RomM",
+  "saveKeepConflict": "Kept while the conflict is open",
+  "saveKeepMayBeRemoved": "Older than the newest {count}: removed at the next sync unless pinned",
+  "@saveKeepMayBeRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreBlockedRunning": "Quit the game first: it is running.",
+  "restoreBlockedNoSaveFolder": "RommDeck does not know where this game's emulator keeps saves.",
+  "restoreBlockedUnreadable": "RommDeck cannot read the save folder ({reason}).",
+  "@restoreBlockedUnreadable": {
+    "description": "reason is a technical error, shown as it is.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreBlockedOtherEmulator": "This save is from {versionEmulator}; the game now plays in {currentEmulator}, which cannot read it.",
+  "@restoreBlockedOtherEmulator": {
+    "placeholders": {
+      "versionEmulator": {
+        "type": "String"
+      },
+      "currentEmulator": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreBlockedConflictOpen": "A save conflict waits on this game. Answer it first.",
+  "saveDeviceRomm": "RomM",
+  "saveDeviceUnknown": "Unknown device",
+  "gamePlayedHere": "{duration} here",
+  "@gamePlayedHere": {
+    "description": "Play time on this device: \"1 h 15 min here\".",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "gameNotPlayedHere": "Not played here",
+  "gamePlayedAllDevices": "{duration} on all devices",
+  "@gamePlayedAllDevices": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "infoListSeparator": ", ",
+  "@infoListSeparator": {
+    "description": "Separates the items of a list of names (genres, regions). Include any space after it."
+  },
+  "infoGenres": "Genres",
+  "infoDevelopers": "{count, plural, one{Developer} other{Developers}}",
+  "@infoDevelopers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "infoPublishers": "{count, plural, one{Publisher} other{Publishers}}",
+  "@infoPublishers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "infoCompanies": "Companies",
+  "infoReleased": "Released",
+  "infoRegions": "Regions",
+  "infoLanguages": "Languages",
+  "infoPlayers": "Players",
+  "infoRating": "Rating",
+  "infoRatingValue": "{rating} / 100",
+  "@infoRatingValue": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "infoFile": "File",
+  "infoSize": "Size",
+  "infoSizeValue": "{size} in {files, plural, one{1 file} other{{files} files}}",
+  "@infoSizeValue": {
+    "description": "size is a file size such as \"1.2 GB\".",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  },
+  "infoEmulator": "Emulator",
+  "infoEmulatorNotInstalled": "{emulator} (not installed)",
+  "@infoEmulatorNotInstalled": {
+    "placeholders": {
+      "emulator": {
+        "type": "String"
+      }
+    }
+  },
+  "infoLastPlayed": "Last played",
+  "infoAboutGame": "About {game}",
+  "@infoAboutGame": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "infoAbout": "About",
+  "infoNoDescription": "No description on RomM yet.",
+  "infoOtherVersions": "Other versions on RomM",
+  "mediaScreenshots": "Screenshots",
+  "mediaEmptyTitle": "No media on RomM yet",
+  "mediaEmptyMessage": "Screenshots and trailers appear here when RomM's metadata has them. The manual viewer comes in a later version.",
+  "mediaScreenshot": "Screenshot {number}",
+  "@mediaScreenshot": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "hintView": "View",
+  "@hintView": {
+    "description": "Button hint: Confirm opens the focused screenshot."
+  },
+  "mediaScreenshotOf": "Screenshot {number} of {count}",
+  "@mediaScreenshotOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonPrevious": "Previous",
+  "commonNext": "Next",
+  "mediaTrailer": "Trailer",
+  "mediaWatch": "Watch",
+  "mediaWatchTrailerOf": "Watch the trailer of {game}",
+  "@mediaWatchTrailerOf": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaLinkCopiedNoBrowser": "Link copied: no browser answered",
+  "mediaCopyLink": "Copy the link",
+  "mediaLinkCopied": "Link copied",
+  "savesErrorTitle": "Could not read the save history",
+  "savesFolderNoSupport": "RommDeck does not know where this game's emulator keeps saves, so they are not synced.",
+  "savesFolderUnreadable": "RommDeck cannot read this game's save folder ({reason}). Its saves wait until it can.",
+  "@savesFolderUnreadable": {
+    "description": "reason is a technical error, shown as it is.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "savesEmptyTitle": "No saves yet",
+  "savesEmptyMessage": "Saves appear here after you play. Every version is kept on this device and synced with RomM.",
+  "savesConflictNotice": "{slot} changed here and on {device}. Choose which to keep; the other stays in the history.",
+  "@savesConflictNotice": {
+    "description": "slot is a save slot's name such as \"Main save\".",
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "savesPlaying": "Playing",
+  "@savesPlaying": {
+    "description": "The save slot the game plays now."
+  },
+  "savesNotSyncedYet": "Not synced with RomM yet",
+  "savesLastSynced": "Last synced {when}",
+  "@savesLastSynced": {
+    "description": "when is a date and time.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "savesPlayedFor": "{duration} played",
+  "@savesPlayedFor": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "savesCurrent": "Current",
+  "savesPinned": "Pinned",
+  "savesWaiting": "Waiting",
+  "savesOnRomm": "On RomM",
+  "savesFrom": "Save from {when}",
+  "@savesFrom": {
+    "description": "when is a date and time.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "savesVersionActions": "Restore, pin, export",
+  "saveRestoreThis": "Restore this save",
+  "saveUnpin": "Unpin",
+  "savePin": "Pin: always keep it",
+  "saveExport": "Export to a file…",
+  "saveRestoreTitle": "Restore the save from {when}?",
+  "@saveRestoreTitle": {
+    "description": "when is a date and time.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "saveRestoreMessage": "It becomes the save you play. RommDeck uploads it to RomM as a new version, so your other devices get it too. The save it replaces stays in this list: nothing is deleted.",
+  "saveRestoreMessageOtherSlot": "It is copied into your main save and becomes the one you play. RommDeck uploads it to RomM as a new version, so your other devices get it too. The save it replaces stays in this list: nothing is deleted.",
+  "saveRestore": "Restore",
+  "saveRestoredSynced": "Save restored and uploaded to RomM",
+  "saveRestoredWaiting": "Save restored. It uploads to RomM when RommDeck can reach it.",
+  "saveAlreadyCurrent": "That is already the current save",
+  "saveNotRestored": "The save was not restored",
+  "saveRestoredConflict": "Save restored here, but {device} changed it too",
+  "@saveRestoredConflict": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCouldNotRestore": "Could not restore the save: {error}",
+  "@errorCouldNotRestore": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "savePinnedHereOnly": "Pinned here. RomM could not pin it right now; pin it again later.",
+  "saveUnpinnedHereOnly": "Unpinned here. RomM could not unpin it right now.",
+  "savePinned": "Pinned: this save is always kept",
+  "saveUnpinned": "Unpinned",
+  "errorCouldNotPin": "Could not change the pin: {error}",
+  "@errorCouldNotPin": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "saveExportHere": "Export here",
+  "errorCouldNotExportSave": "Could not export the save: {error}",
+  "@errorCouldNotExportSave": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorNoSharedStorage": "shared storage is not available",
+  "saveExportedTo": "Save exported to {path}",
+  "@saveExportedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "saveExported": "Save exported",
+  "saveExportedMessage": "A copy of this save is in the file below. RommDeck keeps its own copy in the save history.\n\n{path}",
+  "@saveExportedMessage": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "activityErrorTitle": "Could not read the play history",
+  "activityEmptyTitle": "Not played on this device yet",
+  "activityEmptyMessage": "Play sessions are recorded here, and RomM adds up the time from every device.",
+  "activityOnThisDevice": "On this device",
+  "activityOnAllDevices": "On all devices",
+  "activityNotKnownYet": "Not known yet",
+  "activitySessionsHere": "Sessions here",
+  "activityLongestSession": "Longest session",
+  "activitySessionsTitle": "Sessions on this device",
+  "activityLatestOf": "latest {shown} of {count}",
+  "@activityLatestOf": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityThisWeek": "This week",
+  "activityWeekOf": "Week of {date}",
+  "@activityWeekOf": {
+    "description": "date is a day and month such as \"30 Nov\".",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "activityNotPlayed": "not played",
+  "activityGraphLabel": "{weeks, plural, one{Play time per week, last week: {total} in all} other{Play time per week, last {weeks} weeks: {total} in all}}",
+  "@activityGraphLabel": {
+    "description": "total is a play time such as \"3 h 50 min\".",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "activityLastWeeks": "{weeks, plural, one{Last week} other{Last {weeks} weeks}}",
+  "@activityLastWeeks": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "activityNoPlay": "No play",
+  "activityInAll": "{duration} in all",
+  "@activityInAll": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "activityWeekValue": "{week}: {value}",
+  "@activityWeekValue": {
+    "description": "week is \"This week\" or \"Week of 30 Nov\"; value is a play time or \"not played\".",
+    "placeholders": {
+      "week": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "activityNow": "Now",
+  "@activityNow": {
+    "description": "Under this week's bar in the weekly graph."
+  },
+  "activitySessionLabel": "Played {duration} on {when}",
+  "@activitySessionLabel": {
+    "description": "when is a date and time.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityNotSentYet": "Not sent yet",
+  "storageInternal": "Internal storage",
+  "storageSdCard": "SD card",
+  "freeSpaceUninstallOne": "Uninstall {game}?",
+  "@freeSpaceUninstallOne": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "freeSpaceUninstallMany": "Uninstall {count} games?",
+  "@freeSpaceUninstallMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "freeSpaceUninstallMessage": "{count, plural, one{This frees {size} on this device. Saves stay in the vault and on RomM, and you can download it again at any time.} other{This frees {size} on this device. Saves stay in the vault and on RomM, and you can download them again at any time.}}",
+  "@freeSpaceUninstallMessage": {
+    "description": "size is a file size such as \"1.2 GB\".",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "freeSpaceUninstall": "Uninstall",
+  "freeSpaceFreed": "Freed {size}",
+  "@freeSpaceFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "freeSpaceGameFailed": "{game}: {error}",
+  "@freeSpaceGameFailed": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCouldNotUninstall": "Could not uninstall: {error}",
+  "@errorCouldNotUninstall": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "freeSpaceIntro": "Games you have not played for longest come first. Saves stay in the vault and on RomM.",
+  "freeSpaceRootFree": "{folder}: {size} free",
+  "@freeSpaceRootFree": {
+    "description": "folder is \"Internal storage\", \"SD card\" or a path.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "freeSpaceEmptyTitle": "Nothing installed",
+  "freeSpaceEmptyMessage": "Games you download appear here.",
+  "freeSpaceLastPlayed": "Last played {when}",
+  "@freeSpaceLastPlayed": {
+    "description": "when is \"today\", \"3 days ago\" or \"on 11 Nov 2026\".",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "freeSpaceNeverPlayedInstalled": "Never played · installed {when}",
+  "@freeSpaceNeverPlayedInstalled": {
+    "description": "when is \"today\", \"3 days ago\" or \"on 11 Nov 2026\".",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "freeSpaceKeep": "Keep",
+  "@freeSpaceKeep": {
+    "description": "Button hint: Confirm unselects the game, so it stays installed."
+  },
+  "freeSpaceSelectHint": "Select the games to remove from this device.",
+  "freeSpaceSelected": "{count} selected · frees {size}",
+  "@freeSpaceSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "freeSpaceSelectNone": "Select none",
+  "freeSpaceUninstalling": "Uninstalling…",
+  "errorCouldNotMoveDownload": "Could not move the download: {error}",
+  "@errorCouldNotMoveDownload": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsQueue": "Queue",
+  "downloadsStorage": "Storage",
+  "downloadsPauseAll": "Pause all",
+  "downloadsResumeAll": "Resume all",
+  "downloadsSpace": "Space",
+  "downloadsEmptyMessage": "Games you download from your library appear here.",
+  "downloadsBrowse": "Browse the library",
+  "downloadsUpNext": "Up next",
+  "downloadsReorderNote": "Pick one up with its handle to change the order.",
+  "downloadsFoundInPlace": "Found in place",
+  "downloadsFoundInPlaceNote": "Games RommDeck found outside its folders",
+  "downloadsNoFolderTitle": "No library folder yet",
+  "downloadsNoFolderMessage": "Your first download creates one.",
+  "downloadsCountDownloading": "{count} downloading",
+  "@downloadsCountDownloading": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadsCountWaiting": "{count} waiting",
+  "@downloadsCountWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadsCountFailed": "{count} failed",
+  "@downloadsCountFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadsToGo": "{size} to go",
+  "@downloadsToGo": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsOpenGame": "Open {game}",
+  "@downloadsOpenGame": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsStageProgress": "{stage} · {received} of {total}",
+  "@downloadsStageProgress": {
+    "description": "stage is \"Downloading\", \"Checking files\" or \"Unpacking\"; received and total are file sizes.",
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      },
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsTimeLeft": "{time} left",
+  "@downloadsTimeLeft": {
+    "description": "time is \"12 min\", \"1 h 05 min\" or \"Less than a minute\".",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsCancelGame": "Cancel {game}",
+  "@downloadsCancelGame": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPausedAt": "Paused at {percent}% · {size}",
+  "@downloadsPausedAt": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsWaitingSize": "Waiting · {size}",
+  "@downloadsWaitingSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPlaceGame": "Place {game}",
+  "@downloadsPlaceGame": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsMoveGame": "Move {game}",
+  "@downloadsMoveGame": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPlace": "Place",
+  "@downloadsPlace": {
+    "description": "Button hint: Confirm puts the picked-up download in its new place."
+  },
+  "downloadsRetryGame": "Retry {game}",
+  "@downloadsRetryGame": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsRemoveGame": "Remove {game}",
+  "@downloadsRemoveGame": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsUsedIn": "{size} in {count, plural, one{1 game} other{{count} games}}",
+  "@downloadsUsedIn": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadsFree": "{size} free",
+  "@downloadsFree": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsNoGamesHere": "No games installed here yet.",
+  "downloadsShowAll": "Show all {count}",
+  "@downloadsShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadsRootUsage": "{used} used by games · {free} free",
+  "@downloadsRootUsage": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsPlayedWhen": "Played {when}",
+  "@downloadsPlayedWhen": {
+    "description": "when is \"today\", \"3 days ago\" or \"on 11 Nov 2026\".",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "searchPlatform": "Platform",
+  "searchAllPlatforms": "All platforms",
+  "searchClearFilters": "Clear filters",
+  "searchRecent": "Recent searches",
+  "searchClearRecent": "Clear recent searches",
+  "searchFiltersOn": "Filters on",
+  "searchFilters": "Filters",
+  "searchHint": "Games, platforms, collections",
+  "searchEmptyTitle": "Search your library",
+  "searchEmptyMessage": "Type part of a name. Words match the start of words: \"sup mar\" finds Super Mario. Use \"quotes\" for a phrase and -word to leave games out.",
+  "@searchEmptyMessage": {
+    "description": "The search syntax: quotes and the minus sign work the same in every language."
+  },
+  "searchFailed": "Search failed",
+  "searchNothingMatches": "Nothing matches \"{text}\"",
+  "@searchNothingMatches": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNothingFiltered": "Filters are on: try clearing them (Select).",
+  "searchNothingHint": "Check the spelling, or try fewer words.",
+  "searchNoGamesFiltered": "No games match \"{text}\" with these filters (Select changes them).",
+  "@searchNoGamesFiltered": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoGames": "No games match \"{text}\".",
+  "@searchNoGames": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "oskClose": "Close keyboard",
+  "oskDelete": "Delete",
+  "oskSpace": "Space",
+  "oskShift": "Shift",
+  "oskCapsLock": "Caps lock",
+  "oskSymbols": "Symbols",
+  "oskLetters": "Letters",
+  "oskDone": "Done",
+  "oskCursorHint": "LB / RB move the cursor",
+  "oskField": "Text",
+  "@oskField": {
+    "description": "Screen reader: the keyboard's text field when it has no name."
+  },
+  "oskHiddenCharacters": "{count, plural, =0{empty} one{1 hidden character} other{{count} hidden characters}}",
+  "@oskHiddenCharacters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "oskKeyLower": "abc",
+  "@oskKeyLower": {
+    "description": "The Shift key's cap when off: lower-case letters of this language's script."
+  },
+  "oskKeyShifted": "Abc",
+  "@oskKeyShifted": {
+    "description": "The Shift key's cap when on for one letter."
+  },
+  "oskKeyCaps": "ABC",
+  "@oskKeyCaps": {
+    "description": "The Shift key's cap with caps lock, and the key back to the letters from the symbols."
+  },
+  "oskKeySymbols": "#+=",
+  "@oskKeySymbols": {
+    "description": "The key to the symbols page."
+  },
+  "oskKeySpace": "space",
+  "@oskKeySpace": {
+    "description": "The space bar's cap."
+  },
+  "serverClipboardEmpty": "The clipboard has no text to paste.",
+  "serverTypeAddress": "Type the address of your RomM server.",
+  "serverTooOld": "RomM {version} is too old. RommDeck needs RomM 5.4 or newer.",
+  "@serverTooOld": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "serverUnreachable": "Could not reach {url}. Check the address, and that the server is running and this device is on its network.\n{error}",
+  "@serverUnreachable": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "serverTitle": "Your RomM server",
+  "serverIntro": "Type the address you use to open RomM in a browser, or paste it.",
+  "serverHint": "https://romm.example.com",
+  "@serverHint": {
+    "description": "An example address in the address field. Keep it a web address."
+  },
+  "serverAddress": "Server address",
+  "serverAnswered": "RomM {version} answered.",
+  "@serverAnswered": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "serverPaste": "Paste",
+  "commonContinue": "Continue",
+  "pairConnectedAs": "Connected to RomM as {user}",
+  "@pairConnectedAs": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "pairPasteToken": "Paste a client API token from RomM.",
+  "pairConnected": "Connected to RomM",
+  "pairTokenRefused": "RomM did not accept that token.",
+  "pairTokenRefusedDetail": "RomM did not accept that token: {error}",
+  "@pairTokenRefusedDetail": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pairAskingCode": "Asking RomM for a code…",
+  "pairWaiting": "Waiting for approval",
+  "pairWaitingExpires": "Waiting for approval · code expires in {time}",
+  "@pairWaitingExpires": {
+    "description": "time is minutes and seconds, \"4:59\".",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pairApproved": "Approved. Signed in as {user}",
+  "@pairApproved": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "pairDenied": "The request was denied in RomM.",
+  "pairExpired": "This code expired.",
+  "pairFailed": "Pairing failed: {error}",
+  "@pairFailed": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pairCancelled": "Pairing cancelled.",
+  "pairQrCode": "Pairing QR code",
+  "pairScanOrOpen": "Scan with your phone, or open",
+  "pairEnterCode": "and enter this code",
+  "pairTitle": "Pair with RomM",
+  "pairIntro": "Approve RommDeck from a phone or computer that is signed in to RomM.",
+  "pairIntroVersion": "Approve RommDeck from a phone or computer that is signed in to RomM (RomM {version}).",
+  "@pairIntroVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "pairUseToken": "Use a token instead",
+  "pairGetNewCode": "Get a new code",
+  "pairNewCode": "New code",
+  "pairTokenTitle": "Use a token",
+  "pairTokenIntro": "In RomM, open your profile, create a client API token, and paste it here.",
+  "pairTokenHint": "rmm_…",
+  "@pairTokenHint": {
+    "description": "What a RomM token starts with. Not translated."
+  },
+  "pairTokenLabel": "API token",
+  "pairWithCode": "Pair with a code",
+  "pairConnect": "Connect",
+  "rootProblemEmpty": "Choose a folder.",
+  "rootProblemHidden": "Emulators can't open games in this folder: Android keeps it private to one app. Choose a folder in shared storage, such as /storage/emulated/0/RommDeck/Library.",
+  "rootProblemNeedsAccess": "RommDeck needs \"All files access\" to keep games in shared storage, where your emulators can open them.",
+  "rootProblemNotAFolder": "Something that is not a folder is already at that path.",
+  "rootProblemNotWritableAndroid": "RommDeck can't write to this folder. Check that the storage is mounted and that RommDeck has all-files access.",
+  "rootProblemNotWritable": "RommDeck can't write to this folder. Choose one you own.",
+  "libraryStepCheckFailed": "Could not check the folder: {error}",
+  "@libraryStepCheckFailed": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryStepUseThisFolder": "Use this folder",
+  "libraryStepAnotherFolder": "Another folder",
+  "libraryStepTypePath": "Type the folder's full path, for example on an SD card: /storage/1234-ABCD/Games. It must be in shared storage, where emulators can open games.",
+  "libraryStepPathHint": "/storage/…",
+  "@libraryStepPathHint": {
+    "description": "The start of an Android path. Not translated."
+  },
+  "libraryStepCheck": "Check",
+  "libraryStepIsDefault": "New downloads go here now",
+  "libraryStepCreates": "RommDeck creates it",
+  "libraryStepGood": "RommDeck can write here, and your emulators can open games from here.",
+  "libraryStepLowSpace": "Little space is left on this drive: big games may not fit.",
+  "libraryStepTitle": "Where should games go?",
+  "libraryStepIntroAndroid": "RommDeck keeps downloaded games in shared storage, so your emulators can open them. You can add folders on an SD card later in Settings.",
+  "libraryStepIntro": "Games download into this folder. You can add more folders later in Settings.",
+  "libraryStepTypeOther": "Type another folder…",
+  "libraryStepChooseOther": "Choose another folder…",
+  "libraryStepAllowAccess": "Allow access",
+  "libraryStepUseForNew": "Use for new downloads",
+  "emulatorsUseProgram": "Use this program",
+  "emulatorsPrograms": "Programs",
+  "@emulatorsPrograms": {
+    "description": "The file dialog's filter for programs."
+  },
+  "emulatorsLocated": "{emulator} set to {path}",
+  "@emulatorsLocated": {
+    "placeholders": {
+      "emulator": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "emulatorsLocateFailed": "Could not use that file: {error}",
+  "@emulatorsLocateFailed": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "emulatorsTitle": "Your emulators",
+  "emulatorsNoneFound": "RommDeck found no emulators yet. Install one (RetroArch plays most systems), then Rescan.",
+  "emulatorsFound": "{count, plural, one{RommDeck found one player. It picks the right one for each game; you can change that per platform later.} other{RommDeck found {count} players. It picks the right one for each game; you can change that per platform later.}}",
+  "@emulatorsFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "emulatorsNotFound": "Not found: {names}",
+  "@emulatorsNotFound": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "emulatorsRescan": "Rescan",
+  "emulatorsLocate": "Locate {emulator}…",
+  "@emulatorsLocate": {
+    "placeholders": {
+      "emulator": {
+        "type": "String"
+      }
+    }
+  },
+  "retroarchShared": "RetroArch keeps saves where RommDeck can sync them",
+  "retroarchSavesTo": "RetroArch saves to {path}",
+  "@retroarchSavesTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "retroarchConfirmed": "RommDeck can read it, so your saves will sync.",
+  "retroarchPrivate": "RetroArch keeps saves where other apps can't read them",
+  "retroarchPrivateBody": "They are in {path}, which Android keeps private to RetroArch, so RommDeck can't sync them.",
+  "@retroarchPrivateBody": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "retroarchUnreadable": "RommDeck can't read RetroArch's save folder",
+  "retroarchUnknown": "Where does RetroArch keep saves?",
+  "retroarchUnknownBody": "RommDeck can't read RetroArch's settings, so it can't tell. Newer RetroArch builds keep saves in Android/data, where other apps can't read them.",
+  "retroarchStepNumber": "{number}.",
+  "@retroarchStepNumber": {
+    "description": "A numbered step.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "retroarchStep1": "Open RetroArch.",
+  "retroarchStep2": "Settings → Directory → Save Files: choose {path}.",
+  "@retroarchStep2": {
+    "description": "The RetroArch menu path is in RetroArch's own language: keep its English names unless RetroArch translates them.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "retroarchStep3": "Settings → Directory → Save States: choose {path}.",
+  "@retroarchStep3": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "retroarchStep4": "Come back here and choose \"{button}\".",
+  "retroarchCheckAgain": "Check again",
+  "retroarchIveSetIt": "I've set it",
+  "@retroarchStep4": {
+    "description": "button is the name of the \"I've set it\" button.",
+    "placeholders": {
+      "button": {
+        "type": "String"
+      }
+    }
+  },
+  "firstSyncReadyTitle": "Your library is ready",
+  "firstSyncTitle": "Getting your library",
+  "firstSyncReadyIntro": "Everything on your RomM server is on this device's list. Games download when you play them.",
+  "firstSyncIntro": "RommDeck is reading your RomM library. It keeps going in the background if you open Home now.",
+  "firstSyncDone": "Library synced",
+  "firstSyncStarting": "Starting…",
+  "firstSyncSyncing": "Syncing {what}",
+  "@firstSyncSyncing": {
+    "description": "what is a platform's name or a part of the library, as RomM's sync reports it.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "firstSyncProgress": "{done} of {total} games",
+  "@firstSyncProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "firstSyncOffline": "RomM is not answering. RommDeck keeps trying; Home works with what has arrived.",
+  "firstSyncOpenHome": "Open Home",
+  "renameTitle": "Rename this device",
+  "renameMessage": "RomM shows this name in its list of devices, and on saves made here.",
+  "renameLabel": "Device name",
+  "renameHint": "Living room PC",
+  "@renameHint": {
+    "description": "An example device name."
+  },
+  "renameConfirm": "Rename",
+  "renameDone": "Renamed to {name} here and in RomM",
+  "@renameDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "renameHereOnly": "Saved on this device. RomM gets the new name when this device pairs.",
+  "renameHereOnlyDetail": "Saved on this device. RomM could not be told ({error}); it gets the new name the next time this device pairs.",
+  "@renameHereOnlyDetail": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCouldNotRename": "Could not rename this device: {error}",
+  "@errorCouldNotRename": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "optionLight": "Light",
+  "optionDark": "Dark",
+  "optionAlways": "Always",
+  "optionContextual": "Contextual",
+  "languageSystem": "Device language",
+  "@languageSystem": {
+    "description": "The language choice that follows the device's own language setting."
+  },
+  "settingsTheme": "Theme",
+  "settingsAccent": "Accent",
+  "settingsAccentNote": "Borrow the accent colours of another theme.",
+  "settingsMotionSpeed": "Motion speed",
+  "settingsSpeedValue": "{speed}×",
+  "@settingsSpeedValue": {
+    "description": "An animation speed multiplier: \"1.5×\".",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsReduceMotionNote": "Keeps only fades. System follows your device setting.",
+  "settingsPerformanceEngaged": "On: this device could not keep up with glass.",
+  "settingsPerformanceAuto": "Glass, until this device cannot keep up.",
+  "settingsPerformanceOn": "Solid panels instead of glass.",
+  "settingsPerformanceOff": "Always glass.",
+  "settingsButtonHints": "Button hints",
+  "settingsNintendoLayout": "Nintendo layout",
+  "settingsNintendoLayoutNote": "Swaps A with B and X with Y.",
+  "settingsThemeLabel": "{theme} theme",
+  "@settingsThemeLabel": {
+    "description": "theme is a theme's name, such as \"Frost\".",
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "hintChosen": "Chosen",
+  "@hintChosen": {
+    "description": "Button hint: the focused theme is the one in use."
+  },
+  "settingsAccentLabel": "{name} accent",
+  "@settingsAccentLabel": {
+    "description": "name is a theme's name, or \"Theme\" for the theme's own accent.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAccentOwn": "Theme",
+  "@settingsAccentOwn": {
+    "description": "The accent choice that keeps the theme's own accent."
+  },
+  "welcomeTitle": "Welcome to RommDeck",
+  "welcomeIntro": "Play your RomM library on this device. Your saves, play time and favourites follow you everywhere you play.",
+  "settingsLanguage": "Language",
+  "settingsLanguageNote": "More languages come with community translations.",
+  "welcomeGetStarted": "Get started",
+  "settingsServerAndAccount": "Server and account",
+  "settingsServer": "Server",
+  "settingsNotConnected": "Not connected",
+  "settingsRommVersion": "RomM version",
+  "settingsSignedInAs": "Signed in as",
+  "settingsConnection": "Connection",
+  "settingsOnline": "Online",
+  "settingsChangeServer": "Change server…",
+  "settingsLibraryFolders": "Library folders",
+  "settingsChooseDownloadFolder": "Choose where new downloads go…",
+  "settingsAddFolder": "Add a folder",
+  "settingsEmulators": "Emulators",
+  "settingsEmulatorsFound": "{count} found",
+  "@settingsEmulatorsFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsEmulatorSetup": "Emulator setup…",
+  "settingsEmulatorsRescanned": "Emulators rescanned",
+  "settingsAppearance": "Appearance",
+  "settingsSound": "Sound and music",
+  "settingsAboutRommDeck": "About RommDeck",
+  "settingsVersion": "Version",
+  "settingsMode": "Mode",
+  "settingsModeDemo": "Demo library",
+  "settingsModeConnected": "Connected to RomM",
+  "settingsLicence": "Licence",
+  "settingsLicenceValue": "GPL-3.0",
+  "@settingsLicenceValue": {
+    "description": "The licence's name. Not translated."
+  },
+  "settingsBuiltWith": "Built with",
+  "settingsBuiltWithValue": "Rust and Flutter",
+  "settingsExportDiagnostics": "Export diagnostics",
+  "settingsExportDiagnosticsNote": "Saves a zip of RommDeck's logs and setup for a bug report. It holds no tokens and no server address.",
+  "settingsShowFrameTimes": "Show frame times",
+  "settingsShowFrameTimesNote": "For measuring smoothness: each page's frame times on screen, and a line per page in the log. Until RommDeck restarts.",
+  "settingsSaveHere": "Save here",
+  "errorCouldNotExportDiagnostics": "Could not export diagnostics: {error}",
+  "@errorCouldNotExportDiagnostics": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDiagnosticsSavedTo": "Diagnostics saved to {path}",
+  "@settingsDiagnosticsSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDiagnosticsSaved": "Diagnostics saved",
+  "settingsDiagnosticsSavedMessage": "Attach this file to your bug report. It holds RommDeck's logs and setup, without tokens or your server's address.\n\n{path}",
+  "@settingsDiagnosticsSavedMessage": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAddRootTitle": "Add a library folder",
+  "settingsAddRootMessage": "Games can be downloaded to any folder you add. Type its full path.",
+  "settingsAddRootHint": "/path/to/games",
+  "@settingsAddRootHint": {
+    "description": "An example folder path."
+  },
+  "settingsAdd": "Add",
+  "settingsAdded": "Added {path}",
+  "@settingsAdded": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCouldNotAddFolder": "Could not add the folder: {error}",
+  "@errorCouldNotAddFolder": {
+    "description": "error is a technical error, shown as it is.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotInstalled": "Not installed",
+  "settingsNewDownloadsGoTo": "New downloads go to {path}",
+  "@settingsNewDownloadsGoTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUseInstead": "Use {path} instead",
+  "@settingsUseInstead": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "soundInterface": "Interface sounds",
+  "soundInterfaceNote": "Soft clicks, chimes and swishes as you move around, open things and finish downloads. Off on a new install.",
+  "soundVolume": "Volume",
+  "soundTryIt": "Try it",
+  "soundTryItNote": "Plays the sound of a finished download.",
+  "soundPlayASound": "Play a sound",
+  "soundMusicNote": "Music comes with theme packs.",
+  "benchmarkTitle": "Use performance mode?",
+  "benchmarkMessage": "Glass effects ran slower than this screen refreshes. Performance mode draws solid panels instead, so everything stays smooth. You can change this in Settings, Appearance.",
+  "benchmarkKeepGlass": "Keep glass",
+  "benchmarkUsePerformance": "Use performance mode",
+  "benchmarkGettingReady": "Getting RommDeck ready for this screen",
+  "frameTimesWaiting": "Frame times: waiting for frames",
+  "frameTimesHeader": "{page} · {hz} Hz · budget {budget} ms",
+  "@frameTimesHeader": {
+    "description": "The frame-time readout (a measuring tool). page is a page's log key; hz the refresh rate; budget milliseconds per frame.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      },
+      "hz": {
+        "type": "String"
+      },
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "frameTimesNow": "now   p50 {p50}  p99 {p99} ms  ({frames})",
+  "@frameTimesNow": {
+    "description": "The frame-time readout, aligned in a monospace font: keep \"now\" padded to the width of \"page\". p50/p99 are percentiles in milliseconds.",
+    "placeholders": {
+      "p50": {
+        "type": "String"
+      },
+      "p99": {
+        "type": "String"
+      },
+      "frames": {
+        "type": "int"
+      }
+    }
+  },
+  "frameTimesPage": "page  p50 {p50}  p99 {p99} ms  {over}% over",
+  "@frameTimesPage": {
+    "description": "The frame-time readout, aligned with the line above. over is the share of frames over budget.",
+    "placeholders": {
+      "p50": {
+        "type": "String"
+      },
+      "p99": {
+        "type": "String"
+      },
+      "over": {
+        "type": "String"
+      }
+    }
+  },
+  "frameTimesDetail": "build {build}  raster {raster}  worst {worst}",
+  "@frameTimesDetail": {
+    "description": "The frame-time readout: build and raster times at the 99th percentile, and the worst frame, in milliseconds.",
+    "placeholders": {
+      "build": {
+        "type": "String"
+      },
+      "raster": {
+        "type": "String"
+      },
+      "worst": {
+        "type": "String"
+      }
+    }
+  },
+  "frameTimesTargetMet": "60 fps ✓",
+  "frameTimesTargetMissed": "60 fps ✗",
+  "frameTimesLabel": "Frame times"
+}

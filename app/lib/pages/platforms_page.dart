@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
 import '../core/providers.dart';
+import '../home/home_tiles.dart' show gamesCount;
+import '../l10n/l10n.dart';
 import '../library/library_view.dart';
 import '../library/platform_layouts.dart';
 import '../nav/nav_widgets.dart';
@@ -45,29 +47,30 @@ class _PlatformsPageState extends ConsumerState<PlatformsPage> {
   List<QuickMenuSection> _menu(BuildContext context, WidgetRef ref) {
     final layout = platformsLayoutOf(context, ref);
     final choices = ref.read(pageLayoutChoicesProvider.notifier);
+    final l10n = context.l10n;
     return [
-      QuickMenuSection('Layout', [
+      QuickMenuSection(l10n.menuLayout, [
         QuickMenuChoice<PlatformsLayout>(
           id: 'layout',
-          label: 'Layout',
+          label: l10n.menuLayout,
           options: [
             for (final l in PlatformsLayout.values)
-              QuickMenuOption(l, l.label, icon: l.icon),
+              QuickMenuOption(l, l.label(l10n), icon: l.icon),
           ],
           selected: layout,
           onSelected: (l) => choices.choose(kPlatformsPage, l.name),
         ),
       ]),
-      QuickMenuSection('Library', [
+      QuickMenuSection(l10n.tabLibrary, [
         QuickMenuAction(
           id: 'search',
-          label: 'Search',
+          label: l10n.menuSearch,
           icon: RdIcons.search,
           onSelected: ref.read(shellProvider.notifier).openSearch,
         ),
         QuickMenuAction(
           id: 'refresh',
-          label: 'Refresh from RomM',
+          label: l10n.libraryRefresh,
           icon: RdIcons.refresh,
           onSelected: () => ref.read(bridgeProvider).libraryRefresh(),
         ),
@@ -99,7 +102,7 @@ class _PlatformsPageState extends ConsumerState<PlatformsPage> {
         // Folders that failed to load leave the platforms usable.
         folders: folders.value == null
             ? const []
-            : folderEntries(c, folders.value!),
+            : folderEntries(context.l10n, c, folders.value!),
         platforms: [for (final p in list) platformEntry(p)],
         open: (e) => shell.push(e.route),
         focused: _focused,
@@ -114,12 +117,12 @@ class _PlatformsPageState extends ConsumerState<PlatformsPage> {
           ? Column(
               children: [
                 header,
-                const Expanded(
+                Expanded(
                   child: Center(
                     child: EmptyState(
                       icon: RdIcons.library,
-                      title: 'Your library is empty',
-                      message: 'Games appear here once RomM has them and the first sync has finished.',
+                      title: context.l10n.libraryEmptyTitle,
+                      message: context.l10n.libraryEmptyMessage,
                     ),
                   ),
                 ),
@@ -143,7 +146,7 @@ class _PlatformsPageState extends ConsumerState<PlatformsPage> {
         platformsGroup: NavGroupRules(),
       },
       child: QuickMenuSource(
-        title: 'Library',
+        title: context.l10n.tabLibrary,
         builder: _menu,
         child: AnimatedSwitcher(
           duration: context.motion.medium,
@@ -184,14 +187,18 @@ class _Header extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Library',
+                  context.l10n.tabLibrary,
                   style: compact
                       ? context.text.headlineSmall
                       : context.text.headlineMedium,
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '$games games on $platforms platforms · $installed on this device',
+                  context.l10n.libraryHeaderCounts(
+                    gamesCount(context.l10n, games),
+                    platforms,
+                    installed,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.text.bodyMedium?.copyWith(
@@ -204,7 +211,7 @@ class _Header extends ConsumerWidget {
           RdButton(
             id: 'search',
             group: _headerGroup,
-            label: 'Search',
+            label: context.l10n.menuSearch,
             icon: RdIcons.search,
             onPressed: shell.openSearch,
           ),
@@ -212,7 +219,7 @@ class _Header extends ConsumerWidget {
           RdButton(
             id: 'view',
             group: _headerGroup,
-            label: 'View',
+            label: context.l10n.libraryView,
             icon: RdIcons.tune,
             onPressed: () => openQuickMenu(context, ref),
           ),

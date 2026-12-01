@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/appearance.dart';
 import '../theme/tokens.dart';
@@ -16,16 +18,47 @@ class ThemeModePicker extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     return RdSegmented<ThemeModePref>(
       idPrefix: 'theme',
       group: group,
-      options: const [
-        (ThemeModePref.light, 'Light', RdIcons.light),
-        (ThemeModePref.dark, 'Dark', RdIcons.dark),
-        (ThemeModePref.system, 'System', RdIcons.autoMode),
+      options: [
+        (ThemeModePref.light, l.optionLight, RdIcons.light),
+        (ThemeModePref.dark, l.optionDark, RdIcons.dark),
+        (ThemeModePref.system, l.optionSystem, RdIcons.autoMode),
       ],
       selected: ref.watch(appearanceProvider.select((a) => a.prefs.themeMode)),
       onChanged: ref.read(appearanceProvider.notifier).setThemeMode,
+    );
+  }
+}
+
+/// The interface language (05 §5.10): the device's, or one RommDeck has a
+/// translation for (`AppLocalizations.supportedLocales`), each named in its
+/// own language. Stored by the core (`UiPreferences.language`) and applied
+/// at once.
+class LanguagePicker extends ConsumerWidget {
+  const LanguagePicker({super.key, this.group, this.idPrefix = 'language'});
+
+  final String? group;
+  final String idPrefix;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stored = ref.watch(
+      appearanceProvider.select((a) => a.prefs.language),
+    );
+    final chosen = supportedLocaleFor(stored);
+    return RdSegmented<String?>(
+      idPrefix: idPrefix,
+      group: group,
+      options: [
+        (null, context.l10n.languageSystem, RdIcons.devices),
+        for (final locale in AppLocalizations.supportedLocales)
+          (localeTag(locale), languageName(locale), RdIcons.tag),
+      ],
+      selected: chosen == null ? null : localeTag(chosen),
+      onChanged: ref.read(appearanceProvider.notifier).setLanguage,
     );
   }
 }
@@ -50,11 +83,12 @@ class AppearanceSettings extends ConsumerWidget {
     final speed = speeds.reduce(
       (x, y) => (x - p.motionSpeed).abs() <= (y - p.motionSpeed).abs() ? x : y,
     );
+    final l = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _Row(
-          title: 'Theme',
+          title: l.settingsTheme,
           note: current?.description,
           child: const SizedBox.shrink(),
         ),
@@ -64,10 +98,10 @@ class AppearanceSettings extends ConsumerWidget {
           onPick: notifier.setTheme,
         ),
         const SizedBox(height: RdSpace.lg),
-        const _Row(title: 'Light or dark', child: ThemeModePicker()),
+        _Row(title: l.settingsLightOrDark, child: const ThemeModePicker()),
         _Row(
-          title: 'Accent',
-          note: 'Borrow the accent colours of another theme.',
+          title: l.settingsAccent,
+          note: l.settingsAccentNote,
           child: AccentPicker(
             themes: themes,
             theme: p.theme,
@@ -76,73 +110,73 @@ class AppearanceSettings extends ConsumerWidget {
           ),
         ),
         _Row(
-          title: 'Motion speed',
+          title: l.settingsMotionSpeed,
           child: RdSegmented<double>(
             idPrefix: 'speed',
             options: [
-              for (final s in speeds) (s, '${_trim(s)}×', RdIcons.speed),
+              for (final s in speeds)
+                (s, l.settingsSpeedValue(_trim(l, s)), RdIcons.speed),
             ],
             selected: speed,
             onChanged: notifier.setMotionSpeed,
           ),
         ),
         _Row(
-          title: 'Reduce motion',
-          note: 'Keeps only fades. System follows your device setting.',
+          title: l.settingsReduceMotion,
+          note: l.settingsReduceMotionNote,
           child: RdSegmented<ReduceMotionPref>(
             idPrefix: 'reduce',
-            options: const [
-              (ReduceMotionPref.system, 'System', RdIcons.devices),
-              (ReduceMotionPref.on_, 'On', RdIcons.accessibility),
-              (ReduceMotionPref.off, 'Off', RdIcons.close),
+            options: [
+              (ReduceMotionPref.system, l.optionSystem, RdIcons.devices),
+              (ReduceMotionPref.on_, l.optionOn, RdIcons.accessibility),
+              (ReduceMotionPref.off, l.optionOff, RdIcons.close),
             ],
             selected: p.reduceMotion,
             onChanged: notifier.setReduceMotion,
           ),
         ),
         _Row(
-          title: 'Performance mode',
+          title: l.settingsPerformanceMode,
           note: switch (perf.mode) {
             PerformanceModePref.auto when perf.effective =>
-              'On: this device could not keep up with glass.',
-            PerformanceModePref.auto =>
-              'Glass, until this device cannot keep up.',
-            PerformanceModePref.on_ => 'Solid panels instead of glass.',
-            PerformanceModePref.off => 'Always glass.',
+              l.settingsPerformanceEngaged,
+            PerformanceModePref.auto => l.settingsPerformanceAuto,
+            PerformanceModePref.on_ => l.settingsPerformanceOn,
+            PerformanceModePref.off => l.settingsPerformanceOff,
           },
           child: RdSegmented<PerformanceModePref>(
             idPrefix: 'performance',
-            options: const [
-              (PerformanceModePref.auto, 'Auto', RdIcons.sparkles),
-              (PerformanceModePref.on_, 'On', RdIcons.bolt),
-              (PerformanceModePref.off, 'Off', RdIcons.layers),
+            options: [
+              (PerformanceModePref.auto, l.optionAuto, RdIcons.sparkles),
+              (PerformanceModePref.on_, l.optionOn, RdIcons.bolt),
+              (PerformanceModePref.off, l.optionOff, RdIcons.layers),
             ],
             selected: p.performanceMode,
             onChanged: notifier.setPerformanceMode,
           ),
         ),
         _Row(
-          title: 'Button hints',
+          title: l.settingsButtonHints,
           child: RdSegmented<ButtonHintsPref>(
             idPrefix: 'hints',
-            options: const [
-              (ButtonHintsPref.always, 'Always', RdIcons.gamepad),
-              (ButtonHintsPref.contextual, 'Contextual', RdIcons.tune),
-              (ButtonHintsPref.off, 'Off', RdIcons.close),
+            options: [
+              (ButtonHintsPref.always, l.optionAlways, RdIcons.gamepad),
+              (ButtonHintsPref.contextual, l.optionContextual, RdIcons.tune),
+              (ButtonHintsPref.off, l.optionOff, RdIcons.close),
             ],
             selected: a.light.layout.hints,
             onChanged: notifier.setButtonHints,
           ),
         ),
         _Row(
-          title: 'Nintendo layout',
-          note: 'Swaps A with B and X with Y.',
+          title: l.settingsNintendoLayout,
+          note: l.settingsNintendoLayoutNote,
           last: true,
           child: RdSegmented<bool>(
             idPrefix: 'nintendo',
-            options: const [
-              (false, 'Off', RdIcons.close),
-              (true, 'On', RdIcons.check),
+            options: [
+              (false, l.optionOff, RdIcons.close),
+              (true, l.optionOn, RdIcons.check),
             ],
             selected: p.nintendoLayout,
             onChanged: notifier.setNintendoLayout,
@@ -152,8 +186,8 @@ class AppearanceSettings extends ConsumerWidget {
     );
   }
 
-  static String _trim(double v) =>
-      v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
+  static String _trim(AppLocalizations l, double v) =>
+      NumberFormat.decimalPattern(l.localeName).format(v);
 }
 
 /// The built-in themes as cards (design 07 §7.3): each shows its name, a
@@ -208,55 +242,53 @@ class _ThemeCard extends StatelessWidget {
     return NavFocusable(
       id: 'look:${info.id}',
       group: 'looks',
-      label: '${info.name} theme',
-      confirmLabel: selected ? 'Chosen' : 'Use',
+      label: context.l10n.settingsThemeLabel(info.name),
+      selected: selected,
+      confirmLabel: selected ? context.l10n.hintChosen : context.l10n.hintUse,
       onConfirm: onPick,
       radius: radius,
-      child: Semantics(
-        selected: selected,
-        child: Container(
-          width: width,
-          padding: const EdgeInsets.all(RdSpace.sm),
-          decoration: BoxDecoration(
-            color: c.chip,
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(
-              color: selected ? c.accentColor : c.divider,
-              width: selected ? 2 : 1,
+      child: Container(
+        width: width,
+        padding: const EdgeInsets.all(RdSpace.sm),
+        decoration: BoxDecoration(
+          color: c.chip,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(
+            color: selected ? c.accentColor : c.divider,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 10,
+              child: ThemePreview(
+                swatch: c.isDark ? info.dark : info.light,
+                shape: info.tileShape,
+                corner: info.tileCorner,
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AspectRatio(
-                aspectRatio: 16 / 10,
-                child: ThemePreview(
-                  swatch: c.isDark ? info.dark : info.light,
-                  shape: info.tileShape,
-                  corner: info.tileCorner,
-                ),
-              ),
-              const SizedBox(height: RdSpace.sm),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      info.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.titleSmall,
-                    ),
+            const SizedBox(height: RdSpace.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    info.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleSmall,
                   ),
-                  if (selected)
-                    RdIconView(
-                      RdIcons.checkCircle,
-                      size: 18,
-                      color: c.accentColor,
-                    ),
-                ],
-              ),
-            ],
-          ),
+                ),
+                if (selected)
+                  RdIconView(
+                    RdIcons.checkCircle,
+                    size: 18,
+                    color: c.accentColor,
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -402,29 +434,27 @@ class AccentPicker extends StatelessWidget {
       return NavFocusable(
         id: 'accent:$id',
         group: 'accents',
-        label: '$label accent',
-        confirmLabel: 'Use',
+        label: context.l10n.settingsAccentLabel(label),
+        selected: chosen,
+        confirmLabel: context.l10n.hintUse,
         onConfirm: () => onPick(id == theme ? null : id),
         radius: size / 2,
-        child: Semantics(
-          selected: chosen,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  for (final v in colors) Color(v),
-                  if (colors.length == 1) Color(colors.first),
-                ],
-              ),
-              border: Border.all(
-                color: chosen ? c.text : c.divider,
-                width: chosen ? 2.5 : 1,
-              ),
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                for (final v in colors) Color(v),
+                if (colors.length == 1) Color(colors.first),
+              ],
+            ),
+            border: Border.all(
+              color: chosen ? c.text : c.divider,
+              width: chosen ? 2.5 : 1,
             ),
           ),
         ),
@@ -438,7 +468,7 @@ class AccentPicker extends StatelessWidget {
         for (final t in themes)
           swatch(
             t.id,
-            t.id == theme ? 'Theme' : t.name,
+            t.id == theme ? context.l10n.settingsAccentOwn : t.name,
             c.isDark ? t.dark.accent : t.light.accent,
             t.id == (selected ?? theme),
           ),

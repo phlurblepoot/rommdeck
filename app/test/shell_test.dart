@@ -30,7 +30,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(ShellTabBar),
-            matching: find.text(tab.label),
+            matching: find.text(tab.label(en)),
           ),
           findsOneWidget,
         );
@@ -202,7 +202,7 @@ void main() {
     bridge.emit(
       const AppEvent.notice(
         level: NoticeLevel.success,
-        message: 'Save synced to RomM',
+        notice: Notice.saveUploaded(),
       ),
     );
     await settle(tester);

@@ -24,14 +24,23 @@ pub struct InstalledGame {
     pub last_played: Option<String>,
 }
 
+/// What kind of volume a library folder is on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StorageVolume {
+    /// Android's shared internal storage.
+    Internal,
+    /// A removable card.
+    SdCard,
+}
+
 /// A library folder: its free space, what its games use, and the games
 /// (largest first).
 #[derive(Debug, Clone)]
 pub struct StorageRoot {
     pub root: LibraryRootInfo,
-    /// "Internal storage" or "SD card" when the path says so (Android);
-    /// otherwise the UI shows the path.
-    pub label: Option<String>,
+    /// Internal storage or an SD card when the path says so (Android), for
+    /// the UI to name; otherwise the UI shows the path.
+    pub volume: Option<StorageVolume>,
     pub games: Vec<InstalledGame>,
 }
 

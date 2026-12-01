@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../home/home_controller.dart';
 import '../home/home_edit.dart';
 import '../home/home_grid.dart';
@@ -58,7 +59,7 @@ class HomePage extends ConsumerWidget {
       groups: _groups,
       onCommand: (command) => _onCommand(ref, command),
       child: QuickMenuSource(
-        title: 'Home',
+        title: context.l10n.tabHome,
         builder: (menuContext, menuRef) => _menu(context, menuRef),
         child: layout == null
             ? (state.error != null
@@ -78,17 +79,18 @@ class HomePage extends ConsumerWidget {
     final layout = state.layout;
     if (layout == null) return const [];
     final paged = layout.scrollMode == HomeScrollMode.paged;
+    final l = context.l10n;
     return [
-      QuickMenuSection('Home', [
+      QuickMenuSection(l.tabHome, [
         QuickMenuAction(
           id: 'edit-home',
-          label: state.editing ? 'Done editing' : 'Edit Home',
+          label: state.editing ? l.homeDoneEditing : l.homeEditHome,
           icon: state.editing ? RdIcons.check : RdIcons.tune,
           onSelected: state.editing ? home.stopEditing : home.startEditing,
         ),
         QuickMenuAction(
           id: 'add-tile',
-          label: 'Add a tile',
+          label: l.homeAddATile,
           icon: RdIcons.add,
           onSelected: () {
             home.startEditing();
@@ -96,10 +98,10 @@ class HomePage extends ConsumerWidget {
           },
         ),
       ]),
-      QuickMenuSection('Zoom', [
+      QuickMenuSection(l.homeZoom, [
         QuickMenuAction(
           id: 'zoom-in',
-          label: 'Fewer, larger rows',
+          label: l.homeFewerLargerRows,
           icon: RdIcons.grid,
           keepOpen: true,
           enabled: layout.zoom < 5,
@@ -107,7 +109,7 @@ class HomePage extends ConsumerWidget {
         ),
         QuickMenuAction(
           id: 'zoom-out',
-          label: 'More, smaller rows',
+          label: l.homeMoreSmallerRows,
           icon: RdIcons.apps,
           keepOpen: true,
           enabled: layout.zoom > 1,
@@ -115,7 +117,7 @@ class HomePage extends ConsumerWidget {
         ),
         QuickMenuToggle(
           id: 'pages',
-          label: 'Page Mode',
+          label: l.homePageMode,
           icon: RdIcons.layers,
           value: paged,
           onChanged: (on) => home.setScrollMode(
@@ -172,7 +174,7 @@ class _HomeBody extends ConsumerWidget {
       HomeTileContent_Folder(:final folder) => () => shell.push(
         GamesRoute.forQuery(
           folder.query,
-          title: tileName(tile.tile, tile.content),
+          title: tileName(context.l10n, tile.tile, tile.content),
           color: folderColor(c, tile.tile, folder),
         ),
       ),
@@ -182,7 +184,7 @@ class _HomeBody extends ConsumerWidget {
         HomeWidget_RecentlyPlayed(:final query) => () => shell.push(
           GamesRoute.forQuery(
             query,
-            title: widgetName(HomeWidgetKind.recentlyPlayed),
+            title: widgetName(context.l10n, HomeWidgetKind.recentlyPlayed),
           ),
         ),
         HomeWidget_Downloads() => () => shell.selectTab(ShellTab.downloads),
@@ -215,11 +217,11 @@ class _HomeBody extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const EmptyState(icon: RdIcons.tune, title: 'Home is empty'),
+                EmptyState(icon: RdIcons.tune, title: context.l10n.homeEmpty),
                 const SizedBox(height: RdSpace.lg),
                 RdButton(
                   id: 'home:add-first',
-                  label: 'Add tiles',
+                  label: context.l10n.homeAddTiles,
                   icon: RdIcons.add,
                   kind: RdButtonKind.primary,
                   autofocus: true,
@@ -286,19 +288,21 @@ class _SyncBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fraction = progress.total == 0 ? 0.0 : progress.done / progress.total;
-    return Row(
-      children: [
-        RdIconView(RdIcons.sync, size: 20, color: context.rd.accentColor),
-        const SizedBox(width: RdSpace.sm),
-        Text(progress.label, style: context.text.titleSmall),
-        const SizedBox(width: RdSpace.md),
-        Expanded(child: ProgressBar(value: fraction, height: 6)),
-        const SizedBox(width: RdSpace.md),
-        Text(
-          '${progress.done} / ${progress.total}',
-          style: context.text.bodySmall,
-        ),
-      ],
+    return MergeSemantics(
+      child: Row(
+        children: [
+          RdIconView(RdIcons.sync, size: 20, color: context.rd.accentColor),
+          const SizedBox(width: RdSpace.sm),
+          Text(progress.label, style: context.text.titleSmall),
+          const SizedBox(width: RdSpace.md),
+          Expanded(child: ProgressBar(value: fraction, height: 6)),
+          const SizedBox(width: RdSpace.md),
+          Text(
+            context.l10n.homeSyncProgress(progress.done, progress.total),
+            style: context.text.bodySmall,
+          ),
+        ],
+      ),
     );
   }
 }

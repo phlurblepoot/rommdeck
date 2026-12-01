@@ -14,6 +14,9 @@ mixin FakeGame {
   /// Where exports were written.
   final List<String> exports = [];
 
+  /// Open conflicts the Saves tab lists.
+  List<ConflictInfo> saveConflicts = const [];
+
   /// The history of game 106 ("Sky Garden"): three versions of the slot
   /// being played and one of another playthrough.
   final Map<int, List<(String slot, SaveEntry entry)>> saves = {
@@ -121,7 +124,7 @@ mixin FakeGame {
     }
     return SaveHistory(
       slots: slots,
-      conflicts: const [],
+      conflicts: saveConflicts,
       retention: 10,
       folder: const SaveFolderState.ok(),
     );

@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app/routes.dart';
 import '../home/home_tiles.dart' show gamesCount;
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../keyboard/keyboard_layout.dart';
 import '../library/platform_layouts.dart';
 import '../nav/nav_text_field.dart';
@@ -122,14 +124,15 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final platforms = ref.watch(platformsProvider).value ?? const [];
     final notifier = ref.read(searchProvider.notifier);
     final f = s.filters;
+    final l = context.l10n;
     return [
-      QuickMenuSection('Filter', [
+      QuickMenuSection(l.menuFilter, [
         QuickMenuChoice<int?>(
           id: 'search-platform',
-          label: 'Platform',
+          label: l.searchPlatform,
           icon: RdIcons.library,
           options: [
-            const QuickMenuOption(null, 'All platforms'),
+            QuickMenuOption(null, l.searchAllPlatforms),
             for (final p in platforms) QuickMenuOption(p.id, p.name),
           ],
           selected: f.platformId,
@@ -143,7 +146,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         ),
         QuickMenuToggle(
           id: 'search-installed',
-          label: 'Installed only',
+          label: l.filterInstalledOnly,
           icon: RdIcons.installed,
           value: f.installedOnly,
           onChanged: (v) => notifier.setFilters(
@@ -156,7 +159,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         ),
         QuickMenuToggle(
           id: 'search-favorites',
-          label: 'Favourites only',
+          label: l.filterFavouritesOnly,
           icon: RdIcons.heart,
           value: f.favoritesOnly,
           onChanged: (v) => notifier.setFilters(
@@ -170,16 +173,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         if (s.filtered)
           QuickMenuAction(
             id: 'search-clear-filters',
-            label: 'Clear filters',
+            label: l.searchClearFilters,
             icon: RdIcons.close,
             onSelected: () => notifier.setFilters(kNoSearchFilters),
           ),
       ]),
       if (s.recent.isNotEmpty)
-        QuickMenuSection('Recent searches', [
+        QuickMenuSection(l.searchRecent, [
           QuickMenuAction(
             id: 'search-clear-recent',
-            label: 'Clear recent searches',
+            label: l.searchClearRecent,
             icon: RdIcons.delete,
             onSelected: () => unawaited(notifier.clearRecent()),
           ),
@@ -195,6 +198,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         ? watched
         : const SearchState();
     final c = context.rd;
+    final l = context.l10n;
     final width = MediaQuery.sizeOf(context).width;
     final pad = width < 700 ? RdSpace.md : RdSpace.xl;
     final platforms = ref.watch(platformsProvider).value ?? const [];
@@ -213,12 +217,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           Row(
             children: [
               Expanded(
-                child: Text('Search', style: context.text.headlineMedium),
+                child: Text(l.menuSearch, style: context.text.headlineMedium),
               ),
               RdButton(
                 id: 'search-filters',
                 group: _header,
-                label: s.filtered ? 'Filters on' : 'Filters',
+                label: s.filtered ? l.searchFiltersOn : l.searchFilters,
                 icon: RdIcons.filter,
                 kind: s.filtered ? RdButtonKind.primary : RdButtonKind.ghost,
                 onPressed: () => openQuickMenu(context, ref),
@@ -231,8 +235,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             id: 'search-field',
             group: _header,
             controller: _text,
-            hint: 'Games, platforms, collections',
-            label: 'Search',
+            hint: l.searchHint,
+            label: l.menuSearch,
             icon: RdIcons.search,
             autofocus: true,
             editOnStart: _fresh,
@@ -254,15 +258,19 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 if (platformName != null)
                   InfoChip(platformName, icon: RdIcons.library),
                 if (s.filters.installedOnly)
-                  const InfoChip('Installed', icon: RdIcons.installed),
+                  InfoChip(l.rowInstalled, icon: RdIcons.installed),
                 if (s.filters.favoritesOnly)
-                  const InfoChip('Favourites', icon: RdIcons.heart),
+                  InfoChip(l.smartFavourites, icon: RdIcons.heart),
                 if (s.searched != null && s.hasQuery)
-                  Text(
-                    gamesCount(s.total),
-                    key: const ValueKey('search-count'),
-                    style: context.text.bodyMedium?.copyWith(
-                      color: c.textMuted,
+                  // Screen readers announce the count as results change.
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      gamesCount(l, s.total),
+                      key: const ValueKey('search-count'),
+                      style: context.text.bodyMedium?.copyWith(
+                        color: c.textMuted,
+                      ),
                     ),
                   ),
               ],
@@ -287,9 +295,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         _recent: NavGroupRules.row(),
       },
       child: ShellHintScope(
-        hints: const [ShellHint(NavCommand.select, 'Filters')],
+        hints: [ShellHint(NavCommand.select, l.searchFilters)],
         child: QuickMenuSource(
-          title: 'Search',
+          title: l.menuSearch,
           builder: _menu,
           child: NotificationListener<ScrollNotification>(
             onNotification: (n) {
@@ -308,13 +316,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   Widget _recentList(BuildContext context, SearchState s, double pad) {
     if (s.recent.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: RdIcons.search,
-        title: 'Search your library',
-        message:
-            'Type part of a name. Words match the start of words: '
-            '"sup mar" finds Super Mario. Use "quotes" for a phrase and '
-            '-word to leave games out.',
+        title: context.l10n.searchEmptyTitle,
+        message: context.l10n.searchEmptyMessage,
       );
     }
     return Padding(
@@ -322,7 +327,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionHeader('Recent searches'),
+          SectionHeader(context.l10n.searchRecent),
           Wrap(
             spacing: RdSpace.sm,
             runSpacing: RdSpace.sm,
@@ -344,6 +349,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   List<Widget> _results(BuildContext context, SearchState s, double pad) {
     final c = context.rd;
+    final l = context.l10n;
     final out = <Widget>[];
     final nothing =
         s.searched != null &&
@@ -356,8 +362,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         SliverToBoxAdapter(
           child: EmptyState(
             icon: RdIcons.error,
-            title: 'Search failed',
-            message: '${s.error}',
+            title: l.searchFailed,
+            message: describeError(s.error!),
           ),
         ),
       );
@@ -379,10 +385,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         SliverToBoxAdapter(
           child: EmptyState(
             icon: RdIcons.searchOff,
-            title: 'Nothing matches "${s.searched}"',
-            message: s.filtered
-                ? 'Filters are on: try clearing them (Select).'
-                : 'Check the spelling, or try fewer words.',
+            title: l.searchNothingMatches(s.searched!),
+            message: s.filtered ? l.searchNothingFiltered : l.searchNothingHint,
           ),
         ),
       );
@@ -414,7 +418,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     if (s.platforms.isNotEmpty) {
       out.add(
         SliverToBoxAdapter(
-          child: row('Platforms', _platforms, [
+          child: row(l.libraryPlatforms, _platforms, [
             for (final p in s.platforms)
               Builder(
                 builder: (context) {
@@ -423,7 +427,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     navId: 'search-platform:${p.id}',
                     group: _platforms,
                     title: e.title,
-                    subtitle: e.subtitle,
+                    subtitle: e.subtitle(l),
                     color: e.color,
                     slug: e.slug,
                     logoPath: e.logoPath,
@@ -437,18 +441,19 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     }
     if (s.collections.isNotEmpty) {
       final entries = folderEntries(
+        l,
         c,
         LibraryFolders(smart: const [], collections: s.collections),
       );
       out.add(
         SliverToBoxAdapter(
-          child: row('Collections', _collections, [
+          child: row(l.homeAddCollections, _collections, [
             for (var i = 0; i < entries.length; i++)
               FolderTile(
                 navId: 'search-collection:$i',
                 group: _collections,
                 title: entries[i].title,
-                subtitle: entries[i].subtitle,
+                subtitle: entries[i].subtitle(l),
                 color: entries[i].color,
                 icon: entries[i].icon,
                 coverPaths: entries[i].coverPaths,
@@ -465,9 +470,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             padding: EdgeInsets.symmetric(horizontal: pad),
             child: StepNote(
               s.filtered
-                  ? 'No games match "${s.searched}" with these filters '
-                        '(Select changes them).'
-                  : 'No games match "${s.searched}".',
+                  ? l.searchNoGamesFiltered(s.searched!)
+                  : l.searchNoGames(s.searched!),
             ),
           ),
         ),
@@ -479,7 +483,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: pad),
-            child: SectionHeader('Games', trailing: '${s.total}'),
+            child: SectionHeader(l.homeAddGames, trailing: '${s.total}'),
           ),
         ),
       );

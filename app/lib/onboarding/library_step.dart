@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
 import '../widgets/rd_icon_view.dart';
@@ -64,7 +66,11 @@ class _LibraryStepState extends ConsumerState<LibraryStep> {
         _check = check;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = 'Could not check the folder: $e');
+      if (mounted) {
+        setState(
+          () => _error = context.l10n.libraryStepCheckFailed(describeError(e)),
+        );
+      }
     }
   }
 
@@ -85,7 +91,11 @@ class _LibraryStepState extends ConsumerState<LibraryStep> {
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = 'Could not check the folder: $e');
+      if (mounted) {
+        setState(
+          () => _error = context.l10n.libraryStepCheckFailed(describeError(e)),
+        );
+      }
     }
   }
 
@@ -98,7 +108,9 @@ class _LibraryStepState extends ConsumerState<LibraryStep> {
     final platform = ref.read(platformServicesProvider);
     String? path;
     if (platform.hasFolderPicker) {
-      path = await platform.pickFolder(confirmButtonText: 'Use this folder');
+      path = await platform.pickFolder(
+        confirmButtonText: context.l10n.libraryStepUseThisFolder,
+      );
     } else {
       path = await _typePath();
     }
@@ -111,16 +123,13 @@ class _LibraryStepState extends ConsumerState<LibraryStep> {
   Future<String?> _typePath() => showTextPrompt(
     context,
     scopeId: 'dialog/library-path',
-    title: 'Another folder',
+    title: context.l10n.libraryStepAnotherFolder,
     icon: RdIcons.sdCard,
     fieldIcon: RdIcons.folder,
-    message:
-        'Type the folder\'s full path, for example on an SD card: '
-        '/storage/1234-ABCD/Games. It must be in shared storage, where '
-        'emulators can open games.',
-    label: 'Folder',
-    hint: '/storage/…',
-    confirmLabel: 'Check',
+    message: context.l10n.libraryStepTypePath,
+    label: context.l10n.homeFolder,
+    hint: context.l10n.libraryStepPathHint,
+    confirmLabel: context.l10n.libraryStepCheck,
     initial: _check?.path ?? '',
     keyboardType: TextInputType.url,
   );
@@ -144,7 +153,7 @@ class _LibraryStepState extends ConsumerState<LibraryStep> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = '$e';
+          _error = describeError(e);
         });
       }
     }
@@ -153,6 +162,7 @@ class _LibraryStepState extends ConsumerState<LibraryStep> {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final check = _check;
     final platform = ref.read(platformServicesProvider);
     final android = !platform.hasFolderPicker;
@@ -190,21 +200,21 @@ class _LibraryStepState extends ConsumerState<LibraryStep> {
                   children: [
                     if (check.freeBytes != null)
                       Text(
-                        '${formatBytes(check.freeBytes!)} free',
+                        l.downloadsFree(formatBytes(l, check.freeBytes!)),
                         style: context.text.bodyMedium?.copyWith(
                           color: c.textMuted,
                         ),
                       ),
                     if (check.isDefault)
                       Text(
-                        'New downloads go here now',
+                        l.libraryStepIsDefault,
                         style: context.text.bodyMedium?.copyWith(
                           color: c.textMuted,
                         ),
                       ),
                     if (!check.exists && check.problem == null)
                       Text(
-                        'RommDeck creates it',
+                        l.libraryStepCreates,
                         style: context.text.bodyMedium?.copyWith(
                           color: c.textMuted,
                         ),
@@ -212,22 +222,16 @@ class _LibraryStepState extends ConsumerState<LibraryStep> {
                   ],
                 ),
                 if (check.problem == null)
-                  const StepMessage(
-                    'RommDeck can write here, and your emulators can open '
-                    'games from here.',
-                    tone: StepTone.success,
-                  )
+                  StepMessage(l.libraryStepGood, tone: StepTone.success)
                 else
+                  // The core says what is wrong (`problem`); these words
+                  // are the UI's.
                   StepMessage(
-                    check.message,
+                    rootProblemText(l, check.problem!),
                     tone: needsAccess ? StepTone.warning : StepTone.error,
                   ),
                 if (check.lowSpace)
-                  const StepMessage(
-                    'Little space is left on this drive: big games may not '
-                    'fit.',
-                    tone: StepTone.warning,
-                  ),
+                  StepMessage(l.libraryStepLowSpace, tone: StepTone.warning),
               ],
             ),
     );
@@ -236,13 +240,8 @@ class _LibraryStepState extends ConsumerState<LibraryStep> {
       mainAxisSize: MainAxisSize.min,
       children: [
         StepTitle(
-          'Where should games go?',
-          android
-              ? 'RommDeck keeps downloaded games in shared storage, so your '
-                    'emulators can open them. You can add folders on an SD '
-                    'card later in Settings.'
-              : 'Games download into this folder. You can add more folders '
-                    'later in Settings.',
+          l.libraryStepTitle,
+          android ? l.libraryStepIntroAndroid : l.libraryStepIntro,
           icon: RdIcons.folder,
         ),
         const SizedBox(height: RdSpace.xl),
@@ -254,8 +253,8 @@ class _LibraryStepState extends ConsumerState<LibraryStep> {
             RdButton(
               id: 'choose-folder',
               label: android
-                  ? 'Type another folder…'
-                  : 'Choose another folder…',
+                  ? l.libraryStepTypeOther
+                  : l.libraryStepChooseOther,
               icon: android ? RdIcons.sdCard : RdIcons.folderOpen,
               kind: RdButtonKind.ghost,
               onPressed: _busy ? null : _chooseOther,
@@ -263,7 +262,7 @@ class _LibraryStepState extends ConsumerState<LibraryStep> {
             if (needsAccess)
               RdButton(
                 id: 'allow-access',
-                label: 'Allow access',
+                label: l.libraryStepAllowAccess,
                 icon: RdIcons.key,
                 kind: RdButtonKind.primary,
                 large: true,
@@ -274,8 +273,8 @@ class _LibraryStepState extends ConsumerState<LibraryStep> {
               RdButton(
                 id: 'use-folder',
                 label: widget.standalone
-                    ? 'Use for new downloads'
-                    : 'Use this folder',
+                    ? l.libraryStepUseForNew
+                    : l.libraryStepUseThisFolder,
                 icon: RdIcons.check,
                 kind: RdButtonKind.primary,
                 large: true,

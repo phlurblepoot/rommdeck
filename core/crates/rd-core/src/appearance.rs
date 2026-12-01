@@ -42,6 +42,9 @@ pub const NINTENDO_LAYOUT: &str = "ui.nintendo_layout";
 /// device, like performance mode.
 pub const SOUNDS: &str = "ui.sounds";
 pub const SOUND_VOLUME: &str = "ui.sound_volume";
+/// The interface language (05 §5.10); absent follows the OS. It describes
+/// the person, so it syncs.
+pub const LANGUAGE: &str = "ui.language";
 /// Followed by the page id: `ui.layout/games/snes`.
 pub const PAGE_LAYOUT_PREFIX: &str = "ui.layout/";
 /// The frame monitor switched performance mode on (auto mode).
@@ -306,6 +309,7 @@ fn read_preferences(c: &Connection) -> Result<UiPreferences> {
             .collect(),
         sounds: settings::get::<bool>(c, SOUNDS)?.unwrap_or(d.sounds),
         sound_volume: settings::get::<f64>(c, SOUND_VOLUME)?.unwrap_or(d.sound_volume),
+        language: settings::get::<String>(c, LANGUAGE)?,
     };
     Ok(prefs.normalised())
 }
@@ -333,6 +337,7 @@ fn write_preferences(c: &Connection, p: &UiPreferences) -> Result<()> {
     settings::set_scoped(c, NINTENDO_LAYOUT, &p.nintendo_layout, Scope::Synced)?;
     settings::set_scoped(c, SOUNDS, &p.sounds, Scope::Local)?;
     settings::set_scoped(c, SOUND_VOLUME, &p.sound_volume, Scope::Local)?;
+    set_or_delete(c, LANGUAGE, p.language.as_ref(), Scope::Synced)?;
     let stored: Vec<(String, String)> = settings::get_prefixed(c, PAGE_LAYOUT_PREFIX)?;
     for (page, _) in stored {
         if !p.page_layouts.contains_key(&page) {
@@ -380,6 +385,7 @@ mod tests {
             nintendo_layout: true,
             sounds: true,
             sound_volume: 0.25,
+            language: Some("pt-BR".into()),
             ..UiPreferences::default()
         };
         prefs
@@ -391,12 +397,14 @@ mod tests {
 
         // Clearing optional values and a page removes their keys.
         prefs.accent = None;
+        prefs.language = None;
         prefs.button_hints = None;
         prefs.page_layouts.remove("platforms");
         a.set_preferences(prefs.clone()).unwrap();
         assert_eq!(a.preferences().unwrap(), prefs);
         a.with_db(|c| {
             assert_eq!(settings::get::<String>(c, ACCENT)?, None);
+            assert_eq!(settings::get::<String>(c, LANGUAGE)?, None);
             assert_eq!(settings::get::<String>(c, "ui.layout/platforms")?, None);
             Ok(())
         })

@@ -28,7 +28,7 @@ Future<ProviderContainer> _open(
 }
 
 Future<void> _showTab(WidgetTester tester, GameTab tab) =>
-    tapText(tester, tab.label);
+    tapText(tester, tab.label(en));
 
 /// Taps a save version's row (its menu opens).
 Future<void> _tapVersion(WidgetTester tester, int id) async {
@@ -65,7 +65,7 @@ void main() {
     expect(find.text('3 h 50 min on all devices'), findsOneWidget);
     expect(_focused(container), 'play');
     for (final t in GameTab.values) {
-      expect(find.text(t.label), findsWidgets);
+      expect(find.text(t.label(en)), findsWidgets);
     }
     // Info is the first tab: details from the facts.
     expect(find.text('Demo Studio'), findsOneWidget);

@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
+import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../theme/appearance.dart';
 import '../theme/rd_icons.dart';
 import '../theme/tokens.dart';
@@ -10,21 +13,27 @@ import '../theme/tokens.dart';
 /// How a games page is laid out (design 05 §5.3).
 enum GamesLayout {
   /// Uniform covers; zoom changes the columns.
-  grid('Grid', RdIcons.grid),
+  grid(RdIcons.grid),
 
   /// A big focused card with tilt, smaller neighbours, platform pills.
-  carousel('Carousel', RdIcons.carousel),
+  carousel(RdIcons.carousel),
 
   /// Horizontal rows: Continue playing, Installed, genres, Recently added.
-  rows('Rows', RdIcons.rows),
+  rows(RdIcons.rows),
 
   /// A text list with a details pane.
-  list('List', RdIcons.list);
+  list(RdIcons.list);
 
-  const GamesLayout(this.label, this.icon);
+  const GamesLayout(this.icon);
 
-  final String label;
   final IconData icon;
+
+  String label(AppLocalizations l) => switch (this) {
+    GamesLayout.grid => l.layoutGrid,
+    GamesLayout.carousel => l.layoutCarousel,
+    GamesLayout.rows => l.layoutRows,
+    GamesLayout.list => l.layoutList,
+  };
 
   static GamesLayout? parse(String? name) =>
       values.where((l) => l.name == name).firstOrNull;
@@ -33,18 +42,23 @@ enum GamesLayout {
 /// How the Library tab's root is laid out.
 enum PlatformsLayout {
   /// Platform cards with art, logo and game count.
-  grid('Grid', RdIcons.grid),
+  grid(RdIcons.grid),
 
   /// One big card at a time, its art filling the background.
-  showcase('Showcase', RdIcons.carousel),
+  showcase(RdIcons.carousel),
 
   /// A vertical list; the focused platform's icon grows beside its stats.
-  xmb('List', RdIcons.list);
+  xmb(RdIcons.list);
 
-  const PlatformsLayout(this.label, this.icon);
+  const PlatformsLayout(this.icon);
 
-  final String label;
   final IconData icon;
+
+  String label(AppLocalizations l) => switch (this) {
+    PlatformsLayout.grid => l.layoutGrid,
+    PlatformsLayout.showcase => l.layoutShowcase,
+    PlatformsLayout.xmb => l.layoutList,
+  };
 
   /// The stored name ("xmb" for the list).
   static PlatformsLayout? parse(String? name) =>
@@ -118,7 +132,10 @@ class PageLayoutChoices extends Notifier<Map<String, String>> {
       if (ref.mounted) {
         ref
             .read(toastProvider.notifier)
-            .show(NoticeLevel.warning, 'Could not remember the layout: $e');
+            .showText(
+              NoticeLevel.warning,
+              (l) => l.errorCouldNotRememberLayout(describeError(e)),
+            );
       }
     }
   }
@@ -234,25 +251,28 @@ LibraryQuery queryFor(GamesRoute route, GamesView view) => LibraryQuery(
   reverse: view.reverse,
 );
 
-String sortLabel(LibrarySort sort) => switch (sort) {
-  LibrarySort.name => 'Name',
-  LibrarySort.lastPlayed => 'Last played',
-  LibrarySort.recentlyAdded => 'Recently added',
-  LibrarySort.releaseDate => 'Release date',
+String sortLabel(AppLocalizations l, LibrarySort sort) => switch (sort) {
+  LibrarySort.name => l.sortName,
+  LibrarySort.lastPlayed => l.sortLastPlayed,
+  LibrarySort.recentlyAdded => l.sortRecentlyAdded,
+  LibrarySort.releaseDate => l.sortReleaseDate,
 };
 
 /// The direction a sort runs in, in words.
-String directionLabel(LibrarySort sort, {required bool reverse}) =>
-    switch ((sort, reverse)) {
-      (LibrarySort.name, false) => 'A to Z',
-      (LibrarySort.name, true) => 'Z to A',
-      (LibrarySort.lastPlayed, false) => 'Most recent first',
-      (LibrarySort.lastPlayed, true) => 'Least recent first',
-      (LibrarySort.recentlyAdded, false) => 'Newest first',
-      (LibrarySort.recentlyAdded, true) => 'Oldest first',
-      (LibrarySort.releaseDate, false) => 'Oldest first',
-      (LibrarySort.releaseDate, true) => 'Newest first',
-    };
+String directionLabel(
+  AppLocalizations l,
+  LibrarySort sort, {
+  required bool reverse,
+}) => switch ((sort, reverse)) {
+  (LibrarySort.name, false) => l.sortAToZ,
+  (LibrarySort.name, true) => l.sortZToA,
+  (LibrarySort.lastPlayed, false) => l.sortMostRecentFirst,
+  (LibrarySort.lastPlayed, true) => l.sortLeastRecentFirst,
+  (LibrarySort.recentlyAdded, false) => l.sortNewestFirst,
+  (LibrarySort.recentlyAdded, true) => l.sortOldestFirst,
+  (LibrarySort.releaseDate, false) => l.sortOldestFirst,
+  (LibrarySort.releaseDate, true) => l.sortNewestFirst,
+};
 
 IconData sortIcon(LibrarySort sort) => switch (sort) {
   LibrarySort.name => RdIcons.sort,
@@ -261,46 +281,32 @@ IconData sortIcon(LibrarySort sort) => switch (sort) {
   LibrarySort.releaseDate => RdIcons.calendar,
 };
 
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
 /// A jump key as the letter indicator shows it: a letter, a year, or a
 /// month ("Nov 2026"); games with no value show a dash.
-String jumpKeyLabel(LibraryJumpKind kind, String key) {
+String jumpKeyLabel(AppLocalizations l, LibraryJumpKind kind, String key) {
   if (key.isEmpty) {
     return switch (kind) {
-      LibraryJumpKind.month => 'Never',
+      LibraryJumpKind.month => l.formatNever,
       _ => '–',
     };
   }
   if (kind == LibraryJumpKind.month && key.length >= 7) {
     final month = int.tryParse(key.substring(5, 7));
-    if (month != null && month >= 1 && month <= 12) {
-      return '${_months[month - 1]} ${key.substring(0, 4)}';
+    final year = int.tryParse(key.substring(0, 4));
+    if (month != null && month >= 1 && month <= 12 && year != null) {
+      return formatMonth(l, DateTime(year, month));
     }
   }
   return key;
 }
 
 /// The row titles of the rows layout.
-String rowTitle(LibraryRowKind kind) => switch (kind) {
-  LibraryRowKind_ContinuePlaying() => 'Continue playing',
-  LibraryRowKind_Installed() => 'Installed',
+String rowTitle(AppLocalizations l, LibraryRowKind kind) => switch (kind) {
+  LibraryRowKind_ContinuePlaying() => l.rowContinuePlaying,
+  LibraryRowKind_Installed() => l.rowInstalled,
   LibraryRowKind_Genre(:final name) => name,
-  LibraryRowKind_RecentlyAdded() => 'Recently added',
-  LibraryRowKind_All() => 'All games',
+  LibraryRowKind_RecentlyAdded() => l.rowRecentlyAdded,
+  LibraryRowKind_All() => l.rowAllGames,
 };
 
 /// A stable id per row, for focus memory.

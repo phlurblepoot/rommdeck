@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_controller.dart';
 import '../theme/appearance.dart';
 
@@ -104,11 +105,11 @@ final syncOverviewProvider = FutureProvider.autoDispose<SyncOverview>((ref) {
 /// One entry of the notification centre: a toast, kept after it fades.
 @immutable
 class NotificationEntry {
-  const NotificationEntry(this.id, this.level, this.message, this.at);
+  const NotificationEntry(this.id, this.level, this.text, this.at);
 
   final int id;
   final NoticeLevel level;
-  final String message;
+  final LocalizedText text;
   final DateTime at;
 }
 
@@ -137,7 +138,7 @@ class NotificationLogNotifier extends Notifier<NotificationLog> {
       final now = DateTime.now();
       final added = [
         for (final t in fresh.reversed)
-          NotificationEntry(t.id, t.level, t.message, now),
+          NotificationEntry(t.id, t.level, t.text, now),
       ];
       final entries = [...added, ...state.entries];
       state = NotificationLog(

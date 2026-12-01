@@ -18,7 +18,7 @@ use tokio::io::AsyncWriteExt;
 
 use crate::queue::{self, FileJob, Job, part_len, part_path};
 use crate::verify::{self, Verdict};
-use crate::{Active, CANCEL, DownloadError, DownloadEvent, Inner, plan};
+use crate::{Active, CANCEL, DownloadEvent, Failure, Inner, plan};
 
 /// Failed attempts before a download gives up (being offline never counts).
 pub(crate) const MAX_ATTEMPTS: u32 = 5;
@@ -37,11 +37,11 @@ enum JobError {
     /// Paused, cancelled, uninstalled or shutting down: nothing to record.
     Stopped,
     /// Try again later; `offline` failures never exhaust the attempts.
-    Retry { message: String, offline: bool },
+    Retry { failure: Failure, offline: bool },
     /// The file did not verify: try again, but only [`MISMATCH_ATTEMPTS`] times.
     Mismatch(String),
     /// Give up until the user retries.
-    Fatal(String),
+    Fatal(Failure),
 }
 
 type JobResult<T = ()> = Result<T, JobError>;
@@ -49,34 +49,42 @@ type JobResult<T = ()> = Result<T, JobError>;
 fn from_romm(e: RommError) -> JobError {
     if e.is_offline() {
         JobError::Retry {
-            message: "the server cannot be reached".into(),
+            failure: Failure::Offline,
             offline: true,
         }
     } else if e.is_retryable() {
         JobError::Retry {
-            message: e.to_string(),
+            failure: Failure::Server {
+                detail: e.to_string(),
+            },
             offline: false,
         }
     } else if e.is_not_found() {
-        JobError::Fatal("this file is no longer on the server".into())
+        JobError::Fatal(Failure::NotOnServer)
     } else if e.is_unauthorized() {
-        JobError::Fatal("RomM did not accept the sign-in; reconnect, then retry".into())
+        JobError::Fatal(Failure::SignInRefused)
     } else {
-        JobError::Fatal(e.to_string())
+        JobError::Fatal(Failure::Server {
+            detail: e.to_string(),
+        })
     }
 }
 
 fn from_io(what: &Path, e: std::io::Error) -> JobError {
     if e.kind() == std::io::ErrorKind::StorageFull {
-        JobError::Fatal("the library folder's drive is full".into())
+        JobError::Fatal(Failure::DiskFull)
     } else {
-        JobError::Fatal(format!("could not write {}: {e}", what.display()))
+        JobError::Fatal(Failure::WriteFailed {
+            detail: format!("{}: {e}", what.display()),
+        })
     }
 }
 
 fn db_error(e: anyhow::Error) -> JobError {
     JobError::Retry {
-        message: format!("database error: {e:#}"),
+        failure: Failure::Other {
+            detail: format!("database error: {e:#}"),
+        },
         offline: false,
     }
 }
@@ -123,7 +131,9 @@ async fn run_game(inner: &Arc<Inner>, game: i64) {
     let job = inner.with_db(|conn| queue::load_job(conn, inner.server, game));
     let result = match &job {
         Ok(job) => run_job(inner, job, &active).await,
-        Err(e) => Err(JobError::Fatal(format!("{e:#}"))),
+        Err(e) => Err(JobError::Fatal(Failure::Other {
+            detail: format!("{e:#}"),
+        })),
     };
     if let Ok(mut map) = inner.active.lock() {
         map.remove(&game);
@@ -143,15 +153,21 @@ async fn run_game(inner: &Arc<Inner>, game: i64) {
                 delete_files(&job.root, &paths);
             }
         }
-        Err(JobError::Retry { message, offline }) => {
-            retry(inner, game, &message, offline, MAX_ATTEMPTS)
+        Err(JobError::Retry { failure, offline }) => {
+            retry(inner, game, failure, offline, MAX_ATTEMPTS)
         }
-        Err(JobError::Mismatch(message)) => retry(inner, game, &message, false, MISMATCH_ATTEMPTS),
-        Err(JobError::Fatal(message)) => fail(inner, game, &message),
+        Err(JobError::Mismatch(message)) => retry(
+            inner,
+            game,
+            Failure::Checksum { detail: message },
+            false,
+            MISMATCH_ATTEMPTS,
+        ),
+        Err(JobError::Fatal(failure)) => fail(inner, game, &failure),
     }
 }
 
-fn retry(inner: &Inner, game: i64, message: &str, offline: bool, limit: u32) {
+fn retry(inner: &Inner, game: i64, failure: Failure, offline: bool, limit: u32) {
     let attempts = match inner.with_db(|conn| Ok(queue::add_attempt(conn, inner.server, game)?)) {
         Ok(n) => n,
         Err(e) => {
@@ -160,15 +176,15 @@ fn retry(inner: &Inner, game: i64, message: &str, offline: bool, limit: u32) {
         }
     };
     if !offline && attempts >= limit {
-        let message = if limit == MISMATCH_ATTEMPTS {
-            format!(
-                "{}. It failed verification twice; the server's checksum may be out of date (rescan the game in RomM), then retry",
-                message.trim_end_matches("; downloading it again")
-            )
-        } else {
-            message.to_owned()
+        // The last verification failure: the UI says the server's checksum
+        // may be out of date (rescan the game in RomM), then retry.
+        let failure = match failure {
+            Failure::Checksum { detail } => Failure::Checksum {
+                detail: detail.trim_end_matches("; downloading it again").to_owned(),
+            },
+            other => other,
         };
-        fail(inner, game, &message);
+        fail(inner, game, &failure);
         return;
     }
     let delay = backoff(inner, attempts, offline);
@@ -176,10 +192,11 @@ fn retry(inner: &Inner, game: i64, message: &str, offline: bool, limit: u32) {
         game,
         attempts,
         ?delay,
-        "download interrupted ({message}); retrying later"
+        "download interrupted ({failure}); retrying later"
     );
     let due = Utc::now() + chrono::Duration::from_std(delay).unwrap_or_default();
-    match inner.with_db(|conn| Ok(queue::requeue(conn, inner.server, game, due, message)?)) {
+    let stored = failure.encode();
+    match inner.with_db(|conn| Ok(queue::requeue(conn, inner.server, game, due, &stored)?)) {
         Ok(true) => inner.emit(DownloadEvent::StateChanged {
             game_id: game,
             state: InstallState::Queued,
@@ -202,9 +219,10 @@ fn backoff(inner: &Inner, attempts: u32, offline: bool) -> Duration {
         .min(cap)
 }
 
-fn fail(inner: &Inner, game: i64, message: &str) {
-    tracing::warn!(game, "download failed: {message}");
-    match inner.with_db(|conn| Ok(queue::fail(conn, inner.server, game, message)?)) {
+fn fail(inner: &Inner, game: i64, failure: &Failure) {
+    tracing::warn!(game, "download failed: {failure}");
+    let stored = failure.encode();
+    match inner.with_db(|conn| Ok(queue::fail(conn, inner.server, game, &stored)?)) {
         Ok(true) => {
             inner.emit(DownloadEvent::StateChanged {
                 game_id: game,
@@ -212,7 +230,7 @@ fn fail(inner: &Inner, game: i64, message: &str) {
             });
             inner.emit(DownloadEvent::Failed {
                 game_id: game,
-                message: message.to_owned(),
+                failure: failure.clone(),
             });
         }
         Ok(false) => {}
@@ -254,12 +272,17 @@ async fn run_job(inner: &Arc<Inner>, job: &Job, active: &Active) -> JobResult {
         .filter(|f| !f.done)
         .map(|f| f.size.saturating_sub(part_len(&part_path(&f.target))))
         .sum();
-    let available = roots::free_bytes(&job.root).map_err(|e| JobError::Fatal(format!("{e:#}")))?;
+    let available = roots::free_bytes(&job.root).map_err(|e| {
+        JobError::Fatal(Failure::Other {
+            detail: format!("{e:#}"),
+        })
+    })?;
     let needed = plan::space_needed(remaining);
     if needed > available {
-        return Err(JobError::Fatal(
-            DownloadError::NotEnoughSpace { needed, available }.to_string(),
-        ));
+        return Err(JobError::Fatal(Failure::NotEnoughSpace {
+            needed,
+            available,
+        }));
     }
 
     inner.emit(DownloadEvent::StateChanged {
@@ -303,7 +326,11 @@ async fn run_job(inner: &Arc<Inner>, job: &Job, active: &Active) -> JobResult {
         let file = f.clone();
         let checked = tokio::task::spawn_blocking(move || verify_and_place(&file))
             .await
-            .map_err(|e| JobError::Fatal(format!("verification task failed: {e}")))?;
+            .map_err(|e| {
+                JobError::Fatal(Failure::Other {
+                    detail: format!("verification task failed: {e}"),
+                })
+            })?;
         match checked {
             Ok(()) => inner
                 .with_db(|conn| Ok(queue::mark_file_done(conn, f.download_id, f.size)?))
@@ -457,8 +484,16 @@ async fn extract(zip: &FileJob) -> JobResult<(PathBuf, Vec<(PathBuf, u64)>)> {
         anyhow::Ok(files)
     })
     .await
-    .map_err(|e| JobError::Fatal(format!("extraction task failed: {e}")))?
-    .map_err(|e| JobError::Fatal(format!("could not extract {name}: {e:#}")))?;
+    .map_err(|e| {
+        JobError::Fatal(Failure::ExtractFailed {
+            detail: format!("extraction task failed: {e}"),
+        })
+    })?
+    .map_err(|e| {
+        JobError::Fatal(Failure::ExtractFailed {
+            detail: format!("{name}: {e:#}"),
+        })
+    })?;
     Ok((dest_rel, extracted))
 }
 
@@ -526,7 +561,9 @@ async fn fetch_file(
             plan::Resume::Discard => {
                 if discarded {
                     return Err(JobError::Retry {
-                        message: "the server would not send the file".into(),
+                        failure: Failure::Interrupted {
+                            detail: format!("the server would not send {}", f.file_name),
+                        },
                         offline: false,
                     });
                 }
@@ -539,10 +576,9 @@ async fn fetch_file(
             plan::Resume::Append => false,
         };
         if dl.total_length.is_some_and(|t| t != f.size) {
-            return Err(JobError::Fatal(format!(
-                "{} changed on the server; refresh the library and try again",
-                f.file_name
-            )));
+            return Err(JobError::Fatal(Failure::ChangedOnServer {
+                file: f.file_name.clone(),
+            }));
         }
         if restart {
             local = 0;
@@ -564,13 +600,20 @@ async fn fetch_file(
             while let Some(chunk) = stream.next().await {
                 // Any failure mid-body is a broken transfer: resume it later.
                 let chunk = chunk.map_err(|e| JobError::Retry {
-                    message: format!("the transfer of {} was interrupted ({e})", f.file_name),
+                    failure: Failure::Interrupted {
+                        detail: format!("{}: {e}", f.file_name),
+                    },
                     offline: true,
                 })?;
                 if local + chunk.len() as u64 > f.size {
                     overflow = true;
                     return Err(JobError::Retry {
-                        message: format!("the server sent more of {} than expected", f.file_name),
+                        failure: Failure::Interrupted {
+                            detail: format!(
+                                "the server sent more of {} than expected",
+                                f.file_name
+                            ),
+                        },
                         offline: false,
                     });
                 }
@@ -624,7 +667,9 @@ async fn fetch_file(
         });
         if local < f.size {
             return Err(JobError::Retry {
-                message: format!("the transfer of {} stopped early", f.file_name),
+                failure: Failure::Interrupted {
+                    detail: format!("the transfer of {} stopped early", f.file_name),
+                },
                 offline: false,
             });
         }

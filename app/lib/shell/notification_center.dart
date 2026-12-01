@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import '../widgets/rd_icon_view.dart';
 import 'panels.dart';
@@ -19,7 +20,7 @@ Future<Object?> showNotificationCenter(BuildContext context) {
     context,
     scopeId: 'panel/notifications',
     side: PanelSide.right,
-    title: 'Notifications',
+    title: context.l10n.notificationsTitle,
     icon: RdIcons.bell,
     builder: (context, close) => const NotificationCenter(),
   );
@@ -33,7 +34,7 @@ class NotificationCenter extends ConsumerWidget {
     final log = ref.watch(notificationLogProvider);
     final c = context.rd;
     if (log.entries.isEmpty) {
-      return const PanelNote('Nothing new', icon: RdIcons.bell);
+      return PanelNote(context.l10n.notificationsEmpty, icon: RdIcons.bell);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -41,8 +42,8 @@ class NotificationCenter extends ConsumerWidget {
         for (final e in log.entries)
           PanelRow(
             id: 'note:${e.id}',
-            title: e.message,
-            subtitle: formatClock(e.at),
+            title: e.text(context.l10n),
+            subtitle: formatClock(context.l10n, e.at),
             icon: switch (e.level) {
               NoticeLevel.info => RdIcons.infoFilled,
               NoticeLevel.success => RdIcons.checkCircle,
@@ -58,7 +59,7 @@ class NotificationCenter extends ConsumerWidget {
           ),
         PanelButton(
           id: 'notes:clear',
-          label: 'Clear all',
+          label: context.l10n.notificationsClearAll,
           icon: RdIcons.delete,
           onPressed: ref.read(notificationLogProvider.notifier).clear,
         ),

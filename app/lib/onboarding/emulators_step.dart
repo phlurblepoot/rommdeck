@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
 import '../widgets/rd_icon_view.dart';
@@ -14,14 +16,19 @@ import 'step_parts.dart';
 
 /// Let the user pick an emulator's program with the OS file dialog
 /// (desktop "Locate…").
-Future<void> locateEmulator(WidgetRef ref, EmulatorInfo emu) async {
+Future<void> locateEmulator(
+  BuildContext context,
+  WidgetRef ref,
+  EmulatorInfo emu,
+) async {
+  final l = context.l10n;
   final file = await FileSelectorPlatform.instance.openFile(
-    confirmButtonText: 'Use this program',
+    confirmButtonText: l.emulatorsUseProgram,
     acceptedTypeGroups: [
       if (Platform.isWindows)
-        const XTypeGroup(label: 'Programs', extensions: ['exe'])
+        XTypeGroup(label: l.emulatorsPrograms, extensions: const ['exe'])
       else
-        const XTypeGroup(label: 'Programs'),
+        XTypeGroup(label: l.emulatorsPrograms),
     ],
   );
   if (file == null) return;
@@ -29,9 +36,15 @@ Future<void> locateEmulator(WidgetRef ref, EmulatorInfo emu) async {
   try {
     await ref.read(bridgeProvider).setEmulatorLocation(emu.id, file.path);
     ref.invalidate(settingsProvider);
-    toast.show(NoticeLevel.success, '${emu.name} set to ${file.path}');
+    toast.showText(
+      NoticeLevel.success,
+      (l) => l.emulatorsLocated(emu.name, file.path),
+    );
   } catch (e) {
-    toast.show(NoticeLevel.error, 'Could not use that file: $e');
+    toast.showText(
+      NoticeLevel.error,
+      (l) => l.emulatorsLocateFailed(describeError(e)),
+    );
   }
 }
 
@@ -93,13 +106,10 @@ class _EmulatorsStepState extends ConsumerState<EmulatorsStep> {
       mainAxisSize: MainAxisSize.min,
       children: [
         StepTitle(
-          'Your emulators',
+          context.l10n.emulatorsTitle,
           installed.isEmpty
-              ? 'RommDeck found no emulators yet. Install one (RetroArch plays '
-                    'most systems), then Rescan.'
-              : 'RommDeck found ${installed.length == 1 ? 'one player' : '${installed.length} players'}. '
-                    'It picks the right one for each game; you can change '
-                    'that per platform later.',
+              ? context.l10n.emulatorsNoneFound
+              : context.l10n.emulatorsFound(installed.length),
           icon: RdIcons.gamepad,
         ),
         const SizedBox(height: RdSpace.xl),
@@ -114,7 +124,11 @@ class _EmulatorsStepState extends ConsumerState<EmulatorsStep> {
                 if (missing.isNotEmpty) ...[
                   if (installed.isNotEmpty) const SizedBox(height: RdSpace.sm),
                   Text(
-                    'Not found: ${missing.map((e) => e.name).join(', ')}',
+                    context.l10n.emulatorsNotFound(
+                      missing
+                          .map((e) => e.name)
+                          .join(context.l10n.infoListSeparator),
+                    ),
                     style: context.text.bodyMedium?.copyWith(
                       color: c.textMuted,
                     ),
@@ -132,7 +146,7 @@ class _EmulatorsStepState extends ConsumerState<EmulatorsStep> {
           children: [
             RdButton(
               id: 'rescan',
-              label: 'Rescan',
+              label: context.l10n.emulatorsRescan,
               icon: RdIcons.refresh,
               kind: RdButtonKind.ghost,
               onPressed: _scanning ? null : _rescan,
@@ -141,14 +155,16 @@ class _EmulatorsStepState extends ConsumerState<EmulatorsStep> {
               for (final e in missing.take(2))
                 RdButton(
                   id: 'locate:${e.id}',
-                  label: 'Locate ${e.name}…',
+                  label: context.l10n.emulatorsLocate(e.name),
                   icon: RdIcons.folderOpen,
                   kind: RdButtonKind.ghost,
-                  onPressed: () => locateEmulator(ref, e),
+                  onPressed: () => locateEmulator(context, ref, e),
                 ),
             RdButton(
               id: 'emulators-done',
-              label: widget.standalone ? 'Done' : 'Continue',
+              label: widget.standalone
+                  ? context.l10n.homeEditDone
+                  : context.l10n.commonContinue,
               icon: widget.standalone ? RdIcons.check : RdIcons.forward,
               kind: RdButtonKind.primary,
               large: true,
@@ -237,7 +253,7 @@ class _RetroArchSavesCardState extends ConsumerState<RetroArchSavesCard> {
       await ref.read(bridgeProvider).retroarchConfirmSaves();
       ref.invalidate(retroarchCheckProvider);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = describeError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -246,10 +262,13 @@ class _RetroArchSavesCardState extends ConsumerState<RetroArchSavesCard> {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final check = widget.check;
-    final saves = check.suggestedSaves ?? '/storage/emulated/0/RetroArch/saves';
-    final states =
-        check.suggestedStates ?? '/storage/emulated/0/RetroArch/states';
+    // Android paths, the same in every language.
+    const defaultSaves = '/storage/emulated/0/RetroArch/saves';
+    const defaultStates = '/storage/emulated/0/RetroArch/states';
+    final saves = check.suggestedSaves ?? defaultSaves;
+    final states = check.suggestedStates ?? defaultStates;
     final (
       String title,
       String? body,
@@ -257,38 +276,30 @@ class _RetroArchSavesCardState extends ConsumerState<RetroArchSavesCard> {
       bool guide,
     ) = switch (check.status) {
       RetroArchSaveStatus_Shared() => (
-        'RetroArch keeps saves where RommDeck can sync them',
+        l.retroarchShared,
         check.savesDir,
         StepTone.success,
         false,
       ),
       RetroArchSaveStatus_Confirmed() => (
-        'RetroArch saves to $saves',
-        'RommDeck can read it, so your saves will sync.',
+        l.retroarchSavesTo(saves),
+        l.retroarchConfirmed,
         StepTone.success,
         false,
       ),
       RetroArchSaveStatus_Private() => (
-        'RetroArch keeps saves where other apps can\'t read them',
-        'They are in ${check.savesDir ?? 'Android/data'}, which Android '
-            'keeps private to RetroArch, so RommDeck can\'t sync them.',
+        l.retroarchPrivate,
+        l.retroarchPrivateBody(check.savesDir ?? 'Android/data'),
         StepTone.warning,
         true,
       ),
       RetroArchSaveStatus_Unreadable(:final reason) => (
-        'RommDeck can\'t read RetroArch\'s save folder',
+        l.retroarchUnreadable,
         reason,
         StepTone.warning,
         true,
       ),
-      _ => (
-        'Where does RetroArch keep saves?',
-        'RommDeck can\'t read RetroArch\'s settings, so it can\'t tell. '
-            'Newer RetroArch builds keep saves in Android/data, where '
-            'other apps can\'t read them.',
-        StepTone.warning,
-        true,
-      ),
+      _ => (l.retroarchUnknown, l.retroarchUnknownBody, StepTone.warning, true),
     };
     Widget stepLine(int n, String text) => Padding(
       padding: const EdgeInsets.only(top: RdSpace.xs),
@@ -297,7 +308,10 @@ class _RetroArchSavesCardState extends ConsumerState<RetroArchSavesCard> {
         children: [
           SizedBox(
             width: 24,
-            child: Text('$n.', style: context.text.bodyMedium),
+            child: Text(
+              l.retroarchStepNumber(n),
+              style: context.text.bodyMedium,
+            ),
           ),
           Expanded(child: Text(text, style: context.text.bodyMedium)),
         ],
@@ -327,10 +341,10 @@ class _RetroArchSavesCardState extends ConsumerState<RetroArchSavesCard> {
             StepMessage(body, tone: guide ? StepTone.info : tone),
           if (guide) ...[
             const SizedBox(height: RdSpace.sm),
-            stepLine(1, 'Open RetroArch.'),
-            stepLine(2, 'Settings → Directory → Save Files: choose $saves.'),
-            stepLine(3, 'Settings → Directory → Save States: choose $states.'),
-            stepLine(4, 'Come back here and choose "I\'ve set it".'),
+            stepLine(1, l.retroarchStep1),
+            stepLine(2, l.retroarchStep2(saves)),
+            stepLine(3, l.retroarchStep3(states)),
+            stepLine(4, l.retroarchStep4(l.retroarchIveSetIt)),
             StepMessage(_error),
             Align(
               alignment: Alignment.centerRight,
@@ -341,14 +355,14 @@ class _RetroArchSavesCardState extends ConsumerState<RetroArchSavesCard> {
                   children: [
                     RdButton(
                       id: 'retroarch-recheck',
-                      label: 'Check again',
+                      label: l.retroarchCheckAgain,
                       icon: RdIcons.refresh,
                       kind: RdButtonKind.ghost,
                       onPressed: () => ref.invalidate(retroarchCheckProvider),
                     ),
                     RdButton(
                       id: 'retroarch-confirm',
-                      label: 'I\'ve set it',
+                      label: l.retroarchIveSetIt,
                       icon: RdIcons.check,
                       onPressed: _busy ? null : _confirm,
                     ),

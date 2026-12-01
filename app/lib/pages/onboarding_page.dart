@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../onboarding/emulators_step.dart';
 import '../onboarding/first_sync_step.dart';
@@ -124,8 +125,8 @@ class OnboardingPage extends ConsumerWidget {
                                 ButtonHint(
                                   NavCommand.back,
                                   step == OnboardingStep.pair && !state.useToken
-                                      ? 'Cancel'
-                                      : 'Back',
+                                      ? context.l10n.hintCancel
+                                      : context.l10n.hintBack,
                                 ),
                             ],
                           ),
@@ -137,10 +138,10 @@ class OnboardingPage extends ConsumerWidget {
                           const Spacer(),
                           ButtonHints(
                             hints: [
-                              if (info.confirmLabel != null)
+                              if (info.canConfirm)
                                 ButtonHint(
                                   NavCommand.confirm,
-                                  info.confirmLabel!,
+                                  info.confirmLabel ?? context.l10n.hintSelect,
                                 ),
                             ],
                           ),
@@ -170,7 +171,8 @@ class _StepDots extends StatelessWidget {
   Widget build(BuildContext context) {
     final index = steps.indexOf(step);
     return Semantics(
-      label: 'Step ${index + 1} of ${steps.length}',
+      container: true,
+      label: context.l10n.onboardingStepOf(index + 1, steps.length),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'types.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Reorder the queue: move a waiting download (queued or paused) to
 /// `position` among the waiting ones, 0 being the next to start. Running
@@ -106,15 +106,15 @@ class StorageOverview {
 class StorageRoot {
   final LibraryRootInfo root;
 
-  /// "Internal storage" or "SD card" when the path says so (Android);
-  /// otherwise the UI shows the path.
-  final String? label;
+  /// Internal storage or an SD card when the path says so (Android), for
+  /// the UI to name; otherwise the UI shows the path.
+  final StorageVolume? volume;
   final List<InstalledGame> games;
 
-  const StorageRoot({required this.root, this.label, required this.games});
+  const StorageRoot({required this.root, this.volume, required this.games});
 
   @override
-  int get hashCode => root.hashCode ^ label.hashCode ^ games.hashCode;
+  int get hashCode => root.hashCode ^ volume.hashCode ^ games.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -122,8 +122,17 @@ class StorageRoot {
       other is StorageRoot &&
           runtimeType == other.runtimeType &&
           root == other.root &&
-          label == other.label &&
+          volume == other.volume &&
           games == other.games;
+}
+
+/// What kind of volume a library folder is on.
+enum StorageVolume {
+  /// Android's shared internal storage.
+  internal,
+
+  /// A removable card.
+  sdCard,
 }
 
 class UninstallFailure {

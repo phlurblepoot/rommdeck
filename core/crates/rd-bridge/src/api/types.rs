@@ -96,7 +96,7 @@ pub enum InstallStatus {
     },
     Installed,
     Failed {
-        message: String,
+        failure: DownloadFailure,
     },
     /// Installed earlier, but the files are gone.
     Missing,
@@ -236,14 +236,57 @@ pub struct GameDetail {
 
 // ---------- Downloads and storage ----------
 
+/// Where a game is in the download queue.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DownloadState {
+    Queued,
+    Downloading,
+    Paused,
+    Verifying,
+    Extracting,
+    Failed,
+}
+
+/// Why a download failed: a code the UI words in the user's language, with
+/// technical detail (an OS or HTTP error, a file name) shown as it is
+/// (design 05 §5.10). `rd_download::Failure`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DownloadFailure {
+    /// The server cannot be reached.
+    Offline,
+    /// The server answered with an error.
+    Server { detail: String },
+    /// The file is no longer on the server.
+    NotOnServer,
+    /// RomM did not accept the sign-in: reconnect, then retry.
+    SignInRefused,
+    /// The library folder's drive is full.
+    DiskFull,
+    /// Not enough free space for the game.
+    NotEnoughSpace { needed: u64, available: u64 },
+    /// A file could not be written.
+    WriteFailed { detail: String },
+    /// A file did not verify (twice): the server's checksum may be out of
+    /// date, so rescan the game in RomM, then retry.
+    Checksum { detail: String },
+    /// An archive could not be extracted.
+    ExtractFailed { detail: String },
+    /// A file changed on the server: refresh the library, then retry.
+    ChangedOnServer { file: String },
+    /// The transfer was cut short.
+    Interrupted { detail: String },
+    /// Anything else (and errors stored by older builds).
+    Other { detail: String },
+}
+
 #[derive(Debug, Clone)]
 pub struct DownloadItem {
     pub game: GameTile,
     pub received: u64,
     pub total: u64,
-    /// queued | downloading | paused | verifying | extracting | failed
-    pub state: String,
-    pub error: Option<String>,
+    pub state: DownloadState,
+    /// Why it failed, or why the last attempt of a queued download did.
+    pub error: Option<DownloadFailure>,
     /// The smoothed speed of a running download, once known.
     pub bytes_per_sec: Option<u64>,
     /// Seconds left at that speed.
@@ -309,7 +352,45 @@ pub enum PlayOutcome {
         conflict: ConflictInfo,
     },
     Error {
-        message: String,
+        error: LaunchError,
+    },
+}
+
+/// Why a game did not start: a code the UI words, with technical detail
+/// shown as it is (05 §5.10). `rd_core::LaunchError`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LaunchError {
+    AlreadyRunning,
+    /// An earlier build installed it where emulators cannot read it:
+    /// uninstall it, then download it again.
+    PrivateInstall,
+    /// The emulator is installed in a form this OS cannot launch.
+    WrongInstall {
+        emulator: String,
+    },
+    /// The emulator cannot open archives.
+    NeedsExtraction {
+        player: String,
+    },
+    /// A multi-disc game needs an `.m3u` playlist.
+    NeedsPlaylist {
+        player: String,
+    },
+    /// Another problem with the emulator's set-up.
+    Setup {
+        detail: String,
+    },
+    /// The launch could not be prepared or recorded.
+    Prepare {
+        detail: String,
+    },
+    /// The emulator did not start.
+    StartFailed {
+        detail: String,
+    },
+    /// Answering the save conflict failed; the game did not start.
+    ConflictNotResolved {
+        detail: String,
     },
 }
 
@@ -345,6 +426,42 @@ pub enum NoticeLevel {
     Success,
     Warning,
     Error,
+}
+
+/// What a toast says, as a code with its values: the UI words it in the
+/// user's language (design 05 §5.10). `rd_core::Notice`, plus the demo's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Notice {
+    /// A session's save reached RomM.
+    SaveUploaded,
+    /// Pre-launch sync loaded a newer save from RomM.
+    SaveDownloaded,
+    /// A session's save stays here until RomM can be reached.
+    SavedOffline,
+    /// RomM refused this device's sign-in: reconnect in Settings.
+    SignInRefused,
+    /// A game's save folder cannot be read.
+    SavesUnreadable { reason: String },
+    DownloadFailed {
+        game_name: String,
+        failure: DownloadFailure,
+    },
+    /// "Download and play": downloaded, but no emulator plays the platform.
+    DownloadedNeedsEmulator { platform_name: String },
+    /// "Download and play": the game's files are not on this device.
+    DownloadedFilesMissing,
+    /// "Download and play" could not start the game.
+    LaunchFailed { error: LaunchError },
+    /// The save work at the end of a session failed.
+    SessionSaveFailed { detail: String },
+    /// RomM no longer lists this many games; they stay until confirmed.
+    RemovalsHeld { count: u32 },
+    /// The sign-in could not go into the OS keystore.
+    KeystoreUnavailable,
+    /// Demo mode: a conflict was answered.
+    ConflictAnswered { choice: ConflictChoiceDto },
+    /// Demo mode: "Sync now" finished; `games` synced.
+    SyncFinished { games: u32 },
 }
 
 /// Normalised controller navigation (design 05 §5.6), delivered only to the Control surface.
@@ -408,7 +525,7 @@ pub enum AppEvent {
     },
     Notice {
         level: NoticeLevel,
-        message: String,
+        notice: Notice,
     },
     Nav {
         action: NavAction,

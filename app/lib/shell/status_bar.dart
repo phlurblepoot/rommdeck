@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/config.dart';
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/game_tile.dart' show ProgressRing;
@@ -35,66 +38,71 @@ class StatusBar extends ConsumerWidget {
       double.infinity,
     );
     final hints = context.tokens.layout.hints != ButtonHintsPref.off;
-    return SizedBox(
-      height: 60,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: RdSpace.xl,
-          vertical: RdSpace.sm,
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: side),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (hints) ...[
-                        const _Trigger(NavCommand.panelLeft),
+    // The bar keeps its height: its text grows to 1.5× at most, and every
+    // part says all of it to screen readers (05 §5.10).
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: kChromeTextScale,
+      child: SizedBox(
+        height: 60,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: RdSpace.xl,
+            vertical: RdSpace.sm,
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: side),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (hints) ...[
+                          const _Trigger(NavCommand.panelLeft),
+                          const SizedBox(width: RdSpace.sm),
+                        ],
+                        const _Avatar(),
                         const SizedBox(width: RdSpace.sm),
+                        const SyncIndicator(),
+                        const _DownloadIndicator(),
                       ],
-                      const _Avatar(),
-                      const SizedBox(width: RdSpace.sm),
-                      const SyncIndicator(),
-                      const _DownloadIndicator(),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: pillWidth),
-              child: _TitlePill(fallback: fallbackTitle),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: side),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const _Bell(),
-                      const SizedBox(width: RdSpace.sm),
-                      const _DevicePill(),
-                      if (hints) ...[
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: pillWidth),
+                child: _TitlePill(fallback: fallbackTitle),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: side),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const _Bell(),
                         const SizedBox(width: RdSpace.sm),
-                        const _Trigger(NavCommand.panelRight),
+                        const _DevicePill(),
+                        if (hints) ...[
+                          const SizedBox(width: RdSpace.sm),
+                          const _Trigger(NavCommand.panelRight),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -113,15 +121,17 @@ class _Tap extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: SystemMouseCursors.click,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
         child: child,
       ),
     ),
@@ -136,7 +146,9 @@ class _Trigger extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Tap(
-    label: command == NavCommand.panelLeft ? 'Activity' : 'Quick settings',
+    label: command == NavCommand.panelLeft
+        ? context.l10n.activityTitle
+        : context.l10n.quickSettingsTitle,
     onTap: () => _send(context, command),
     child: CommandGlyph(command, size: 24),
   );
@@ -149,7 +161,7 @@ class _Avatar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final name = ref.watch(statusProvider.select((s) => s.username)) ?? '?';
     return _Tap(
-      label: 'Menu',
+      label: context.l10n.statusMenu,
       onTap: () => _send(context, NavCommand.start),
       child: Container(
         width: 40,
@@ -172,12 +184,13 @@ class _Avatar extends ConsumerWidget {
 /// The sync indicator's icon, colour and words for a state.
 (IconData, Color, String) syncLook(BuildContext context, SyncState state) {
   final c = context.rd;
+  final l = context.l10n;
   return switch (state) {
-    SyncState.synced => (RdIcons.synced, c.success, 'Synced'),
-    SyncState.syncing => (RdIcons.sync, c.accentColor, 'Syncing'),
-    SyncState.waiting => (RdIcons.upload, c.warning, 'Waiting to upload'),
-    SyncState.offline => (RdIcons.cloudOff, c.textMuted, 'Offline'),
-    SyncState.conflict => (RdIcons.syncProblem, c.danger, 'Conflict'),
+    SyncState.synced => (RdIcons.synced, c.success, l.syncStateSynced),
+    SyncState.syncing => (RdIcons.sync, c.accentColor, l.syncStateSyncing),
+    SyncState.waiting => (RdIcons.upload, c.warning, l.syncStateWaiting),
+    SyncState.offline => (RdIcons.cloudOff, c.textMuted, l.syncStateOffline),
+    SyncState.conflict => (RdIcons.syncProblem, c.danger, l.syncStateConflict),
   };
 }
 
@@ -221,7 +234,9 @@ class _SyncIndicatorState extends ConsumerState<SyncIndicator>
     return Padding(
       padding: const EdgeInsets.only(right: RdSpace.sm),
       child: _Tap(
-        label: count > 0 ? 'Sync: $label, $count' : 'Sync: $label',
+        label: count > 0
+            ? context.l10n.statusSyncCount(label, count)
+            : context.l10n.statusSync(label),
         onTap: () => _send(context, NavCommand.panelLeft),
         child: GlassPill(
           tint: state == SyncState.synced ? null : color,
@@ -268,7 +283,10 @@ class _DownloadIndicator extends ConsumerWidget {
     }
     final fraction = total > BigInt.zero ? received / total : 0.0;
     return _Tap(
-      label: '${queue.length} downloading',
+      label: context.l10n.statusDownloading(
+        queue.length,
+        (fraction * 100).round(),
+      ),
       onTap: () => _send(context, NavCommand.panelLeft),
       child: GlassPill(
         padding: const EdgeInsets.symmetric(
@@ -319,10 +337,13 @@ class _TitlePillState extends State<_TitlePill> {
           _title = title;
           _change++;
         }
+        // Larger text takes from the vertical padding, so the bar keeps
+        // its height without cutting the letters off (05 §5.10).
+        final scale = MediaQuery.textScalerOf(context).scale(1);
         return GlassPill(
-          padding: const EdgeInsets.symmetric(
+          padding: EdgeInsets.symmetric(
             horizontal: RdSpace.xl,
-            vertical: RdSpace.sm,
+            vertical: RdSpace.sm / scale,
           ),
           child: AnimatedSwitcher(
             duration: context.motion.fast,
@@ -349,7 +370,9 @@ class _Bell extends ConsumerWidget {
     final unread = ref.watch(notificationLogProvider.select((l) => l.unread));
     final c = context.rd;
     return _Tap(
-      label: unread == 0 ? 'Notifications' : 'Notifications, $unread new',
+      label: unread == 0
+          ? context.l10n.notificationsTitle
+          : context.l10n.statusNotificationsUnread(unread),
       onTap: () => openShellPanel(context, ShellPanel.notifications),
       child: GlassPill(
         padding: EdgeInsets.symmetric(
@@ -396,8 +419,14 @@ class _DevicePill extends ConsumerWidget {
     final device = ref.watch(deviceStatusProvider);
     final network = device?.network ?? NetworkKind.unknown;
     final battery = device?.battery;
+    final l = context.l10n;
     return _Tap(
-      label: 'Quick settings',
+      label: a11yList(l, [
+        l.quickSettingsTitle,
+        if (network != NetworkKind.unknown) networkLabel(l, network),
+        if (battery != null) batteryLabel(l, battery),
+        formatClock(l, DateTime.now()),
+      ]),
       onTap: () => _send(context, NavCommand.panelRight),
       child: GlassPill(
         child: Row(
@@ -428,14 +457,7 @@ class NetworkIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
-    final label = switch (kind) {
-      NetworkKind.wifi => 'Wi-Fi',
-      NetworkKind.ethernet => 'Wired network',
-      NetworkKind.cellular => 'Mobile data',
-      NetworkKind.disconnected => 'No network',
-      NetworkKind.other => 'Connected',
-      NetworkKind.unknown => 'Network unknown',
-    };
+    final label = networkLabel(context.l10n, kind);
     final Widget icon = switch (kind) {
       NetworkKind.wifi => RdIconView(RdIcons.wifi, size: 18, color: c.text),
       NetworkKind.disconnected => RdIconView(
@@ -460,6 +482,21 @@ class NetworkIcon extends StatelessWidget {
   }
 }
 
+/// The network in words, for screen readers.
+String networkLabel(AppLocalizations l, NetworkKind kind) => switch (kind) {
+  NetworkKind.wifi => l.networkWifi,
+  NetworkKind.ethernet => l.networkWired,
+  NetworkKind.cellular => l.networkMobile,
+  NetworkKind.disconnected => l.networkNone,
+  NetworkKind.other => l.networkOther,
+  NetworkKind.unknown => l.networkUnknown,
+};
+
+/// The battery in words, for screen readers.
+String batteryLabel(AppLocalizations l, BatteryInfo battery) => battery.charging
+    ? l.batteryCharging(battery.percent)
+    : l.batteryLevel(battery.percent);
+
 /// The battery's level, and whether it charges.
 class BatteryIndicator extends StatelessWidget {
   const BatteryIndicator(this.battery, {super.key});
@@ -479,8 +516,7 @@ class BatteryIndicator extends StatelessWidget {
         ? (RdIcons.batteryLow, c.danger)
         : (RdIcons.battery, c.text);
     return Semantics(
-      label:
-          'Battery ${battery.percent}%${battery.charging ? ', charging' : ''}',
+      label: batteryLabel(context.l10n, battery),
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -488,7 +524,7 @@ class BatteryIndicator extends StatelessWidget {
           RdIconView(icon, size: 18, color: color),
           const SizedBox(width: RdSpace.xxs),
           Text(
-            '${battery.percent}%',
+            context.l10n.batteryPercent(battery.percent),
             style: context.text.labelMedium?.copyWith(
               color: lowNow ? c.danger : c.textMuted,
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -528,7 +564,7 @@ class _ClockState extends State<_Clock> {
   @override
   Widget build(BuildContext context) {
     return Text(
-      formatClock(_now),
+      formatClock(context.l10n, _now),
       style: context.text.titleSmall?.copyWith(
         fontFeatures: const [FontFeature.tabularFigures()],
       ),

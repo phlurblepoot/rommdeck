@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../pages/settings_page.dart' show kAppVersion;
 import '../widgets/dialogs.dart';
@@ -80,12 +82,13 @@ Future<ShellPanel?> _menuChoice(BuildContext context, MainMenuItem item) async {
 /// Asks, then signs out of RomM: downloads and saves stay on the device.
 Future<void> signOutFlow(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
+  final l = context.l10n;
   final ok = await confirmDialog(
     context,
     scopeId: 'dialog/sign-out',
-    title: 'Sign out of RomM?',
-    message: 'Downloaded games and saves stay on this device. You can pair again at any time.',
-    confirmLabel: 'Sign out',
+    title: l.signOutTitle,
+    message: l.signOutMessage,
+    confirmLabel: l.signOutConfirm,
     icon: RdIcons.logout,
     danger: true,
   );
@@ -97,6 +100,9 @@ Future<void> signOutFlow(BuildContext context) async {
   } catch (e) {
     container
         .read(toastProvider.notifier)
-        .show(NoticeLevel.error, 'Could not sign out: $e');
+        .showText(
+          NoticeLevel.error,
+          (l) => l.errorCouldNotSignOut(describeError(e)),
+        );
   }
 }

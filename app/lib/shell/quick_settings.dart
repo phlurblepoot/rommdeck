@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/appearance.dart';
 import '../theme/tokens.dart';
@@ -19,7 +20,7 @@ Future<Object?> showQuickSettings(BuildContext context) => showShellPanel(
   context,
   scopeId: 'panel/quick-settings',
   side: PanelSide.right,
-  title: 'Quick settings',
+  title: context.l10n.quickSettingsTitle,
   icon: RdIcons.tune,
   builder: (context, close) => QuickSettingsPanel(close: close),
 );
@@ -34,16 +35,17 @@ class QuickSettingsPanel extends ConsumerWidget {
     final prefs = ref.watch(appearanceProvider.select((a) => a.prefs));
     final notifier = ref.read(appearanceProvider.notifier);
     final themes = ref.watch(builtinThemesProvider);
+    final l = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelSection(
+        PanelSection(
           first: true,
-          title: 'Light or dark',
-          children: [_Fit(ThemeModePicker(group: 'qs:mode'))],
+          title: l.settingsLightOrDark,
+          children: const [_Fit(ThemeModePicker(group: 'qs:mode'))],
         ),
         PanelSection(
-          title: 'Look',
+          title: l.settingsLook,
           trailing: themes
               .where((t) => t.id == prefs.theme)
               .map((t) => t.name)
@@ -64,16 +66,16 @@ class QuickSettingsPanel extends ConsumerWidget {
           ],
         ),
         PanelSection(
-          title: 'Reduce motion',
+          title: l.settingsReduceMotion,
           children: [
             _Fit(
               RdSegmented<ReduceMotionPref>(
                 idPrefix: 'qs:reduce',
                 group: 'qs:reduce',
-                options: const [
-                  (ReduceMotionPref.system, 'System', RdIcons.devices),
-                  (ReduceMotionPref.on_, 'On', RdIcons.accessibility),
-                  (ReduceMotionPref.off, 'Off', RdIcons.close),
+                options: [
+                  (ReduceMotionPref.system, l.optionSystem, RdIcons.devices),
+                  (ReduceMotionPref.on_, l.optionOn, RdIcons.accessibility),
+                  (ReduceMotionPref.off, l.optionOff, RdIcons.close),
                 ],
                 selected: prefs.reduceMotion,
                 onChanged: notifier.setReduceMotion,
@@ -82,16 +84,16 @@ class QuickSettingsPanel extends ConsumerWidget {
           ],
         ),
         PanelSection(
-          title: 'Performance mode',
+          title: l.settingsPerformanceMode,
           children: [
             _Fit(
               RdSegmented<PerformanceModePref>(
                 idPrefix: 'qs:performance',
                 group: 'qs:performance',
-                options: const [
-                  (PerformanceModePref.auto, 'Auto', RdIcons.sparkles),
-                  (PerformanceModePref.on_, 'On', RdIcons.bolt),
-                  (PerformanceModePref.off, 'Off', RdIcons.layers),
+                options: [
+                  (PerformanceModePref.auto, l.optionAuto, RdIcons.sparkles),
+                  (PerformanceModePref.on_, l.optionOn, RdIcons.bolt),
+                  (PerformanceModePref.off, l.optionOff, RdIcons.layers),
                 ],
                 selected: prefs.performanceMode,
                 onChanged: notifier.setPerformanceMode,
@@ -102,7 +104,7 @@ class QuickSettingsPanel extends ConsumerWidget {
         const SizedBox(height: RdSpace.lg),
         PanelButton(
           id: 'qs:all',
-          label: 'All appearance settings',
+          label: l.quickSettingsAll,
           icon: RdIcons.settings,
           onPressed: () {
             close();
@@ -150,13 +152,14 @@ class _LookChip extends StatelessWidget {
       id: 'qs:look:${theme.id}',
       group: 'qs:looks',
       label: theme.name,
-      confirmLabel: selected ? null : 'Use',
+      selected: selected,
+      confirmLabel: selected ? null : context.l10n.hintUse,
       onConfirm: selected ? null : onPick,
       focusScale: 1.06,
       radius: pillRadius(context, 40),
       child: AnimatedContainer(
         duration: context.motion.fast,
-        height: 40,
+        constraints: const BoxConstraints(minHeight: 40),
         padding: const EdgeInsets.symmetric(horizontal: RdSpace.md),
         decoration: BoxDecoration(
           color: selected ? null : c.chip,

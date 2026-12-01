@@ -2,19 +2,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/bridge.dart';
+import '../l10n/l10n.dart';
 import '../theme/rd_icons.dart';
 
 /// The bottom tab bar (design 05 §5.1, proposal P10).
 enum ShellTab {
-  home('Home', RdIcons.home),
-  library('Library', RdIcons.library),
-  downloads('Downloads', RdIcons.downloads),
-  settings('Settings', RdIcons.settings);
+  home(RdIcons.home),
+  library(RdIcons.library),
+  downloads(RdIcons.downloads),
+  settings(RdIcons.settings);
 
-  const ShellTab(this.label, this.icon);
+  const ShellTab(this.icon);
 
-  final String label;
   final IconData icon;
+
+  String label(AppLocalizations l) => switch (this) {
+    ShellTab.home => l.tabHome,
+    ShellTab.library => l.tabLibrary,
+    ShellTab.downloads => l.tabDownloads,
+    ShellTab.settings => l.tabSettings,
+  };
 }
 
 /// A page inside the shell frame. Each tab keeps its own stack of these.

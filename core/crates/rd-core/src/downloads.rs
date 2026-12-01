@@ -11,9 +11,9 @@ use tokio::sync::mpsc;
 
 use crate::account::Account;
 use crate::error::{CoreError, Result};
-use crate::events::{CoreEvent, NoticeLevel};
+use crate::events::{CoreEvent, Notice, NoticeLevel};
 use crate::library::GameInfo;
-use crate::views::{DownloadView, PlayResult};
+use crate::views::{DownloadView, LaunchError, PlayResult};
 use crate::{Shared, browse, launch};
 
 /// What to do with a game's files, from the player that will open them:
@@ -200,15 +200,15 @@ pub(crate) async fn forward_events(
                     spawn_play(&s, GameId(game_id));
                 }
             }
-            DownloadEvent::Failed { game_id, message } => {
-                let name = account
+            DownloadEvent::Failed { game_id, failure } => {
+                let game_name = account
                     .upgrade()
                     .and_then(|a| a.library.game(GameId(game_id)).ok().flatten())
                     .map(|g| g.name)
-                    .unwrap_or_else(|| format!("Game {game_id}"));
+                    .unwrap_or_else(|| format!("#{game_id}"));
                 s.events.notice(
                     NoticeLevel::Error,
-                    format!("{name} could not be downloaded: {message}"),
+                    Notice::DownloadFailed { game_name, failure },
                 );
             }
         }
@@ -227,14 +227,22 @@ fn spawn_play(s: &Arc<Shared>, game: GameId) {
             }
             Ok(PlayResult::NeedsEmulator { platform_name }) => s.events.notice(
                 NoticeLevel::Warning,
-                format!("Downloaded. Install an emulator for {platform_name} to play it."),
+                Notice::DownloadedNeedsEmulator { platform_name },
             ),
-            Ok(PlayResult::NeedsDownload) => s.events.notice(
-                NoticeLevel::Warning,
-                "The game's files are not on this device.",
+            Ok(PlayResult::NeedsDownload) => s
+                .events
+                .notice(NoticeLevel::Warning, Notice::DownloadedFilesMissing),
+            Ok(PlayResult::Error { error }) => s
+                .events
+                .notice(NoticeLevel::Error, Notice::LaunchFailed { error }),
+            Err(e) => s.events.notice(
+                NoticeLevel::Error,
+                Notice::LaunchFailed {
+                    error: LaunchError::StartFailed {
+                        detail: e.to_string(),
+                    },
+                },
             ),
-            Ok(PlayResult::Error { message }) => s.events.notice(NoticeLevel::Error, message),
-            Err(e) => s.events.notice(NoticeLevel::Error, e.to_string()),
         }
     });
 }

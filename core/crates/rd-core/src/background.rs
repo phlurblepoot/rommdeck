@@ -17,7 +17,7 @@ use rd_sync::{GameReport, SyncStatus, Transfer};
 
 use crate::account::Account;
 use crate::error::{CoreError, Result};
-use crate::events::{CoreEvent, NoticeLevel};
+use crate::events::{CoreEvent, Notice, NoticeLevel};
 use crate::{Shared, browse, queries, server_record};
 
 /// Sync progress triggers at most one `LibraryChanged` this often (and one
@@ -275,10 +275,9 @@ pub async fn library_sync(s: &Arc<Shared>) -> Result<SyncReport> {
         // once. Nothing is removed until the user agrees.
         s.events.notice(
             NoticeLevel::Warning,
-            format!(
-                "{} games are no longer listed by RomM. RommDeck keeps them until you confirm.",
-                report.removals_held
-            ),
+            Notice::RemovalsHeld {
+                count: report.removals_held,
+            },
         );
     }
     // The library may have recorded its first full sync.
@@ -393,22 +392,18 @@ pub fn note_report(s: &Shared, r: &GameReport, ctx: ReportContext) {
         SyncStatus::Pending(PendingReason::Offline) => {
             s.set_online(false);
             if ctx == ReportContext::SessionEnd {
-                s.events.notice(
-                    NoticeLevel::Info,
-                    "Saved on this device; it will sync when RomM is reachable",
-                );
+                s.events.notice(NoticeLevel::Info, Notice::SavedOffline);
             }
         }
         SyncStatus::Pending(PendingReason::Unauthorized) => {
-            s.events.notice(
-                NoticeLevel::Warning,
-                "RomM did not accept this device's sign-in. Reconnect to RomM in Settings.",
-            );
+            s.events.notice(NoticeLevel::Warning, Notice::SignInRefused);
         }
         SyncStatus::Pending(PendingReason::Unreadable(reason)) => {
             s.events.notice(
                 NoticeLevel::Warning,
-                format!("RommDeck can't read this game's saves ({reason})"),
+                Notice::SavesUnreadable {
+                    reason: reason.to_string(),
+                },
             );
         }
         SyncStatus::Conflict(id) if ctx != ReportContext::PreLaunch => {
@@ -423,11 +418,11 @@ pub fn note_report(s: &Shared, r: &GameReport, ctx: ReportContext) {
         }
         SyncStatus::Synced => match (ctx, r.transfer) {
             (ReportContext::SessionEnd, Transfer::Uploaded) => {
-                s.events.notice(NoticeLevel::Success, "Save synced to RomM")
+                s.events.notice(NoticeLevel::Success, Notice::SaveUploaded)
             }
-            (ReportContext::PreLaunch, Transfer::Downloaded) => s
-                .events
-                .notice(NoticeLevel::Info, "Loaded the latest save from RomM"),
+            (ReportContext::PreLaunch, Transfer::Downloaded) => {
+                s.events.notice(NoticeLevel::Info, Notice::SaveDownloaded)
+            }
             _ => {}
         },
         _ => {}

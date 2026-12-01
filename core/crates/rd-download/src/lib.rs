@@ -20,6 +20,7 @@
 //! gives up), and each step is reported as a [`DownloadEvent`].
 
 mod extract;
+mod failure;
 pub mod order;
 pub mod plan;
 mod queue;
@@ -39,6 +40,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::{Notify, mpsc::UnboundedSender};
 
 pub use extract::extract_zip;
+pub use failure::Failure;
 pub use queue::part_path;
 
 /// Games downloaded at once.
@@ -84,7 +86,7 @@ pub enum DownloadEvent {
     /// The game is installed (after `StateChanged(Installed)`).
     Installed { game_id: i64, play_when_ready: bool },
     /// The download gave up (after `StateChanged(Failed)`); `resume` retries.
-    Failed { game_id: i64, message: String },
+    Failed { game_id: i64, failure: Failure },
 }
 
 /// One game in the queue.
@@ -94,7 +96,9 @@ pub struct DownloadStatus {
     pub received: u64,
     pub total: u64,
     pub state: InstallState,
-    pub error: Option<String>,
+    /// Why the last attempt failed (a queued game retrying) or why the
+    /// download gave up.
+    pub error: Option<Failure>,
     /// The smoothed speed of a running download, once known.
     pub bytes_per_sec: Option<u64>,
     /// Seconds left at that speed.
@@ -385,7 +389,7 @@ impl DownloadManager {
                     received,
                     total,
                     state: r.state,
-                    error: r.error,
+                    error: r.error.as_deref().map(Failure::decode),
                     bytes_per_sec,
                     eta_secs: order::eta_secs(total.saturating_sub(received), bytes_per_sec),
                 }

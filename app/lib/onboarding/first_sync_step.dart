@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
 import '../widgets/game_tile.dart' show ProgressBar;
@@ -56,6 +57,7 @@ class _FirstSyncStepState extends ConsumerState<FirstSyncStep> {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final s = _status;
     final p = s?.progress;
     final ready = s?.ready ?? false;
@@ -67,12 +69,8 @@ class _FirstSyncStepState extends ConsumerState<FirstSyncStep> {
       mainAxisSize: MainAxisSize.min,
       children: [
         StepTitle(
-          ready ? 'Your library is ready' : 'Getting your library',
-          ready
-              ? 'Everything on your RomM server is on this device\'s list. '
-                    'Games download when you play them.'
-              : 'RommDeck is reading your RomM library. It keeps going in '
-                    'the background if you open Home now.',
+          ready ? l.firstSyncReadyTitle : l.firstSyncTitle,
+          ready ? l.firstSyncReadyIntro : l.firstSyncIntro,
           icon: ready ? RdIcons.checkCircle : RdIcons.sync,
         ),
         const SizedBox(height: RdSpace.xl),
@@ -82,12 +80,12 @@ class _FirstSyncStepState extends ConsumerState<FirstSyncStep> {
             children: [
               Text(
                 ready
-                    ? 'Library synced'
+                    ? l.firstSyncDone
                     : p == null
-                    ? 'Starting…'
+                    ? l.firstSyncStarting
                     : p.label.isEmpty
-                    ? 'Syncing'
-                    : 'Syncing ${p.label}',
+                    ? l.syncStateSyncing
+                    : l.firstSyncSyncing(p.label),
                 key: const ValueKey('first-sync-label'),
                 style: context.text.titleMedium,
               ),
@@ -97,17 +95,13 @@ class _FirstSyncStepState extends ConsumerState<FirstSyncStep> {
                 const SizedBox(height: RdSpace.sm),
                 Text(
                   p.total == 0
-                      ? '${p.done} games'
-                      : '${p.done} of ${p.total} games',
+                      ? l.gamesCount(p.done)
+                      : l.firstSyncProgress(p.done, p.total),
                   style: context.text.bodyMedium?.copyWith(color: c.textMuted),
                 ),
               ],
               if (s != null && !s.online)
-                const StepMessage(
-                  'RomM is not answering. RommDeck keeps trying; Home works '
-                  'with what has arrived.',
-                  tone: StepTone.warning,
-                ),
+                StepMessage(l.firstSyncOffline, tone: StepTone.warning),
             ],
           ),
         ),
@@ -115,7 +109,7 @@ class _FirstSyncStepState extends ConsumerState<FirstSyncStep> {
           children: [
             RdButton(
               id: 'open-home',
-              label: 'Open Home',
+              label: l.firstSyncOpenHome,
               icon: RdIcons.home,
               kind: ready ? RdButtonKind.primary : RdButtonKind.secondary,
               large: true,

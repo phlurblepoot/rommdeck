@@ -15,21 +15,27 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: padding ?? const EdgeInsets.only(bottom: RdSpace.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Text(title, style: context.text.titleLarge),
-          if (trailing != null) ...[
-            const SizedBox(width: RdSpace.sm),
-            Text(
-              trailing!,
-              style: context.text.titleSmall?.copyWith(
-                color: context.rd.textMuted,
+      // A heading for screen readers; it wraps rather than overflows.
+      child: Semantics(
+        header: true,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Flexible(child: Text(title, style: context.text.titleLarge)),
+            if (trailing != null) ...[
+              const SizedBox(width: RdSpace.sm),
+              Flexible(
+                child: Text(
+                  trailing!,
+                  style: context.text.titleSmall?.copyWith(
+                    color: context.rd.textMuted,
+                  ),
+                ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -113,7 +119,14 @@ class InfoChip extends StatelessWidget {
             RdIconView(icon, size: 14, color: fg),
             const SizedBox(width: 4),
           ],
-          Text(label, style: context.text.labelMedium?.copyWith(color: fg)),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelMedium?.copyWith(color: fg),
+            ),
+          ),
         ],
       ),
     );

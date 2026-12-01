@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_text_field.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
@@ -17,10 +19,10 @@ import 'home_tiles.dart';
 /// The nav group of the edit bar.
 const homeEditGroup = 'home-edit';
 
-String sizeLabel(HomeTileSize s) => switch (s) {
-  HomeTileSize.oneByOne => '1×1',
-  HomeTileSize.twoByOne => '2×1',
-  HomeTileSize.twoByTwo => '2×2',
+String sizeLabel(AppLocalizations l, HomeTileSize s) => switch (s) {
+  HomeTileSize.oneByOne => l.homeSize(1, 1),
+  HomeTileSize.twoByOne => l.homeSize(2, 1),
+  HomeTileSize.twoByTwo => l.homeSize(2, 2),
 };
 
 /// Edit mode's controls above the grid: done, add, undo, zoom, Page Mode
@@ -38,6 +40,7 @@ class HomeEditBar extends ConsumerWidget {
     final home = ref.read(homeControllerProvider.notifier);
     final paged = layout.scrollMode == HomeScrollMode.paged;
     final c = context.rd;
+    final l = context.l10n;
     return Padding(
       padding: const EdgeInsets.fromLTRB(RdSpace.xl, RdSpace.lg, RdSpace.xl, 0),
       child: Wrap(
@@ -48,7 +51,7 @@ class HomeEditBar extends ConsumerWidget {
           RdButton(
             id: 'home-edit:done',
             group: homeEditGroup,
-            label: 'Done',
+            label: l.homeEditDone,
             icon: RdIcons.check,
             kind: RdButtonKind.primary,
             onPressed: home.stopEditing,
@@ -56,21 +59,21 @@ class HomeEditBar extends ConsumerWidget {
           RdButton(
             id: 'home-edit:add',
             group: homeEditGroup,
-            label: 'Add tile',
+            label: l.homeEditAddTile,
             icon: RdIcons.add,
             onPressed: () => showHomeAddPicker(context, near: near?.call()),
           ),
           RdButton(
             id: 'home-edit:undo',
             group: homeEditGroup,
-            label: 'Undo',
+            label: l.homeEditUndo,
             icon: RdIcons.undo,
             onPressed: layout.canUndo ? home.undo : null,
           ),
           RdButton(
             id: 'home-edit:zoom-out',
             group: homeEditGroup,
-            label: 'More rows',
+            label: l.homeEditMoreRows,
             icon: RdIcons.apps,
             onPressed: layout.zoom > 1
                 ? () => home.setZoom(layout.zoom - 1)
@@ -79,7 +82,7 @@ class HomeEditBar extends ConsumerWidget {
           RdButton(
             id: 'home-edit:zoom-in',
             group: homeEditGroup,
-            label: 'Fewer rows',
+            label: l.homeEditFewerRows,
             icon: RdIcons.grid,
             onPressed: layout.zoom < 5
                 ? () => home.setZoom(layout.zoom + 1)
@@ -88,7 +91,7 @@ class HomeEditBar extends ConsumerWidget {
           RdButton(
             id: 'home-edit:pages',
             group: homeEditGroup,
-            label: paged ? 'Pages: on' : 'Pages: off',
+            label: paged ? l.homeEditPagesOn : l.homeEditPagesOff,
             icon: RdIcons.layers,
             onPressed: () => home.setScrollMode(
               paged ? HomeScrollMode.continuous : HomeScrollMode.paged,
@@ -97,22 +100,22 @@ class HomeEditBar extends ConsumerWidget {
           RdButton(
             id: 'home-edit:reset',
             group: homeEditGroup,
-            label: 'Reset',
+            label: l.homeEditReset,
             icon: RdIcons.refresh,
             onPressed: () async {
               final ok = await confirmDialog(
                 context,
                 scopeId: 'dialog/home-reset',
-                title: 'Reset Home?',
-                message: 'Home goes back to how it started, built from your library as it is now. You can undo this.',
-                confirmLabel: 'Reset',
+                title: l.homeResetTitle,
+                message: l.homeResetMessage,
+                confirmLabel: l.homeEditReset,
                 icon: RdIcons.refresh,
               );
               if (ok) await home.reset();
             },
           ),
           Text(
-            '${layout.rows} rows',
+            l.homeRows(layout.rows),
             style: context.text.bodySmall?.copyWith(color: c.textMuted),
           ),
         ],
@@ -169,6 +172,7 @@ Future<void> showHomeTileOptions(
   VoidCallback? open,
 }) {
   final home = ref.read(homeControllerProvider.notifier);
+  final l = context.l10n;
   void edit() {
     home.startEditing();
     NavRoot.of(context).focusId(homeNavId(tile.id));
@@ -180,13 +184,13 @@ Future<void> showHomeTileOptions(
       extra: [
         (
           id: 'edit-home',
-          label: 'Edit Home',
+          label: l.homeEditHome,
           icon: RdIcons.tune,
           onSelected: edit,
         ),
         (
           id: 'remove-tile',
-          label: 'Remove from Home',
+          label: l.homeRemoveTile,
           icon: RdIcons.remove,
           onSelected: () => home.remove(tile.id),
         ),
@@ -195,13 +199,13 @@ Future<void> showHomeTileOptions(
   }
   return _menu(
     context,
-    title: tileName(tile.tile, tile.content),
+    title: tileName(l, tile.tile, tile.content),
     items: [
-      if (open != null) ('open', 'Open', RdIcons.forward, open),
-      ('edit-home', 'Edit Home', RdIcons.tune, edit),
+      if (open != null) ('open', l.hintOpen, RdIcons.forward, open),
+      ('edit-home', l.homeEditHome, RdIcons.tune, edit),
       (
         'remove-tile',
-        'Remove from Home',
+        l.homeRemoveTile,
         RdIcons.remove,
         () => home.remove(tile.id),
       ),
@@ -217,34 +221,35 @@ Future<void> showHomeTileEditMenu(
 ) {
   final home = ref.read(homeControllerProvider.notifier);
   final next = tile.nextSize;
+  final l = context.l10n;
   return _menu(
     context,
-    title: tileName(tile.tile, tile.content),
+    title: tileName(l, tile.tile, tile.content),
     items: [
-      ('move', 'Move', RdIcons.move, () => home.grab(tile.id)),
+      ('move', l.homeEditMove, RdIcons.move, () => home.grab(tile.id)),
       if (next != null)
         (
           'resize',
-          'Make it ${sizeLabel(next)}',
+          l.homeMakeSize(sizeLabel(l, next)),
           RdIcons.resize,
           () => home.resize(tile),
         ),
       (
         'remove-tile',
-        'Remove from Home',
+        l.homeRemoveTile,
         RdIcons.remove,
         () => home.remove(tile.id),
       ),
       (
         'add-here',
-        'Add a tile here',
+        l.homeAddTileHere,
         RdIcons.add,
         () => showHomeAddPicker(
           context,
           near: HomeCell(col: tile.col, row: tile.row),
         ),
       ),
-      ('done', 'Done editing', RdIcons.check, home.stopEditing),
+      ('done', l.homeDoneEditing, RdIcons.check, home.stopEditing),
     ],
   );
 }
@@ -319,7 +324,10 @@ class _AddPickerState extends ConsumerState<_AddPicker> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: context.text.titleSmall),
+          Semantics(
+            header: true,
+            child: Text(title, style: context.text.titleSmall),
+          ),
           const SizedBox(height: RdSpace.sm),
           Wrap(
             spacing: RdSpace.sm,
@@ -335,10 +343,12 @@ class _AddPickerState extends ConsumerState<_AddPicker> {
                         HomeTileRef_SmartFolder(:final folder) => 'smart/${folder.name}',
                         HomeTileRef_Widget(:final widget) => 'widget/${widget.name}',
                       }}',
-                  label: tileName(item.tile, item.content),
+                  label: tileName(context.l10n, item.tile, item.content),
                   icon: item.onHome ? RdIcons.checkCircle : _icon(item),
                   navLabel: item.onHome
-                      ? '${tileName(item.tile, item.content)} (on Home)'
+                      ? context.l10n.homeOnHome(
+                          tileName(context.l10n, item.tile, item.content),
+                        )
                       : null,
                   onPressed: item.onHome ? null : () => _add(item),
                 ),
@@ -351,8 +361,9 @@ class _AddPickerState extends ConsumerState<_AddPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return RdDialogBody(
-      title: 'Add to Home',
+      title: l.homeAddTitle,
       icon: RdIcons.add,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -360,7 +371,7 @@ class _AddPickerState extends ConsumerState<_AddPicker> {
           NavTextField(
             id: 'add:search',
             controller: _search,
-            hint: 'Search games',
+            hint: l.homeSearchGames,
             icon: RdIcons.search,
             onChanged: _onSearch,
           ),
@@ -370,7 +381,9 @@ class _AddPickerState extends ConsumerState<_AddPicker> {
             builder: (context, snapshot) {
               final o = snapshot.data;
               if (snapshot.hasError) {
-                return Text('Could not list tiles: ${snapshot.error}');
+                return Text(
+                  l.homeErrorListTiles(describeError(snapshot.error!)),
+                );
               }
               if (o == null) {
                 return const Padding(
@@ -381,11 +394,11 @@ class _AddPickerState extends ConsumerState<_AddPicker> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _section('Games', o.games),
-                  _section('Widgets', o.widgets),
-                  _section('Smart folders', o.smartFolders),
-                  _section('Platforms', o.platforms),
-                  _section('Collections', o.collections),
+                  _section(l.homeAddGames, o.games),
+                  _section(l.homeAddWidgets, o.widgets),
+                  _section(l.homeAddSmartFolders, o.smartFolders),
+                  _section(l.libraryPlatforms, o.platforms),
+                  _section(l.homeAddCollections, o.collections),
                 ],
               );
             },
@@ -393,7 +406,11 @@ class _AddPickerState extends ConsumerState<_AddPicker> {
         ],
       ),
       actions: [
-        RdButton(id: 'add:cancel', label: 'Cancel', onPressed: widget.close),
+        RdButton(
+          id: 'add:cancel',
+          label: l.commonCancel,
+          onPressed: widget.close,
+        ),
       ],
     );
   }

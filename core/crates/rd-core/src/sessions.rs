@@ -21,7 +21,7 @@ use crate::Shared;
 use crate::account::Account;
 use crate::background::{self, ReportContext};
 use crate::error::Result;
-use crate::events::{CoreEvent, NoticeLevel};
+use crate::events::{CoreEvent, Notice, NoticeLevel};
 
 /// Starts the thread that turns platform signals into ended sessions. It
 /// stops when the core is dropped.
@@ -77,7 +77,9 @@ async fn handle_end(s: Arc<Shared>, ended: EndedSession) {
         tracing::warn!(game = game.0, error = %e, "session end work failed");
         s.events.notice(
             NoticeLevel::Error,
-            format!("The save of the last session could not be processed: {e}"),
+            Notice::SessionSaveFailed {
+                detail: e.to_string(),
+            },
         );
     }
     s.busy_dec();

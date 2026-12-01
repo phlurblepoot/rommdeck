@@ -1,17 +1,23 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/config.dart';
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/folder_tile.dart';
 import '../widgets/game_tile.dart';
 import '../widgets/rd_icon_view.dart';
+import '../widgets/shrink_to_fit.dart';
 import '../widgets/tile_clip.dart';
+import '../widgets/word_fit_text.dart';
 
 /// The nav id of a Home tile.
 String homeNavId(String tileId) => 'home:$tileId';
@@ -19,12 +25,12 @@ String homeNavId(String tileId) => 'home:$tileId';
 /// The nav group of Home's tiles.
 const homeGroup = 'home';
 
-String smartFolderName(HomeSmartFolder f) => switch (f) {
-  HomeSmartFolder.favorites => 'Favourites',
-  HomeSmartFolder.continuePlaying => 'Continue playing',
-  HomeSmartFolder.recentlyAdded => 'Recently added',
-  HomeSmartFolder.installed => 'Installed',
-  HomeSmartFolder.neverPlayed => 'Never played',
+String smartFolderName(AppLocalizations l, HomeSmartFolder f) => switch (f) {
+  HomeSmartFolder.favorites => l.smartFavourites,
+  HomeSmartFolder.continuePlaying => l.rowContinuePlaying,
+  HomeSmartFolder.recentlyAdded => l.rowRecentlyAdded,
+  HomeSmartFolder.installed => l.rowInstalled,
+  HomeSmartFolder.neverPlayed => l.smartNeverPlayed,
 };
 
 IconData smartFolderIcon(HomeSmartFolder f) => switch (f) {
@@ -44,13 +50,13 @@ Color smartFolderColor(RdColors c, HomeSmartFolder f) => switch (f) {
   HomeSmartFolder.neverPlayed => c.accentMid,
 };
 
-String widgetName(HomeWidgetKind k) => switch (k) {
-  HomeWidgetKind.continuePlaying => 'Continue playing',
-  HomeWidgetKind.recentlyPlayed => 'Recently played',
-  HomeWidgetKind.downloads => 'Downloads',
-  HomeWidgetKind.syncStatus => 'Sync status',
-  HomeWidgetKind.clock => 'Clock',
-  HomeWidgetKind.rommStats => 'RomM stats',
+String widgetName(AppLocalizations l, HomeWidgetKind k) => switch (k) {
+  HomeWidgetKind.continuePlaying => l.rowContinuePlaying,
+  HomeWidgetKind.recentlyPlayed => l.widgetRecentlyPlayed,
+  HomeWidgetKind.downloads => l.tabDownloads,
+  HomeWidgetKind.syncStatus => l.widgetSyncStatus,
+  HomeWidgetKind.clock => l.widgetClock,
+  HomeWidgetKind.rommStats => l.widgetRommStats,
 };
 
 IconData widgetIcon(HomeWidgetKind k) => switch (k) {
@@ -63,16 +69,16 @@ IconData widgetIcon(HomeWidgetKind k) => switch (k) {
 };
 
 /// What a tile is called (status pill, menus, the add picker).
-String tileName(HomeTileRef ref, HomeTileContent content) =>
+String tileName(AppLocalizations l, HomeTileRef ref, HomeTileContent content) =>
     switch ((ref, content)) {
       (_, HomeTileContent_Game(:final game)) => game.name,
-      (HomeTileRef_SmartFolder(:final folder), _) => smartFolderName(folder),
-      (HomeTileRef_Widget(:final widget), _) => widgetName(widget),
-      (_, HomeTileContent_Folder(:final folder)) => folder.name ?? 'Folder',
-      _ => 'Tile',
+      (HomeTileRef_SmartFolder(:final folder), _) => smartFolderName(l, folder),
+      (HomeTileRef_Widget(:final widget), _) => widgetName(l, widget),
+      (_, HomeTileContent_Folder(:final folder)) => folder.name ?? l.homeFolder,
+      _ => l.homeTile,
     };
 
-String gamesCount(int n) => n == 1 ? '1 game' : '$n games';
+String gamesCount(AppLocalizations l, int n) => l.gamesCount(n);
 
 /// The folder colour: the core's (platforms, collections) or the theme's.
 Color folderColor(RdColors c, HomeTileRef ref, HomeFolder folder) => switch ((
@@ -116,10 +122,13 @@ class HomeTileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final radius = context.tokens.layout.tileRadius(cellSide);
     final id = homeNavId(tile.id);
     // In edit mode A picks the tile up, or puts the grabbed one down.
-    final confirm = editing ? (grabbed ? 'Put down' : 'Move') : 'Open';
+    final confirm = editing
+        ? (grabbed ? l.homeEditPutDown : l.homeEditMove)
+        : l.hintOpen;
     final Widget child = switch (tile.content) {
       HomeTileContent_Game(:final game) => GameTileCard(
         tile: game,
@@ -135,8 +144,8 @@ class HomeTileView extends StatelessWidget {
       HomeTileContent_Folder(:final folder) => FolderTile(
         navId: id,
         group: homeGroup,
-        title: tileName(tile.tile, tile.content),
-        subtitle: gamesCount(folder.count),
+        title: tileName(l, tile.tile, tile.content),
+        subtitle: gamesCount(l, folder.count),
         color: folderColor(c, tile.tile, folder),
         slug: folder.slug,
         logoPath: folder.logoPath,
@@ -162,7 +171,13 @@ class HomeTileView extends StatelessWidget {
         radius: radius,
       ),
     };
-    if (!editing) return child;
+    // Tiles are fixed-size art: their captions grow to 1.5× at most, and
+    // the tile's semantics label carries the whole text (05 §5.10).
+    final clamped = MediaQuery.withClampedTextScaling(
+      maxScaleFactor: kCaptionTextScale,
+      child: child,
+    );
+    if (!editing) return clamped;
     return AnimatedScale(
       scale: grabbed ? 1.06 : 1,
       duration: context.motion.fast,
@@ -178,7 +193,7 @@ class HomeTileView extends StatelessWidget {
             ),
           ),
         ),
-        child: child,
+        child: clamped,
       ),
     );
   }
@@ -228,20 +243,25 @@ class HomeWidgetCard extends ConsumerWidget {
       _ => c.info,
     };
     final outline = tileOutline(context, Size.zero, radius: radius);
+    final l = context.l10n;
     final label = switch (widget) {
       HomeWidget_ContinuePlaying(:final game?) => game.name,
-      _ => widgetName(kind),
+      _ => widgetName(l, kind),
     };
     return NavFocusable(
       id: homeNavId(tile.id),
       group: homeGroup,
       label: label,
+      semanticLabel: a11yList(l, [
+        widgetName(l, kind),
+        ..._widgetFacts(l, widget),
+      ]),
       color: color,
       confirmLabel: editing
-          ? (grabbed ? 'Put down' : 'Move')
+          ? (grabbed ? l.homeEditPutDown : l.homeEditMove)
           : switch (widget) {
-              HomeWidget_ContinuePlaying(game: _?) => 'Play',
-              _ => 'Open',
+              HomeWidget_ContinuePlaying(game: _?) => l.gamePlay,
+              _ => l.hintOpen,
             },
       onConfirm: onOpen,
       onOptions: onOptions,
@@ -285,9 +305,9 @@ class HomeWidgetCard extends ConsumerWidget {
           ) =>
             _StatsCard(
               lines: [
-                gamesCount(games),
-                '$platforms platforms · $collections collections',
-                '$installed on this device',
+                gamesCount(l, games),
+                l.widgetPlatformsCollections(platforms, collections),
+                l.libraryOnThisDevice(installed),
               ],
               version: serverVersion,
               color: color,
@@ -297,6 +317,52 @@ class HomeWidgetCard extends ConsumerWidget {
     );
   }
 }
+
+/// What a widget card shows, for screen readers.
+List<String> _widgetFacts(AppLocalizations l, HomeWidget widget) =>
+    switch (widget) {
+      HomeWidget_ContinuePlaying(:final game?) => [gameSemanticLabel(l, game)],
+      HomeWidget_ContinuePlaying() => [l.widgetPickSomething],
+      HomeWidget_RecentlyPlayed(:final games) =>
+        games.isEmpty
+            ? [l.widgetNothingPlayed]
+            : [for (final g in games) g.name],
+      HomeWidget_Downloads(:final current) => [
+        current?.game.name ?? l.activityNothingDownloading,
+      ],
+      HomeWidget_SyncStatus(:final online, :final waiting, :final conflicts) =>
+        [_syncText(l, online: online, waiting: waiting, conflicts: conflicts)],
+      HomeWidget_Clock() => [
+        formatClock(l, DateTime.now()),
+        DateFormat.EEEE(l.localeName).format(DateTime.now()),
+      ],
+      HomeWidget_RommStats(
+        :final games,
+        :final platforms,
+        :final collections,
+        :final installed,
+        :final serverVersion,
+      ) =>
+        [
+          if (serverVersion != null) l.widgetRommVersion(serverVersion),
+          gamesCount(l, games),
+          l.widgetPlatformsCollections(platforms, collections),
+          l.libraryOnThisDevice(installed),
+        ],
+    };
+
+String _syncText(
+  AppLocalizations l, {
+  required bool online,
+  required int waiting,
+  required int conflicts,
+}) => conflicts > 0
+    ? l.widgetSaveConflicts(conflicts)
+    : waiting > 0
+    ? l.widgetWaitingToSync(waiting)
+    : !online
+    ? l.syncStateOffline
+    : l.widgetSavesSynced;
 
 /// A coloured card background with a soft gradient.
 class _Card extends StatelessWidget {
@@ -343,6 +409,7 @@ class _CardTitle extends StatelessWidget {
         Expanded(
           child: Text(
             text.toUpperCase(),
+            semanticsLabel: text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.text.labelMedium?.copyWith(
@@ -372,20 +439,30 @@ class _ContinueCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _CardTitle(RdIcons.sparkles, 'Continue playing'),
-            const Spacer(),
-            Text(
-              'Pick something to play',
-              style: context.text.headlineSmall?.copyWith(
-                color: c.onArt,
-                fontSize: (big ? 26 : 18) * context.tokens.fonts.displayTight,
-                height: 1.1,
+            _CardTitle(RdIcons.sparkles, context.l10n.rowContinuePlaying),
+            Expanded(
+              child: ShrinkToFit(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.l10n.widgetPickSomething,
+                      style: context.text.headlineSmall?.copyWith(
+                        color: c.onArt,
+                        fontSize:
+                            (big ? 26 : 18) * context.tokens.fonts.displayTight,
+                        height: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: RdSpace.xs),
+                    Text(
+                      context.l10n.widgetGamesShowUpHere,
+                      style: context.text.labelLarge?.copyWith(color: c.onArt),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: RdSpace.xs),
-            Text(
-              'Games you play show up here.',
-              style: context.text.labelLarge?.copyWith(color: c.onArt),
             ),
           ],
         ),
@@ -425,7 +502,10 @@ class _ContinueCard extends StatelessWidget {
               left: pad,
               top: pad,
               right: pad * 4,
-              child: const _CardTitle(RdIcons.playCircle, 'Continue playing'),
+              child: _CardTitle(
+                RdIcons.playCircle,
+                context.l10n.rowContinuePlaying,
+              ),
             ),
             Positioned(
               left: pad,
@@ -435,11 +515,9 @@ class _ContinueCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  WordFitText(
                     g.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.headlineSmall?.copyWith(
+                    style: context.text.headlineSmall!.copyWith(
                       color: c.onArt,
                       fontSize:
                           (s * (big ? 0.11 : 0.16)).clamp(16.0, 40.0) *
@@ -450,7 +528,10 @@ class _ContinueCard extends StatelessWidget {
                   if (big) ...[
                     const SizedBox(height: RdSpace.xs),
                     Text(
-                      '${g.platformName} · ${formatRelative(g.lastPlayed)}',
+                      context.l10n.widgetPlatformWhen(
+                        g.platformName,
+                        formatRelative(context.l10n, g.lastPlayed),
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.text.labelLarge?.copyWith(
@@ -482,14 +563,14 @@ class _RecentCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _CardTitle(RdIcons.history, 'Recently played'),
+          _CardTitle(RdIcons.history, context.l10n.widgetRecentlyPlayed),
           const SizedBox(height: RdSpace.sm),
           Expanded(
             child: games.isEmpty
                 ? Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      'Nothing played yet',
+                      context.l10n.widgetNothingPlayed,
                       style: context.text.labelLarge?.copyWith(color: c.onArt),
                     ),
                   )
@@ -556,19 +637,30 @@ class _DownloadsCard extends ConsumerWidget {
         children: [
           _CardTitle(
             RdIcons.download,
-            active > 1 ? 'Downloads · $active' : 'Downloads',
+            active > 1
+                ? context.l10n.widgetDownloadsCount(active)
+                : context.l10n.tabDownloads,
           ),
-          const Spacer(),
-          Text(
-            d?.game.name ?? 'Nothing downloading',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.text.titleMedium?.copyWith(color: c.onArt),
+          Expanded(
+            child: ShrinkToFit(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    d?.game.name ?? context.l10n.activityNothingDownloading,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleMedium?.copyWith(color: c.onArt),
+                  ),
+                  if (progress != null) ...[
+                    const SizedBox(height: RdSpace.sm),
+                    ProgressBar(value: progress, height: 6),
+                  ],
+                ],
+              ),
+            ),
           ),
-          if (progress != null) ...[
-            const SizedBox(height: RdSpace.sm),
-            ProgressBar(value: progress, height: 6),
-          ],
         ],
       ),
     );
@@ -591,30 +683,42 @@ class _SyncCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
-    final (icon, text) = conflicts > 0
-        ? (
-            RdIcons.warning,
-            conflicts == 1 ? '1 save conflict' : '$conflicts save conflicts',
-          )
+    final text = _syncText(
+      context.l10n,
+      online: online,
+      waiting: waiting,
+      conflicts: conflicts,
+    );
+    final icon = conflicts > 0
+        ? RdIcons.warning
         : waiting > 0
-        ? (RdIcons.upload, '$waiting waiting to sync')
+        ? RdIcons.upload
         : !online
-        ? (RdIcons.cloudOff, 'Offline')
-        : (RdIcons.synced, 'Saves synced');
+        ? RdIcons.cloudOff
+        : RdIcons.synced;
     return _Card(
       color: color,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CardTitle(RdIcons.sync, 'Sync'),
-          const Spacer(),
-          RdIconView(icon, color: c.onArt, size: 30),
-          const SizedBox(height: RdSpace.xs),
-          Text(
-            text,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: context.text.titleSmall?.copyWith(color: c.onArt),
+          _CardTitle(RdIcons.sync, context.l10n.activitySync),
+          Expanded(
+            child: ShrinkToFit(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RdIconView(icon, color: c.onArt, size: 30),
+                  const SizedBox(height: RdSpace.xs),
+                  Text(
+                    text,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleSmall?.copyWith(color: c.onArt),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -634,16 +738,6 @@ class _ClockCard extends StatefulWidget {
 class _ClockCardState extends State<_ClockCard> {
   late Timer _timer;
   DateTime _now = DateTime.now();
-
-  static const _days = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
 
   @override
   void initState() {
@@ -671,7 +765,7 @@ class _ClockCardState extends State<_ClockCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              formatClock(_now),
+              formatClock(context.l10n, _now),
               style: context.text.displaySmall?.copyWith(
                 color: c.onArt,
                 fontSize: 40 * context.tokens.fonts.displayTight,
@@ -679,7 +773,7 @@ class _ClockCardState extends State<_ClockCard> {
               ),
             ),
             Text(
-              _days[_now.weekday - 1],
+              DateFormat.EEEE(context.l10n.localeName).format(_now),
               style: context.text.labelLarge?.copyWith(color: c.onArt),
             ),
           ],
@@ -710,16 +804,27 @@ class _StatsCard extends StatelessWidget {
         children: [
           _CardTitle(
             RdIcons.server,
-            version == null ? 'RomM' : 'RomM $version',
+            version == null
+                ? context.l10n.widgetRomm
+                : context.l10n.widgetRommVersion(version!),
           ),
-          const Spacer(),
-          for (final l in lines)
-            Text(
-              l,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.labelLarge?.copyWith(color: c.onArt),
+          Expanded(
+            child: ShrinkToFit(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final l in lines)
+                    Text(
+                      l,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.labelLarge?.copyWith(color: c.onArt),
+                    ),
+                ],
+              ),
             ),
+          ),
         ],
       ),
     );

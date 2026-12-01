@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../keyboard/keyboard_layout.dart';
+import '../l10n/l10n.dart';
 import '../keyboard/on_screen_keyboard.dart';
 import '../theme/tokens.dart';
 import '../widgets/rd_icon_view.dart';
@@ -155,7 +156,7 @@ class NavTextFieldState extends State<NavTextField> {
       id: widget.id,
       group: widget.group,
       label: widget.label ?? widget.hint,
-      confirmLabel: 'Type',
+      confirmLabel: context.l10n.hintType,
       onConfirm: widget.onSubmitted == null
           ? null
           : () => _submit(widget.controller.text),

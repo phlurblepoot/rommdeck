@@ -30,6 +30,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Strings live in ARB files (lib/l10n, design 05 §5.10); gen-l10n makes
+  # AppLocalizations from them (l10n.yaml).
+  flutter_localizations:
+    sdk: flutter
+  intl: any
   material_ui: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.
@@ -72,12 +77,16 @@ dev_dependencies:
     sdk: flutter
   freezed: ^4.0.3
   build_runner: ^2.17.1
+  # test/l10n/hardcoded_strings_test.dart reads lib/ with the Dart parser.
+  analyzer: any
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
 flutter:
+  # Generates AppLocalizations from lib/l10n/*.arb (l10n.yaml).
+  generate: true
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

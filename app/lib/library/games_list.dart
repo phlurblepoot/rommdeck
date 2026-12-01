@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../core/config.dart';
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/cover_art.dart';
@@ -39,8 +41,10 @@ class GamesList extends ConsumerStatefulWidget {
   final String storageId;
   final bool autofocus;
 
-  /// A row's height, gap included.
-  static const rowExtent = 76.0;
+  /// A row's height, gap included: 76 at 1×, growing with the text scale
+  /// (05 §5.10) so the name and its detail line fit.
+  static double rowExtent(BuildContext context) =>
+      36 + MediaQuery.textScalerOf(context).scale(40);
 
   /// The details pane shows from this width.
   static const paneFrom = 760.0;
@@ -77,7 +81,10 @@ class _GamesListState extends ConsumerState<GamesList>
     scrollToOffset(
       context,
       _scroll,
-      math.max(0, index * GamesList.rowExtent - GamesList.rowExtent),
+      math.max(
+        0,
+        index * GamesList.rowExtent(context) - GamesList.rowExtent(context),
+      ),
     );
     final pager = pagerOf(ref, widget.query);
     focusIndexWhenBuilt(
@@ -105,7 +112,7 @@ class _GamesListState extends ConsumerState<GamesList>
         RdSpace.xl,
         RdSpace.xl,
       ),
-      itemExtent: GamesList.rowExtent,
+      itemExtent: GamesList.rowExtent(context),
       scrollCacheExtent: const ScrollCacheExtent.viewport(0.5),
       itemCount: total,
       itemBuilder: (context, i) {
@@ -174,12 +181,18 @@ class _ListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final color = Color(tile.color);
     return NavFocusable(
       id: 'game:${tile.id}',
       label: tile.name,
+      semanticLabel: a11yList(l, [
+        gameSemanticLabel(l, tile),
+        if (tile.lastPlayed != null)
+          l.libraryPlayedWhen(formatWhen(l, tile.lastPlayed)),
+      ]),
       color: color,
-      confirmLabel: 'Open',
+      confirmLabel: l.hintOpen,
       onConfirm: onOpen,
       onOptions: onOptions,
       autofocus: autofocus,
@@ -222,7 +235,10 @@ class _ListRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${tile.platformName} · ${installLabel(tile.install)}',
+                    l.libraryPlatformAndState(
+                      tile.platformName,
+                      installLabel(l, tile.install),
+                    ),
                     style: context.text.bodySmall?.copyWith(color: c.textMuted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -244,7 +260,11 @@ class _ListRow extends StatelessWidget {
             SizedBox(
               width: 104,
               child: Text(
-                tile.lastPlayed == null ? '' : formatRelative(tile.lastPlayed),
+                tile.lastPlayed == null
+                    ? ''
+                    : formatRelative(l, tile.lastPlayed),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
                 style: context.text.bodySmall?.copyWith(color: c.textMuted),
               ),
@@ -370,27 +390,33 @@ class _Details extends ConsumerWidget {
             runSpacing: RdSpace.sm,
             children: [
               StatChip(
-                playtimeLine(summary?.playtimeMinutes ?? 0),
+                playtimeLine(context.l10n, summary?.playtimeMinutes ?? 0),
                 icon: RdIcons.timer,
               ),
               StatChip(
-                saveStatusLabel(save),
+                saveStatusLabel(context.l10n, save),
                 icon: saveStatusIcon(save),
                 color: saveStatusColor(c, save),
               ),
               if (summary?.lastSynced != null)
                 StatChip(
-                  'Synced ${formatRelative(summary!.lastSynced)}',
+                  context.l10n.librarySyncedWhen(
+                    formatWhen(context.l10n, summary!.lastSynced),
+                  ),
                   icon: RdIcons.clock,
                 ),
               StatChip(
-                installLabel(t.install),
+                installLabel(context.l10n, t.install),
                 icon: t.install is InstallStatus_Installed
                     ? RdIcons.installed
                     : RdIcons.cloud,
               ),
               if (t.favorite)
-                StatChip('Favourite', icon: RdIcons.heart, color: c.favorite),
+                StatChip(
+                  context.l10n.gameFavourite,
+                  icon: RdIcons.heart,
+                  color: c.favorite,
+                ),
             ],
           ),
           if (summary?.summary != null) ...[

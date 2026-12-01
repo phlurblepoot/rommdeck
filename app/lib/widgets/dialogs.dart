@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
@@ -23,7 +24,7 @@ Future<T?> showRdDialog<T>(
   return showGeneralDialog<T>(
     context: navigator.context,
     barrierDismissible: dismissible,
-    barrierLabel: 'Close',
+    barrierLabel: context.l10n.hintClose,
     barrierColor: context.rd.scrim,
     transitionDuration: context.motion.medium,
     pageBuilder: (dialogContext, _, _) {
@@ -172,7 +173,7 @@ Future<bool> confirmDialog(
   required String message,
   required String confirmLabel,
   IconData icon = RdIcons.help,
-  String cancelLabel = 'Cancel',
+  String? cancelLabel,
   bool danger = false,
 }) async {
   final result = await showRdDialog<bool>(
@@ -186,7 +187,7 @@ Future<bool> confirmDialog(
       actions: [
         RdButton(
           id: 'cancel',
-          label: cancelLabel,
+          label: cancelLabel ?? context.l10n.commonCancel,
           onPressed: () => close(false),
         ),
         RdButton(
@@ -222,7 +223,7 @@ Future<void> infoDialog(
       actions: [
         RdButton(
           id: 'ok',
-          label: 'OK',
+          label: context.l10n.commonOk,
           kind: RdButtonKind.primary,
           autofocus: true,
           onPressed: close,

@@ -190,13 +190,13 @@ void main() {
     );
     await settle(tester);
 
-    expect(nav.focusId('sounds:On'), isTrue);
+    expect(nav.focusId('sounds:true'), isTrue);
     await press(tester, LogicalKeyboardKey.enter);
     expect(bridge.prefs.sounds, isTrue);
     expect(container.read(appearanceProvider).prefs.sounds, isTrue);
     expect(player.log, ['start 16']);
 
-    expect(nav.focusId('sound-volume:40%'), isTrue);
+    expect(nav.focusId('sound-volume:0.4'), isTrue);
     await press(tester, LogicalKeyboardKey.enter);
     expect(bridge.prefs.soundVolume, 0.4);
     expect(player.played.last, (UiSound.toggle, 0.4));

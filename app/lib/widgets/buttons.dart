@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import 'rd_icon_view.dart';
@@ -26,6 +27,7 @@ class RdButton extends StatelessWidget {
     this.expand = false,
     this.trailing,
     this.navLabel,
+    this.semanticLabel,
   });
 
   final String id;
@@ -33,6 +35,9 @@ class RdButton extends StatelessWidget {
 
   /// What the status bar shows while focused; defaults to [label].
   final String? navLabel;
+
+  /// What screen readers say; defaults to [label].
+  final String? semanticLabel;
   final IconData? icon;
   final VoidCallback? onPressed;
   final RdButtonKind kind;
@@ -77,6 +82,8 @@ class RdButton extends StatelessWidget {
       id: id,
       group: group,
       label: navLabel ?? label,
+      semanticLabel: semanticLabel ?? label,
+      enabled: enabled,
       confirmLabel: label,
       onConfirm: onPressed,
       autofocus: autofocus,
@@ -85,7 +92,8 @@ class RdButton extends StatelessWidget {
       child: Opacity(
         opacity: enabled ? 1 : 0.5,
         child: Container(
-          height: height,
+          // Grows with the text scale (05 §5.10).
+          constraints: BoxConstraints(minHeight: height),
           padding: EdgeInsets.symmetric(
             horizontal: large ? RdSpace.xl : RdSpace.lg + 2,
           ),
@@ -141,6 +149,7 @@ class RdIconButton extends StatelessWidget {
       id: id,
       group: group,
       label: label,
+      enabled: onPressed != null,
       confirmLabel: label,
       onConfirm: onPressed,
       focusScale: 1.1,
@@ -185,14 +194,17 @@ class RdToggleChip extends StatelessWidget {
       id: id,
       group: group,
       label: label,
-      confirmLabel: selected ? 'Turn off' : 'Turn on',
+      toggled: selected,
+      confirmLabel: selected
+          ? context.l10n.hintTurnOff
+          : context.l10n.hintTurnOn,
       onConfirm: () => onChanged(!selected),
       confirmSound: UiSound.toggle,
       focusScale: 1.06,
       radius: pillRadius(context, 40),
       child: AnimatedContainer(
         duration: context.motion.fast,
-        height: 40,
+        constraints: const BoxConstraints(minHeight: 40),
         padding: const EdgeInsets.symmetric(horizontal: RdSpace.lg),
         decoration: BoxDecoration(
           color: selected ? null : c.chip,
@@ -247,17 +259,18 @@ class RdSegmented<T> extends StatelessWidget {
         children: [
           for (final (value, label, icon) in options)
             NavFocusable(
-              id: '$idPrefix:$label',
+              id: '$idPrefix:$value',
               group: group,
               label: label,
-              confirmLabel: 'Choose',
+              selected: value == selected,
+              confirmLabel: context.l10n.hintChoose,
               onConfirm: () => onChanged(value),
               confirmSound: UiSound.toggle,
               focusScale: 1.08,
               radius: pillRadius(context, 38),
               child: AnimatedContainer(
                 duration: context.motion.fast,
-                height: 38,
+                constraints: const BoxConstraints(minHeight: 38),
                 padding: const EdgeInsets.symmetric(horizontal: RdSpace.md),
                 decoration: BoxDecoration(
                   gradient: value == selected ? context.rd.accent : null,

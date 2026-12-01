@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_text_field.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
@@ -199,7 +201,11 @@ class _TextPromptState extends State<_TextPrompt> {
       onSubmitted: (v) => widget.close(v),
     ),
     actions: [
-      RdButton(id: 'cancel', label: 'Cancel', onPressed: widget.close),
+      RdButton(
+        id: 'cancel',
+        label: context.l10n.commonCancel,
+        onPressed: widget.close,
+      ),
       RdButton(
         id: 'prompt-ok',
         label: widget.confirmLabel,
@@ -218,16 +224,16 @@ Future<void> showRenameDevice(
   required String current,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
+  final l = context.l10n;
   final name = await showTextPrompt(
     context,
     scopeId: 'dialog/rename-device',
-    title: 'Rename this device',
+    title: l.renameTitle,
     icon: RdIcons.devices,
-    message:
-        'RomM shows this name in its list of devices, and on saves made here.',
-    label: 'Device name',
-    hint: 'Living room PC',
-    confirmLabel: 'Rename',
+    message: l.renameMessage,
+    label: l.renameLabel,
+    hint: l.renameHint,
+    confirmLabel: l.renameConfirm,
     initial: current,
   );
   if (name == null || name.trim().isEmpty || name.trim() == current) return;
@@ -236,11 +242,19 @@ Future<void> showRenameDevice(
     final r = await container.read(bridgeProvider).renameDevice(name.trim());
     container.invalidate(settingsProvider);
     if (r.onServer) {
-      toast.show(NoticeLevel.success, 'Renamed to ${r.name} here and in RomM');
+      toast.showText(NoticeLevel.success, (l) => l.renameDone(r.name));
     } else {
-      toast.show(NoticeLevel.warning, r.message ?? 'Renamed on this device');
+      toast.showText(
+        NoticeLevel.warning,
+        (l) => r.error == null
+            ? l.renameHereOnly
+            : l.renameHereOnlyDetail(r.error!),
+      );
     }
   } catch (e) {
-    toast.show(NoticeLevel.error, 'Could not rename this device: $e');
+    toast.showText(
+      NoticeLevel.error,
+      (l) => l.errorCouldNotRename(describeError(e)),
+    );
   }
 }

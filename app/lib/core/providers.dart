@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/input_mode.dart';
 import '../nav/nav_controller.dart';
 import '../shell/shell_state.dart';
@@ -290,11 +292,13 @@ final conflictPromptProvider =
 
 @immutable
 class ToastMessage {
-  const ToastMessage(this.id, this.level, this.message);
+  const ToastMessage(this.id, this.level, this.text);
 
   final int id;
   final NoticeLevel level;
-  final String message;
+
+  /// Worded when drawn, in the language shown (05 §5.10).
+  final LocalizedText text;
 }
 
 class ToastNotifier extends Notifier<List<ToastMessage>> {
@@ -303,8 +307,13 @@ class ToastNotifier extends Notifier<List<ToastMessage>> {
   @override
   List<ToastMessage> build() => const [];
 
-  void show(NoticeLevel level, String message) {
-    final toast = ToastMessage(_next++, level, message);
+  /// A message already worded (from a widget's `context.l10n`).
+  void show(NoticeLevel level, String message) =>
+      showText(level, (_) => message);
+
+  /// A message worded when it is drawn (code without a context).
+  void showText(NoticeLevel level, LocalizedText text) {
+    final toast = ToastMessage(_next++, level, text);
     // Keep at most three on screen.
     final list = [...state, toast];
     state = list.length > 3 ? list.sublist(list.length - 3) : list;
@@ -373,7 +382,7 @@ class EventRouter {
         // the notice (and the `download_done` sound, `UiSounds`).
         ref
             .read(toastProvider.notifier)
-            .show(NoticeLevel.success, '$gameName is ready to play');
+            .showText(NoticeLevel.success, (l) => l.toastGameReady(gameName));
       case AppEvent_SyncChanged(:final gameId):
         if (gameId != null) {
           ref.invalidate(gameDetailProvider(gameId));
@@ -388,9 +397,9 @@ class EventRouter {
         if (conflict.context == 'background') {
           ref
               .read(toastProvider.notifier)
-              .show(
+              .showText(
                 NoticeLevel.warning,
-                'Save conflict in ${conflict.gameName}',
+                (l) => l.toastSaveConflict(conflict.gameName),
               );
         } else {
           ref.read(conflictPromptProvider.notifier).ask(conflict);
@@ -401,8 +410,10 @@ class EventRouter {
         ref.read(sessionProvider.notifier).end(gameId);
         ref.invalidate(gameDetailProvider(gameId));
         ref.read(homeEpochProvider.notifier).bump();
-      case AppEvent_Notice(:final level, :final message):
-        ref.read(toastProvider.notifier).show(level, message);
+      case AppEvent_Notice(:final level, :final notice):
+        ref
+            .read(toastProvider.notifier)
+            .showText(level, (l) => noticeText(l, notice));
       case AppEvent_Nav(:final action):
         InputModes.note(InputMode.controller);
         ref.read(navControllerProvider).handle(navCommandFor(action));

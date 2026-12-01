@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_text_field.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
@@ -127,7 +129,9 @@ class _PairStepState extends ConsumerState<PairStep> {
       _schedule(generation);
     } catch (e) {
       if (mounted && generation == _generation) {
-        setState(() => _pairState = PairState.failed(message: '$e'));
+        setState(
+          () => _pairState = PairState.failed(message: describeError(e)),
+        );
       }
     }
   }
@@ -147,7 +151,7 @@ class _PairStepState extends ConsumerState<PairStep> {
     try {
       state = await _bridge.pairPoll();
     } catch (e) {
-      state = PairState.failed(message: '$e');
+      state = PairState.failed(message: describeError(e));
     }
     // Cancelled or a new code meanwhile: this answer is not wanted.
     if (!mounted || generation != _generation) return;
@@ -166,7 +170,7 @@ class _PairStepState extends ConsumerState<PairStep> {
         _countdown?.cancel();
         ref
             .read(toastProvider.notifier)
-            .show(NoticeLevel.success, 'Connected to RomM as $username');
+            .showText(NoticeLevel.success, (l) => l.pairConnectedAs(username));
         await ref.read(statusProvider.notifier).refresh();
         widget.onPaired();
       default:
@@ -177,7 +181,7 @@ class _PairStepState extends ConsumerState<PairStep> {
   Future<void> _connectWithToken() async {
     final token = _token.text.trim();
     if (token.isEmpty) {
-      setState(() => _error = 'Paste a client API token from RomM.');
+      setState(() => _error = context.l10n.pairPasteToken);
       return;
     }
     setState(() {
@@ -192,17 +196,17 @@ class _PairStepState extends ConsumerState<PairStep> {
         _approved = true;
         ref
             .read(toastProvider.notifier)
-            .show(NoticeLevel.success, 'Connected to RomM');
+            .showText(NoticeLevel.success, (l) => l.pairConnected);
         ref.read(statusProvider.notifier).set(status);
         widget.onPaired();
       } else {
-        setState(() => _error = 'RomM did not accept that token.');
+        setState(() => _error = context.l10n.pairTokenRefused);
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = 'RomM did not accept that token: $e';
+          _error = context.l10n.pairTokenRefusedDetail(describeError(e));
         });
       }
     }
@@ -214,6 +218,7 @@ class _PairStepState extends ConsumerState<PairStep> {
 
   Widget _qrView(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final code = _code;
     final state = _pairState;
     final remaining = _expiresAt?.difference(DateTime.now());
@@ -223,44 +228,34 @@ class _PairStepState extends ConsumerState<PairStep> {
       Color statusColor,
       bool problem,
     ) = switch (state) {
-      null => (
-        'Asking RomM for a code…',
-        RdIcons.hourglass,
-        c.textMuted,
-        false,
-      ),
+      null => (l.pairAskingCode, RdIcons.hourglass, c.textMuted, false),
       PairState_Pending() => (
-        'Waiting for approval${remaining == null || remaining.isNegative ? '' : ' · code expires in ${remaining.inMinutes}:${(remaining.inSeconds % 60).toString().padLeft(2, '0')}'}',
+        remaining == null || remaining.isNegative
+            ? l.pairWaiting
+            : l.pairWaitingExpires(
+                '${remaining.inMinutes}:'
+                '${(remaining.inSeconds % 60).toString().padLeft(2, '0')}',
+              ),
         RdIcons.hourglass,
         c.textMuted,
         false,
       ),
       PairState_Approved(:final username) => (
-        'Approved. Signed in as $username',
+        l.pairApproved(username),
         RdIcons.checkCircle,
         c.success,
         false,
       ),
-      PairState_Denied() => (
-        'The request was denied in RomM.',
-        RdIcons.ban,
-        c.danger,
-        true,
-      ),
-      PairState_Expired() => (
-        'This code expired.',
-        RdIcons.timerOff,
-        c.warning,
-        true,
-      ),
+      PairState_Denied() => (l.pairDenied, RdIcons.ban, c.danger, true),
+      PairState_Expired() => (l.pairExpired, RdIcons.timerOff, c.warning, true),
       PairState_Failed(:final message) => (
-        'Pairing failed: $message',
+        l.pairFailed(message),
         RdIcons.error,
         c.danger,
         true,
       ),
       PairState_Cancelled() => (
-        'Pairing cancelled.',
+        l.pairCancelled,
         RdIcons.close,
         c.textMuted,
         true,
@@ -290,7 +285,7 @@ class _PairStepState extends ConsumerState<PairStep> {
                   dataModuleShape: QrDataModuleShape.square,
                   color: Color(0xFF151A2D),
                 ),
-                semanticsLabel: 'Pairing QR code',
+                semanticsLabel: l.pairQrCode,
               ),
             ),
     );
@@ -299,7 +294,7 @@ class _PairStepState extends ConsumerState<PairStep> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'Scan with your phone, or open',
+          l.pairScanOrOpen,
           style: context.text.bodyLarge?.copyWith(color: c.textMuted),
         ),
         SelectableText(
@@ -308,7 +303,7 @@ class _PairStepState extends ConsumerState<PairStep> {
         ),
         const SizedBox(height: RdSpace.lg),
         Text(
-          'and enter this code',
+          l.pairEnterCode,
           style: context.text.bodyLarge?.copyWith(color: c.textMuted),
         ),
         const SizedBox(height: RdSpace.xs),
@@ -326,9 +321,16 @@ class _PairStepState extends ConsumerState<PairStep> {
             RdIconView(statusIcon, size: 20, color: statusColor),
             const SizedBox(width: RdSpace.sm),
             Expanded(
-              child: Text(
-                statusText,
-                style: context.text.bodyMedium?.copyWith(color: statusColor),
+              // Screen readers hear the pairing's state as it changes; the
+              // countdown is left out so it is not read every second.
+              child: Semantics(
+                liveRegion: true,
+                label: state is PairState_Pending ? l.pairWaiting : statusText,
+                excludeSemantics: true,
+                child: Text(
+                  statusText,
+                  style: context.text.bodyMedium?.copyWith(color: statusColor),
+                ),
               ),
             ),
           ],
@@ -341,9 +343,8 @@ class _PairStepState extends ConsumerState<PairStep> {
       mainAxisSize: MainAxisSize.min,
       children: [
         StepTitle(
-          'Pair with RomM',
-          'Approve RommDeck from a phone or computer that is signed in to '
-              'RomM${check == null ? '' : ' (RomM ${check.version})'}.',
+          l.pairTitle,
+          check == null ? l.pairIntro : l.pairIntroVersion(check.version),
         ),
         const SizedBox(height: RdSpace.xl),
         LayoutBuilder(
@@ -368,21 +369,21 @@ class _PairStepState extends ConsumerState<PairStep> {
           children: [
             RdButton(
               id: 'cancel-pairing',
-              label: 'Cancel',
+              label: l.commonCancel,
               icon: RdIcons.close,
               kind: RdButtonKind.ghost,
               onPressed: _cancel,
             ),
             RdButton(
               id: 'token',
-              label: 'Use a token instead',
+              label: l.pairUseToken,
               icon: RdIcons.key,
               kind: RdButtonKind.ghost,
               onPressed: () => widget.onUseToken(true),
             ),
             RdButton(
               id: 'new-code',
-              label: problem ? 'Get a new code' : 'New code',
+              label: problem ? l.pairGetNewCode : l.pairNewCode,
               icon: RdIcons.refresh,
               kind: problem ? RdButtonKind.primary : RdButtonKind.secondary,
               autofocus: true,
@@ -395,22 +396,18 @@ class _PairStepState extends ConsumerState<PairStep> {
   }
 
   Widget _tokenView(BuildContext context) {
+    final l = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const StepTitle(
-          'Use a token',
-          'In RomM, open your profile, create a client API token, and paste '
-              'it here.',
-          icon: RdIcons.key,
-        ),
+        StepTitle(l.pairTokenTitle, l.pairTokenIntro, icon: RdIcons.key),
         const SizedBox(height: RdSpace.xl),
         NavTextField(
           id: 'token-field',
           controller: _token,
-          hint: 'rmm_…',
-          label: 'API token',
+          hint: l.pairTokenHint,
+          label: l.pairTokenLabel,
           icon: RdIcons.key,
           obscure: true,
           autofocus: true,
@@ -422,13 +419,13 @@ class _PairStepState extends ConsumerState<PairStep> {
           children: [
             RdButton(
               id: 'qr',
-              label: 'Pair with a code',
+              label: l.pairWithCode,
               kind: RdButtonKind.ghost,
               onPressed: () => widget.onUseToken(false),
             ),
             RdButton(
               id: 'connect',
-              label: 'Connect',
+              label: l.pairConnect,
               icon: RdIcons.link,
               kind: RdButtonKind.primary,
               large: true,

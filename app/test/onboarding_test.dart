@@ -126,7 +126,7 @@ void main() {
     await tapText(tester, 'Choose another folder…');
     expect(platform.picks, 1);
     expect(
-      find.text("Emulators can't open games in this folder."),
+      find.textContaining("Emulators can't open games in this folder"),
       findsOneWidget,
     );
     // Not usable: nothing is added.

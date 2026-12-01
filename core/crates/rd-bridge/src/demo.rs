@@ -181,7 +181,7 @@ pub(crate) fn simulate_session(id: i64) {
         session_running(false);
         emit(AppEvent::Notice {
             level: NoticeLevel::Success,
-            message: "Save synced to RomM".into(),
+            notice: Notice::SaveUploaded,
         });
     });
 }
@@ -666,19 +666,9 @@ impl DemoBackend {
             }
             c
         };
-        let message = match choice {
-            ConflictChoiceDto::KeepMine => {
-                "Kept this device's save; the other is in the save history"
-            }
-            ConflictChoiceDto::UseTheirs => {
-                "Using the save from Desktop PC; yours is in the save history"
-            }
-            ConflictChoiceDto::KeepBoth => "Kept both: your save is now a separate playthrough",
-            ConflictChoiceDto::PlayWithoutSync => "Playing without syncing",
-        };
         emit(AppEvent::Notice {
             level: NoticeLevel::Info,
-            message: message.into(),
+            notice: Notice::ConflictAnswered { choice },
         });
         emit(AppEvent::SyncChanged {
             game_id: Some(conflict.game_id),

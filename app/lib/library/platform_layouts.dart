@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../home/home_tiles.dart'
     show gamesCount, smartFolderColor, smartFolderName;
 import '../nav/nav_widgets.dart';
@@ -13,6 +15,7 @@ import '../widgets/cover_art.dart';
 import '../widgets/folder_tile.dart';
 import '../widgets/rd_icon_view.dart';
 import '../widgets/section.dart';
+import '../widgets/shrink_to_fit.dart';
 import '../widgets/tile_clip.dart';
 import 'library_widgets.dart';
 
@@ -61,9 +64,9 @@ class LibraryEntry {
 
   bool get isPlatform => slug != null;
 
-  String get subtitle => installed == null
-      ? gamesCount(count)
-      : '${gamesCount(count)} · $installed installed';
+  String subtitle(AppLocalizations l) => installed == null
+      ? gamesCount(l, count)
+      : l.libraryGamesInstalled(gamesCount(l, count), installed!);
 }
 
 IconData smartIcon(HomeSmartFolder f) => switch (f) {
@@ -76,27 +79,32 @@ IconData smartIcon(HomeSmartFolder f) => switch (f) {
 
 /// The folders as entries: All games and the smart folders, then the
 /// collections.
-List<LibraryEntry> folderEntries(RdColors c, LibraryFolders f) => [
-  for (final folder in [...f.smart, ...f.collections]) _folderEntry(c, folder),
+List<LibraryEntry> folderEntries(
+  AppLocalizations l,
+  RdColors c,
+  LibraryFolders f,
+) => [
+  for (final folder in [...f.smart, ...f.collections])
+    _folderEntry(l, c, folder),
 ];
 
-LibraryEntry _folderEntry(RdColors c, LibraryFolder f) {
+LibraryEntry _folderEntry(AppLocalizations l, RdColors c, LibraryFolder f) {
   final (key, title, color, icon) = switch (f.kind) {
     LibraryFolderKind_AllGames() => (
       'folder:all',
-      'All games',
+      l.rowAllGames,
       c.accentEnd,
       RdIcons.apps,
     ),
     LibraryFolderKind_Smart(:final folder) => (
       'folder:${folder.name}',
-      smartFolderName(folder),
+      smartFolderName(l, folder),
       smartFolderColor(c, folder),
       smartIcon(folder),
     ),
     LibraryFolderKind_Collection(:final collectionId, :final smart) => (
       '${smart ? 'smart-collection' : 'collection'}:$collectionId',
-      f.name ?? 'Collection',
+      f.name ?? l.libraryCollection,
       f.color == null ? c.accentMid : Color(f.color!),
       smart ? RdIcons.sparkles : RdIcons.library,
     ),
@@ -170,7 +178,7 @@ class EntryTile extends StatelessWidget {
     navId: entry.key,
     group: group,
     title: entry.title,
-    subtitle: entry.subtitle,
+    subtitle: entry.subtitle(context.l10n),
     color: entry.color,
     slug: entry.slug,
     logoPath: entry.logoPath,
@@ -208,9 +216,11 @@ class PlatformsGrid extends StatelessWidget {
           slivers: [
             SliverToBoxAdapter(child: header),
             if (data.folders.isNotEmpty) ...[
-              const SliverPadding(
-                padding: EdgeInsets.fromLTRB(pad, RdSpace.md, pad, 0),
-                sliver: SliverToBoxAdapter(child: SectionHeader('Folders')),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(pad, RdSpace.md, pad, 0),
+                sliver: SliverToBoxAdapter(
+                  child: SectionHeader(context.l10n.libraryFolders),
+                ),
               ),
               SliverToBoxAdapter(
                 child: SizedBox(
@@ -235,9 +245,11 @@ class PlatformsGrid extends StatelessWidget {
                 ),
               ),
             ],
-            const SliverPadding(
-              padding: EdgeInsets.fromLTRB(pad, gap + 8, pad, 0),
-              sliver: SliverToBoxAdapter(child: SectionHeader('Platforms')),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(pad, gap + 8, pad, 0),
+              sliver: SliverToBoxAdapter(
+                child: SectionHeader(context.l10n.libraryPlatforms),
+              ),
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(pad, 0, pad, pad),
@@ -425,8 +437,12 @@ class _FolderChip extends StatelessWidget {
       id: entry.key,
       group: foldersGroup,
       label: entry.title,
+      semanticLabel: a11yList(context.l10n, [
+        entry.title,
+        entry.subtitle(context.l10n),
+      ]),
       color: entry.color,
-      confirmLabel: 'Open',
+      confirmLabel: context.l10n.hintOpen,
       onConfirm: onOpen,
       radius: context.radii.pill,
       focusScale: 1.05,
@@ -482,8 +498,12 @@ class _ShowcaseCard extends ConsumerWidget {
           id: entry.key,
           group: platformsGroup,
           label: entry.title,
+          semanticLabel: a11yList(context.l10n, [
+            entry.title,
+            entry.subtitle(context.l10n),
+          ]),
           color: entry.color,
-          confirmLabel: 'Open',
+          confirmLabel: context.l10n.hintOpen,
           onConfirm: onOpen,
           autofocus: autofocus,
           radius: outline.radius,
@@ -547,13 +567,15 @@ class _ShowcaseCard extends ConsumerWidget {
                         spacing: RdSpace.sm,
                         children: [
                           StatChip(
-                            gamesCount(entry.count),
+                            gamesCount(context.l10n, entry.count),
                             icon: RdIcons.gamepad,
                             onArt: true,
                           ),
                           if (entry.installed != null)
                             StatChip(
-                              '${entry.installed} installed',
+                              context.l10n.libraryInstalledCount(
+                                entry.installed!,
+                              ),
                               icon: RdIcons.installed,
                               onArt: true,
                             ),
@@ -710,9 +732,9 @@ class PlatformsXmb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <Object>[
-      if (data.folders.isNotEmpty) 'Folders',
+      if (data.folders.isNotEmpty) context.l10n.libraryFolders,
       ...data.folders,
-      if (data.platforms.isNotEmpty) 'Platforms',
+      if (data.platforms.isNotEmpty) context.l10n.libraryPlatforms,
       ...data.platforms,
     ];
     final first = items.whereType<LibraryEntry>().firstOrNull;
@@ -750,11 +772,15 @@ class PlatformsXmb extends StatelessWidget {
                               bottom: RdSpace.sm,
                               left: RdSpace.xs,
                             ),
-                            child: Text(
-                              title.toUpperCase(),
-                              style: context.text.labelMedium?.copyWith(
-                                color: context.rd.textMuted,
-                                letterSpacing: 1.1,
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                title.toUpperCase(),
+                                semanticsLabel: title,
+                                style: context.text.labelMedium?.copyWith(
+                                  color: context.rd.textMuted,
+                                  letterSpacing: 1.1,
+                                ),
                               ),
                             ),
                           ),
@@ -802,8 +828,12 @@ class _XmbRow extends StatelessWidget {
         id: entry.key,
         group: entry.isPlatform ? platformsGroup : foldersGroup,
         label: entry.title,
+        semanticLabel: a11yList(context.l10n, [
+          entry.title,
+          entry.subtitle(context.l10n),
+        ]),
         color: entry.color,
-        confirmLabel: 'Open',
+        confirmLabel: context.l10n.hintOpen,
         onConfirm: onOpen,
         autofocus: autofocus,
         radius: context.radii.md,
@@ -946,64 +976,77 @@ class _XmbFocused extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  SizedBox.square(
-                    dimension: icon,
-                    child: _EntryIcon(entry: e),
-                  ),
-                  const SizedBox(width: RdSpace.xl),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          e.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.displaySmall?.copyWith(
-                            fontFamily: context.tokens.fonts.display,
-                            fontSize:
-                                (context.text.displaySmall?.fontSize ?? 36) *
-                                context.tokens.fonts.displayTight,
-                          ),
-                        ),
-                        const SizedBox(height: RdSpace.sm),
-                        Wrap(
-                          spacing: RdSpace.sm,
-                          runSpacing: RdSpace.sm,
+              // On a short screen or with large text the facts shrink to
+              // leave the covers room (05 §5.10).
+              Flexible(
+                flex: 2,
+                child: ShrinkToFit(
+                  alignment: Alignment.topLeft,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      SizedBox.square(
+                        dimension: icon,
+                        child: _EntryIcon(entry: e),
+                      ),
+                      const SizedBox(width: RdSpace.xl),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            StatChip(
-                              gamesCount(e.count),
-                              icon: RdIcons.gamepad,
-                            ),
-                            if (e.installed != null)
-                              StatChip(
-                                '${e.installed} on this device',
-                                icon: RdIcons.installed,
+                            Text(
+                              e.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.displaySmall?.copyWith(
+                                fontFamily: context.tokens.fonts.display,
+                                fontSize:
+                                    (context.text.displaySmall?.fontSize ??
+                                        36) *
+                                    context.tokens.fonts.displayTight,
                               ),
+                            ),
+                            const SizedBox(height: RdSpace.sm),
+                            Wrap(
+                              spacing: RdSpace.sm,
+                              runSpacing: RdSpace.sm,
+                              children: [
+                                StatChip(
+                                  gamesCount(context.l10n, e.count),
+                                  icon: RdIcons.gamepad,
+                                ),
+                                if (e.installed != null)
+                                  StatChip(
+                                    context.l10n.libraryOnThisDevice(
+                                      e.installed!,
+                                    ),
+                                    icon: RdIcons.installed,
+                                  ),
+                              ],
+                            ),
+                            if (e.description != null) ...[
+                              const SizedBox(height: RdSpace.sm),
+                              Text(
+                                e.description!,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.text.bodyMedium?.copyWith(
+                                  color: c.textMuted,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
-                        if (e.description != null) ...[
-                          const SizedBox(height: RdSpace.sm),
-                          Text(
-                            e.description!,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.bodyMedium?.copyWith(
-                              color: c.textMuted,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
               const SizedBox(height: RdSpace.xl),
               Text(
-                e.isPlatform ? 'Played lately' : 'In this folder',
+                e.isPlatform
+                    ? context.l10n.libraryPlayedLately
+                    : context.l10n.libraryInThisFolder,
                 style: context.text.titleSmall?.copyWith(color: c.textMuted),
               ),
               const SizedBox(height: RdSpace.sm),

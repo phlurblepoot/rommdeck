@@ -3007,7 +3007,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 9:
         return AppEvent_Notice(
           level: dco_decode_notice_level(raw[1]),
-          message: dco_decode_String(raw[2]),
+          notice: dco_decode_box_autoadd_notice(raw[2]),
         );
       case 10:
         return AppEvent_Nav(action: dco_decode_nav_action(raw[1]));
@@ -3125,6 +3125,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DownloadFailure dco_decode_box_autoadd_download_failure(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_download_failure(raw);
+  }
+
+  @protected
   DownloadItem dco_decode_box_autoadd_download_item(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_download_item(raw);
@@ -3209,6 +3215,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  LaunchError dco_decode_box_autoadd_launch_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_launch_error(raw);
+  }
+
+  @protected
   LibraryJump dco_decode_box_autoadd_library_jump(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_library_jump(raw);
@@ -3230,6 +3242,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LiveFrameTimes dco_decode_box_autoadd_live_frame_times(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_live_frame_times(raw);
+  }
+
+  @protected
+  Notice dco_decode_box_autoadd_notice(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_notice(raw);
   }
 
   @protected
@@ -3278,6 +3296,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   StartConfig dco_decode_box_autoadd_start_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_start_config(raw);
+  }
+
+  @protected
+  StorageVolume dco_decode_box_autoadd_storage_volume(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_storage_volume(raw);
   }
 
   @protected
@@ -3434,6 +3458,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DownloadFailure dco_decode_download_failure(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return DownloadFailure_Offline();
+      case 1:
+        return DownloadFailure_Server(detail: dco_decode_String(raw[1]));
+      case 2:
+        return DownloadFailure_NotOnServer();
+      case 3:
+        return DownloadFailure_SignInRefused();
+      case 4:
+        return DownloadFailure_DiskFull();
+      case 5:
+        return DownloadFailure_NotEnoughSpace(
+          needed: dco_decode_u_64(raw[1]),
+          available: dco_decode_u_64(raw[2]),
+        );
+      case 6:
+        return DownloadFailure_WriteFailed(detail: dco_decode_String(raw[1]));
+      case 7:
+        return DownloadFailure_Checksum(detail: dco_decode_String(raw[1]));
+      case 8:
+        return DownloadFailure_ExtractFailed(detail: dco_decode_String(raw[1]));
+      case 9:
+        return DownloadFailure_ChangedOnServer(file: dco_decode_String(raw[1]));
+      case 10:
+        return DownloadFailure_Interrupted(detail: dco_decode_String(raw[1]));
+      case 11:
+        return DownloadFailure_Other(detail: dco_decode_String(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
   DownloadItem dco_decode_download_item(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3443,11 +3503,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       game: dco_decode_game_tile(arr[0]),
       received: dco_decode_u_64(arr[1]),
       total: dco_decode_u_64(arr[2]),
-      state: dco_decode_String(arr[3]),
-      error: dco_decode_opt_String(arr[4]),
+      state: dco_decode_download_state(arr[3]),
+      error: dco_decode_opt_box_autoadd_download_failure(arr[4]),
       bytesPerSec: dco_decode_opt_box_autoadd_u_64(arr[5]),
       etaSecs: dco_decode_opt_box_autoadd_u_64(arr[6]),
     );
+  }
+
+  @protected
+  DownloadState dco_decode_download_state(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return DownloadState.values[raw as int];
   }
 
   @protected
@@ -4013,7 +4079,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 4:
         return InstallStatus_Installed();
       case 5:
-        return InstallStatus_Failed(message: dco_decode_String(raw[1]));
+        return InstallStatus_Failed(
+          failure: dco_decode_box_autoadd_download_failure(raw[1]),
+        );
       case 6:
         return InstallStatus_Missing();
       case 7:
@@ -4036,6 +4104,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       installedAt: dco_decode_opt_String(arr[3]),
       lastPlayed: dco_decode_opt_String(arr[4]),
     );
+  }
+
+  @protected
+  LaunchError dco_decode_launch_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return LaunchError_AlreadyRunning();
+      case 1:
+        return LaunchError_PrivateInstall();
+      case 2:
+        return LaunchError_WrongInstall(emulator: dco_decode_String(raw[1]));
+      case 3:
+        return LaunchError_NeedsExtraction(player: dco_decode_String(raw[1]));
+      case 4:
+        return LaunchError_NeedsPlaylist(player: dco_decode_String(raw[1]));
+      case 5:
+        return LaunchError_Setup(detail: dco_decode_String(raw[1]));
+      case 6:
+        return LaunchError_Prepare(detail: dco_decode_String(raw[1]));
+      case 7:
+        return LaunchError_StartFailed(detail: dco_decode_String(raw[1]));
+      case 8:
+        return LaunchError_ConflictNotResolved(
+          detail: dco_decode_String(raw[1]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
   }
 
   @protected
@@ -4490,6 +4587,52 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Notice dco_decode_notice(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return Notice_SaveUploaded();
+      case 1:
+        return Notice_SaveDownloaded();
+      case 2:
+        return Notice_SavedOffline();
+      case 3:
+        return Notice_SignInRefused();
+      case 4:
+        return Notice_SavesUnreadable(reason: dco_decode_String(raw[1]));
+      case 5:
+        return Notice_DownloadFailed(
+          gameName: dco_decode_String(raw[1]),
+          failure: dco_decode_box_autoadd_download_failure(raw[2]),
+        );
+      case 6:
+        return Notice_DownloadedNeedsEmulator(
+          platformName: dco_decode_String(raw[1]),
+        );
+      case 7:
+        return Notice_DownloadedFilesMissing();
+      case 8:
+        return Notice_LaunchFailed(
+          error: dco_decode_box_autoadd_launch_error(raw[1]),
+        );
+      case 9:
+        return Notice_SessionSaveFailed(detail: dco_decode_String(raw[1]));
+      case 10:
+        return Notice_RemovalsHeld(count: dco_decode_u_32(raw[1]));
+      case 11:
+        return Notice_KeystoreUnavailable();
+      case 12:
+        return Notice_ConflictAnswered(
+          choice: dco_decode_conflict_choice_dto(raw[1]),
+        );
+      case 13:
+        return Notice_SyncFinished(games: dco_decode_u_32(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
   NoticeLevel dco_decode_notice_level(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return NoticeLevel.values[raw as int];
@@ -4535,6 +4678,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ButtonHintsPref? dco_decode_opt_box_autoadd_button_hints_pref(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_button_hints_pref(raw);
+  }
+
+  @protected
+  DownloadFailure? dco_decode_opt_box_autoadd_download_failure(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_download_failure(raw);
   }
 
   @protected
@@ -4619,6 +4768,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RootProblemKind? dco_decode_opt_box_autoadd_root_problem_kind(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_root_problem_kind(raw);
+  }
+
+  @protected
+  StorageVolume? dco_decode_opt_box_autoadd_storage_volume(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_storage_volume(raw);
   }
 
   @protected
@@ -4783,7 +4938,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           conflict: dco_decode_box_autoadd_conflict_info(raw[1]),
         );
       case 4:
-        return PlayOutcome_Error(message: dco_decode_String(raw[1]));
+        return PlayOutcome_Error(
+          error: dco_decode_box_autoadd_launch_error(raw[1]),
+        );
       default:
         throw Exception("unreachable");
     }
@@ -4848,7 +5005,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return RenameResult(
       name: dco_decode_String(arr[0]),
       onServer: dco_decode_bool(arr[1]),
-      message: dco_decode_opt_String(arr[2]),
+      error: dco_decode_opt_String(arr[2]),
     );
   }
 
@@ -5205,9 +5362,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return StorageRoot(
       root: dco_decode_library_root_info(arr[0]),
-      label: dco_decode_opt_String(arr[1]),
+      volume: dco_decode_opt_box_autoadd_storage_volume(arr[1]),
       games: dco_decode_list_installed_game(arr[2]),
     );
+  }
+
+  @protected
+  StorageVolume dco_decode_storage_volume(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return StorageVolume.values[raw as int];
   }
 
   @protected
@@ -5465,8 +5628,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UiPreferences dco_decode_ui_preferences(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return UiPreferences(
       theme: dco_decode_String(arr[0]),
       themeMode: dco_decode_theme_mode_pref(arr[1]),
@@ -5479,6 +5642,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       pageLayouts: dco_decode_list_page_layout(arr[8]),
       sounds: dco_decode_bool(arr[9]),
       soundVolume: dco_decode_f_64(arr[10]),
+      language: dco_decode_opt_String(arr[11]),
     );
   }
 
@@ -5596,8 +5760,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return AppEvent_SessionEnded(gameId: var_gameId);
       case 9:
         var var_level = sse_decode_notice_level(deserializer);
-        var var_message = sse_decode_String(deserializer);
-        return AppEvent_Notice(level: var_level, message: var_message);
+        var var_notice = sse_decode_box_autoadd_notice(deserializer);
+        return AppEvent_Notice(level: var_level, notice: var_notice);
       case 10:
         var var_action = sse_decode_nav_action(deserializer);
         return AppEvent_Nav(action: var_action);
@@ -5730,6 +5894,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DownloadFailure sse_decode_box_autoadd_download_failure(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_download_failure(deserializer));
+  }
+
+  @protected
   DownloadItem sse_decode_box_autoadd_download_item(
     SseDeserializer deserializer,
   ) {
@@ -5824,6 +5996,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  LaunchError sse_decode_box_autoadd_launch_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_launch_error(deserializer));
+  }
+
+  @protected
   LibraryJump sse_decode_box_autoadd_library_jump(
     SseDeserializer deserializer,
   ) {
@@ -5853,6 +6033,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_live_frame_times(deserializer));
+  }
+
+  @protected
+  Notice sse_decode_box_autoadd_notice(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_notice(deserializer));
   }
 
   @protected
@@ -5915,6 +6101,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_start_config(deserializer));
+  }
+
+  @protected
+  StorageVolume sse_decode_box_autoadd_storage_volume(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_storage_volume(deserializer));
   }
 
   @protected
@@ -6104,13 +6298,60 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DownloadFailure sse_decode_download_failure(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return DownloadFailure_Offline();
+      case 1:
+        var var_detail = sse_decode_String(deserializer);
+        return DownloadFailure_Server(detail: var_detail);
+      case 2:
+        return DownloadFailure_NotOnServer();
+      case 3:
+        return DownloadFailure_SignInRefused();
+      case 4:
+        return DownloadFailure_DiskFull();
+      case 5:
+        var var_needed = sse_decode_u_64(deserializer);
+        var var_available = sse_decode_u_64(deserializer);
+        return DownloadFailure_NotEnoughSpace(
+          needed: var_needed,
+          available: var_available,
+        );
+      case 6:
+        var var_detail = sse_decode_String(deserializer);
+        return DownloadFailure_WriteFailed(detail: var_detail);
+      case 7:
+        var var_detail = sse_decode_String(deserializer);
+        return DownloadFailure_Checksum(detail: var_detail);
+      case 8:
+        var var_detail = sse_decode_String(deserializer);
+        return DownloadFailure_ExtractFailed(detail: var_detail);
+      case 9:
+        var var_file = sse_decode_String(deserializer);
+        return DownloadFailure_ChangedOnServer(file: var_file);
+      case 10:
+        var var_detail = sse_decode_String(deserializer);
+        return DownloadFailure_Interrupted(detail: var_detail);
+      case 11:
+        var var_detail = sse_decode_String(deserializer);
+        return DownloadFailure_Other(detail: var_detail);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   DownloadItem sse_decode_download_item(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_game = sse_decode_game_tile(deserializer);
     var var_received = sse_decode_u_64(deserializer);
     var var_total = sse_decode_u_64(deserializer);
-    var var_state = sse_decode_String(deserializer);
-    var var_error = sse_decode_opt_String(deserializer);
+    var var_state = sse_decode_download_state(deserializer);
+    var var_error = sse_decode_opt_box_autoadd_download_failure(deserializer);
     var var_bytesPerSec = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_etaSecs = sse_decode_opt_box_autoadd_u_64(deserializer);
     return DownloadItem(
@@ -6122,6 +6363,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       bytesPerSec: var_bytesPerSec,
       etaSecs: var_etaSecs,
     );
+  }
+
+  @protected
+  DownloadState sse_decode_download_state(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return DownloadState.values[inner];
   }
 
   @protected
@@ -6780,8 +7028,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 4:
         return InstallStatus_Installed();
       case 5:
-        var var_message = sse_decode_String(deserializer);
-        return InstallStatus_Failed(message: var_message);
+        var var_failure = sse_decode_box_autoadd_download_failure(deserializer);
+        return InstallStatus_Failed(failure: var_failure);
       case 6:
         return InstallStatus_Missing();
       case 7:
@@ -6806,6 +7054,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       installedAt: var_installedAt,
       lastPlayed: var_lastPlayed,
     );
+  }
+
+  @protected
+  LaunchError sse_decode_launch_error(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return LaunchError_AlreadyRunning();
+      case 1:
+        return LaunchError_PrivateInstall();
+      case 2:
+        var var_emulator = sse_decode_String(deserializer);
+        return LaunchError_WrongInstall(emulator: var_emulator);
+      case 3:
+        var var_player = sse_decode_String(deserializer);
+        return LaunchError_NeedsExtraction(player: var_player);
+      case 4:
+        var var_player = sse_decode_String(deserializer);
+        return LaunchError_NeedsPlaylist(player: var_player);
+      case 5:
+        var var_detail = sse_decode_String(deserializer);
+        return LaunchError_Setup(detail: var_detail);
+      case 6:
+        var var_detail = sse_decode_String(deserializer);
+        return LaunchError_Prepare(detail: var_detail);
+      case 7:
+        var var_detail = sse_decode_String(deserializer);
+        return LaunchError_StartFailed(detail: var_detail);
+      case 8:
+        var var_detail = sse_decode_String(deserializer);
+        return LaunchError_ConflictNotResolved(detail: var_detail);
+      default:
+        throw UnimplementedError('');
+    }
   }
 
   @protected
@@ -7517,6 +7801,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Notice sse_decode_notice(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return Notice_SaveUploaded();
+      case 1:
+        return Notice_SaveDownloaded();
+      case 2:
+        return Notice_SavedOffline();
+      case 3:
+        return Notice_SignInRefused();
+      case 4:
+        var var_reason = sse_decode_String(deserializer);
+        return Notice_SavesUnreadable(reason: var_reason);
+      case 5:
+        var var_gameName = sse_decode_String(deserializer);
+        var var_failure = sse_decode_box_autoadd_download_failure(deserializer);
+        return Notice_DownloadFailed(
+          gameName: var_gameName,
+          failure: var_failure,
+        );
+      case 6:
+        var var_platformName = sse_decode_String(deserializer);
+        return Notice_DownloadedNeedsEmulator(platformName: var_platformName);
+      case 7:
+        return Notice_DownloadedFilesMissing();
+      case 8:
+        var var_error = sse_decode_box_autoadd_launch_error(deserializer);
+        return Notice_LaunchFailed(error: var_error);
+      case 9:
+        var var_detail = sse_decode_String(deserializer);
+        return Notice_SessionSaveFailed(detail: var_detail);
+      case 10:
+        var var_count = sse_decode_u_32(deserializer);
+        return Notice_RemovalsHeld(count: var_count);
+      case 11:
+        return Notice_KeystoreUnavailable();
+      case 12:
+        var var_choice = sse_decode_conflict_choice_dto(deserializer);
+        return Notice_ConflictAnswered(choice: var_choice);
+      case 13:
+        var var_games = sse_decode_u_32(deserializer);
+        return Notice_SyncFinished(games: var_games);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   NoticeLevel sse_decode_notice_level(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -7581,6 +7916,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_button_hints_pref(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  DownloadFailure? sse_decode_opt_box_autoadd_download_failure(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_download_failure(deserializer));
     } else {
       return null;
     }
@@ -7753,6 +8101,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_root_problem_kind(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  StorageVolume? sse_decode_opt_box_autoadd_storage_volume(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_storage_volume(deserializer));
     } else {
       return null;
     }
@@ -7950,8 +8311,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_conflict = sse_decode_box_autoadd_conflict_info(deserializer);
         return PlayOutcome_Conflict(conflict: var_conflict);
       case 4:
-        var var_message = sse_decode_String(deserializer);
-        return PlayOutcome_Error(message: var_message);
+        var var_error = sse_decode_box_autoadd_launch_error(deserializer);
+        return PlayOutcome_Error(error: var_error);
       default:
         throw UnimplementedError('');
     }
@@ -8018,11 +8379,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_name = sse_decode_String(deserializer);
     var var_onServer = sse_decode_bool(deserializer);
-    var var_message = sse_decode_opt_String(deserializer);
+    var var_error = sse_decode_opt_String(deserializer);
     return RenameResult(
       name: var_name,
       onServer: var_onServer,
-      message: var_message,
+      error: var_error,
     );
   }
 
@@ -8425,9 +8786,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   StorageRoot sse_decode_storage_root(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_root = sse_decode_library_root_info(deserializer);
-    var var_label = sse_decode_opt_String(deserializer);
+    var var_volume = sse_decode_opt_box_autoadd_storage_volume(deserializer);
     var var_games = sse_decode_list_installed_game(deserializer);
-    return StorageRoot(root: var_root, label: var_label, games: var_games);
+    return StorageRoot(root: var_root, volume: var_volume, games: var_games);
+  }
+
+  @protected
+  StorageVolume sse_decode_storage_volume(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return StorageVolume.values[inner];
   }
 
   @protected
@@ -8760,6 +9128,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_pageLayouts = sse_decode_list_page_layout(deserializer);
     var var_sounds = sse_decode_bool(deserializer);
     var var_soundVolume = sse_decode_f_64(deserializer);
+    var var_language = sse_decode_opt_String(deserializer);
     return UiPreferences(
       theme: var_theme,
       themeMode: var_themeMode,
@@ -8772,6 +9141,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       pageLayouts: var_pageLayouts,
       sounds: var_sounds,
       soundVolume: var_soundVolume,
+      language: var_language,
     );
   }
 
@@ -8890,10 +9260,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case AppEvent_SessionEnded(gameId: final gameId):
         sse_encode_i_32(8, serializer);
         sse_encode_i_64(gameId, serializer);
-      case AppEvent_Notice(level: final level, message: final message):
+      case AppEvent_Notice(level: final level, notice: final notice):
         sse_encode_i_32(9, serializer);
         sse_encode_notice_level(level, serializer);
-        sse_encode_String(message, serializer);
+        sse_encode_box_autoadd_notice(notice, serializer);
       case AppEvent_Nav(action: final action):
         sse_encode_i_32(10, serializer);
         sse_encode_nav_action(action, serializer);
@@ -9013,6 +9383,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_device_status(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_download_failure(
+    DownloadFailure self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_download_failure(self, serializer);
   }
 
   @protected
@@ -9136,6 +9515,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_launch_error(
+    LaunchError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_launch_error(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_library_jump(
     LibraryJump self,
     SseSerializer serializer,
@@ -9169,6 +9557,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_live_frame_times(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_notice(Notice self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_notice(self, serializer);
   }
 
   @protected
@@ -9241,6 +9635,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_start_config(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_storage_volume(
+    StorageVolume self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_storage_volume(self, serializer);
   }
 
   @protected
@@ -9385,15 +9788,67 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_download_failure(
+    DownloadFailure self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case DownloadFailure_Offline():
+        sse_encode_i_32(0, serializer);
+      case DownloadFailure_Server(detail: final detail):
+        sse_encode_i_32(1, serializer);
+        sse_encode_String(detail, serializer);
+      case DownloadFailure_NotOnServer():
+        sse_encode_i_32(2, serializer);
+      case DownloadFailure_SignInRefused():
+        sse_encode_i_32(3, serializer);
+      case DownloadFailure_DiskFull():
+        sse_encode_i_32(4, serializer);
+      case DownloadFailure_NotEnoughSpace(
+        needed: final needed,
+        available: final available,
+      ):
+        sse_encode_i_32(5, serializer);
+        sse_encode_u_64(needed, serializer);
+        sse_encode_u_64(available, serializer);
+      case DownloadFailure_WriteFailed(detail: final detail):
+        sse_encode_i_32(6, serializer);
+        sse_encode_String(detail, serializer);
+      case DownloadFailure_Checksum(detail: final detail):
+        sse_encode_i_32(7, serializer);
+        sse_encode_String(detail, serializer);
+      case DownloadFailure_ExtractFailed(detail: final detail):
+        sse_encode_i_32(8, serializer);
+        sse_encode_String(detail, serializer);
+      case DownloadFailure_ChangedOnServer(file: final file):
+        sse_encode_i_32(9, serializer);
+        sse_encode_String(file, serializer);
+      case DownloadFailure_Interrupted(detail: final detail):
+        sse_encode_i_32(10, serializer);
+        sse_encode_String(detail, serializer);
+      case DownloadFailure_Other(detail: final detail):
+        sse_encode_i_32(11, serializer);
+        sse_encode_String(detail, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_download_item(DownloadItem self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_game_tile(self.game, serializer);
     sse_encode_u_64(self.received, serializer);
     sse_encode_u_64(self.total, serializer);
-    sse_encode_String(self.state, serializer);
-    sse_encode_opt_String(self.error, serializer);
+    sse_encode_download_state(self.state, serializer);
+    sse_encode_opt_box_autoadd_download_failure(self.error, serializer);
     sse_encode_opt_box_autoadd_u_64(self.bytesPerSec, serializer);
     sse_encode_opt_box_autoadd_u_64(self.etaSecs, serializer);
+  }
+
+  @protected
+  void sse_encode_download_state(DownloadState self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -9892,9 +10347,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_f_32(progress, serializer);
       case InstallStatus_Installed():
         sse_encode_i_32(4, serializer);
-      case InstallStatus_Failed(message: final message):
+      case InstallStatus_Failed(failure: final failure):
         sse_encode_i_32(5, serializer);
-        sse_encode_String(message, serializer);
+        sse_encode_box_autoadd_download_failure(failure, serializer);
       case InstallStatus_Missing():
         sse_encode_i_32(6, serializer);
       case InstallStatus_Orphaned():
@@ -9910,6 +10365,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_64(self.sizeBytes, serializer);
     sse_encode_opt_String(self.installedAt, serializer);
     sse_encode_opt_String(self.lastPlayed, serializer);
+  }
+
+  @protected
+  void sse_encode_launch_error(LaunchError self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case LaunchError_AlreadyRunning():
+        sse_encode_i_32(0, serializer);
+      case LaunchError_PrivateInstall():
+        sse_encode_i_32(1, serializer);
+      case LaunchError_WrongInstall(emulator: final emulator):
+        sse_encode_i_32(2, serializer);
+        sse_encode_String(emulator, serializer);
+      case LaunchError_NeedsExtraction(player: final player):
+        sse_encode_i_32(3, serializer);
+        sse_encode_String(player, serializer);
+      case LaunchError_NeedsPlaylist(player: final player):
+        sse_encode_i_32(4, serializer);
+        sse_encode_String(player, serializer);
+      case LaunchError_Setup(detail: final detail):
+        sse_encode_i_32(5, serializer);
+        sse_encode_String(detail, serializer);
+      case LaunchError_Prepare(detail: final detail):
+        sse_encode_i_32(6, serializer);
+        sse_encode_String(detail, serializer);
+      case LaunchError_StartFailed(detail: final detail):
+        sse_encode_i_32(7, serializer);
+        sse_encode_String(detail, serializer);
+      case LaunchError_ConflictNotResolved(detail: final detail):
+        sse_encode_i_32(8, serializer);
+        sse_encode_String(detail, serializer);
+    }
   }
 
   @protected
@@ -10535,6 +11022,53 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_notice(Notice self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case Notice_SaveUploaded():
+        sse_encode_i_32(0, serializer);
+      case Notice_SaveDownloaded():
+        sse_encode_i_32(1, serializer);
+      case Notice_SavedOffline():
+        sse_encode_i_32(2, serializer);
+      case Notice_SignInRefused():
+        sse_encode_i_32(3, serializer);
+      case Notice_SavesUnreadable(reason: final reason):
+        sse_encode_i_32(4, serializer);
+        sse_encode_String(reason, serializer);
+      case Notice_DownloadFailed(
+        gameName: final gameName,
+        failure: final failure,
+      ):
+        sse_encode_i_32(5, serializer);
+        sse_encode_String(gameName, serializer);
+        sse_encode_box_autoadd_download_failure(failure, serializer);
+      case Notice_DownloadedNeedsEmulator(platformName: final platformName):
+        sse_encode_i_32(6, serializer);
+        sse_encode_String(platformName, serializer);
+      case Notice_DownloadedFilesMissing():
+        sse_encode_i_32(7, serializer);
+      case Notice_LaunchFailed(error: final error):
+        sse_encode_i_32(8, serializer);
+        sse_encode_box_autoadd_launch_error(error, serializer);
+      case Notice_SessionSaveFailed(detail: final detail):
+        sse_encode_i_32(9, serializer);
+        sse_encode_String(detail, serializer);
+      case Notice_RemovalsHeld(count: final count):
+        sse_encode_i_32(10, serializer);
+        sse_encode_u_32(count, serializer);
+      case Notice_KeystoreUnavailable():
+        sse_encode_i_32(11, serializer);
+      case Notice_ConflictAnswered(choice: final choice):
+        sse_encode_i_32(12, serializer);
+        sse_encode_conflict_choice_dto(choice, serializer);
+      case Notice_SyncFinished(games: final games):
+        sse_encode_i_32(13, serializer);
+        sse_encode_u_32(games, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_notice_level(NoticeLevel self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
@@ -10602,6 +11136,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_button_hints_pref(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_download_failure(
+    DownloadFailure? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_download_failure(self, serializer);
     }
   }
 
@@ -10782,6 +11329,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_storage_volume(
+    StorageVolume? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_storage_volume(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_sync_progress(
     SyncProgress? self,
     SseSerializer serializer,
@@ -10935,9 +11495,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case PlayOutcome_Conflict(conflict: final conflict):
         sse_encode_i_32(3, serializer);
         sse_encode_box_autoadd_conflict_info(conflict, serializer);
-      case PlayOutcome_Error(message: final message):
+      case PlayOutcome_Error(error: final error):
         sse_encode_i_32(4, serializer);
-        sse_encode_String(message, serializer);
+        sse_encode_box_autoadd_launch_error(error, serializer);
     }
   }
 
@@ -10987,7 +11547,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.name, serializer);
     sse_encode_bool(self.onServer, serializer);
-    sse_encode_opt_String(self.message, serializer);
+    sse_encode_opt_String(self.error, serializer);
   }
 
   @protected
@@ -11285,8 +11845,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_storage_root(StorageRoot self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_library_root_info(self.root, serializer);
-    sse_encode_opt_String(self.label, serializer);
+    sse_encode_opt_box_autoadd_storage_volume(self.volume, serializer);
     sse_encode_list_installed_game(self.games, serializer);
+  }
+
+  @protected
+  void sse_encode_storage_volume(StorageVolume self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -11528,6 +12094,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_page_layout(self.pageLayouts, serializer);
     sse_encode_bool(self.sounds, serializer);
     sse_encode_f_64(self.soundVolume, serializer);
+    sse_encode_opt_String(self.language, serializer);
   }
 
   @protected

@@ -496,7 +496,7 @@ async fn a_file_that_changed_size_on_the_server_fails_clearly() {
         .await;
     assert!(matches!(
         events.last(),
-        Some(DownloadEvent::Failed { message, .. }) if message.contains("changed on the server")
+        Some(DownloadEvent::Failed { failure: Failure::ChangedOnServer { file }, .. }) if file == "Shrunk.gb"
     ));
 }
 
@@ -559,14 +559,17 @@ async fn a_corrupt_download_is_retried_and_then_fails() {
     let events = env
         .until(|e| matches!(e, DownloadEvent::Failed { .. }))
         .await;
-    let Some(DownloadEvent::Failed { message, .. }) = events.last() else {
-        unreachable!()
+    let Some(DownloadEvent::Failed {
+        failure: Failure::Checksum { detail },
+        ..
+    }) = events.last()
+    else {
+        panic!("{:?}", events.last())
     };
     assert!(
-        message.contains("did not match the server's sha1")
-            && message.contains("failed verification twice")
-            && !message.contains("downloading it again"),
-        "{message}"
+        detail.contains("did not match the server's sha1")
+            && !detail.contains("downloading it again"),
+        "{detail}"
     );
     assert_eq!(
         env.files.s().log.len(),
@@ -579,7 +582,10 @@ async fn a_corrupt_download_is_retried_and_then_fails() {
     let q = env.manager.queue().unwrap();
     assert_eq!(q.len(), 1);
     assert_eq!(q[0].state, InstallState::Failed);
-    assert!(q[0].error.as_deref().unwrap().contains("sha1"));
+    assert!(matches!(
+        &q[0].error,
+        Some(Failure::Checksum { detail }) if detail.contains("sha1")
+    ));
 
     // Fixed on the server: resume retries from scratch.
     let good = payload("Broken.gb", 10_000);
@@ -611,7 +617,10 @@ async fn server_errors_retry_and_a_missing_file_fails_at_once() {
         .await;
     assert!(matches!(
         events.last(),
-        Some(DownloadEvent::Failed { game_id: 2, message }) if message.contains("no longer on the server")
+        Some(DownloadEvent::Failed {
+            game_id: 2,
+            failure: Failure::NotOnServer
+        })
     ));
 }
 

@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app/routes.dart';
 import '../core/config.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../onboarding/emulators_step.dart';
 import '../onboarding/setup_dialogs.dart';
@@ -31,6 +33,7 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final status = ref.watch(statusProvider);
+    final l = context.l10n;
     return NavScope(
       scopeId: const SettingsRoute().scopeId,
       child: settings.when(
@@ -44,37 +47,37 @@ class SettingsPage extends ConsumerWidget {
           key: const PageStorageKey('settings/scroll'),
           padding: const EdgeInsets.all(RdSpace.xl),
           children: [
-            Text('Settings', style: context.text.headlineMedium),
+            Text(l.tabSettings, style: context.text.headlineMedium),
             const SizedBox(height: RdSpace.lg),
-            const SectionHeader('Server and account'),
+            SectionHeader(l.settingsServerAndAccount),
             _Card(
               navId: 'server',
-              label: 'Server',
+              label: l.settingsServer,
               child: Column(
                 children: [
                   _Fact(
-                    'Server',
-                    s.serverUrl ?? status.serverUrl ?? 'Not connected',
+                    l.settingsServer,
+                    s.serverUrl ?? status.serverUrl ?? l.settingsNotConnected,
                     icon: RdIcons.server,
                   ),
                   _Fact(
-                    'RomM version',
-                    status.serverVersion ?? 'Unknown',
+                    l.settingsRommVersion,
+                    status.serverVersion ?? l.formatUnknown,
                     icon: RdIcons.info,
                   ),
                   _Fact(
-                    'Signed in as',
+                    l.settingsSignedInAs,
                     s.username ?? status.username ?? '—',
                     icon: RdIcons.user,
                   ),
                   _Fact(
-                    'This device',
+                    l.conflictThisDevice,
                     s.deviceName ?? '—',
                     icon: RdIcons.devices,
                   ),
                   _Fact(
-                    'Connection',
-                    status.online ? 'Online' : 'Offline',
+                    l.settingsConnection,
+                    status.online ? l.settingsOnline : l.syncStateOffline,
                     icon: RdIcons.wifi,
                   ),
                 ],
@@ -88,7 +91,7 @@ class SettingsPage extends ConsumerWidget {
                 children: [
                   RdButton(
                     id: 'rename-device',
-                    label: 'Rename this device',
+                    label: l.renameTitle,
                     icon: RdIcons.devices,
                     onPressed: () => showRenameDevice(
                       context,
@@ -98,7 +101,7 @@ class SettingsPage extends ConsumerWidget {
                   ),
                   RdButton(
                     id: 'change-server',
-                    label: 'Change server…',
+                    label: l.settingsChangeServer,
                     icon: RdIcons.server,
                     onPressed: () => showServerSetup(context),
                   ),
@@ -112,14 +115,14 @@ class SettingsPage extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: RdButton(
                 id: 'sign-out',
-                label: 'Sign out',
+                label: l.signOutConfirm,
                 icon: RdIcons.logout,
                 kind: RdButtonKind.danger,
                 onPressed: () => _signOut(context, ref),
               ),
             ),
             const SizedBox(height: RdSpace.xl),
-            const SectionHeader('Library folders'),
+            SectionHeader(l.settingsLibraryFolders),
             for (final root in s.libraryRoots)
               RootCard(root: root, navId: 'settings-root:${root.id}'),
             _NewDownloadsLine(roots: s.libraryRoots),
@@ -131,7 +134,7 @@ class SettingsPage extends ConsumerWidget {
                 children: [
                   RdButton(
                     id: 'library-setup',
-                    label: 'Choose where new downloads go…',
+                    label: l.settingsChooseDownloadFolder,
                     icon: RdIcons.folderOpen,
                     onPressed: () async {
                       await showLibrarySetup(context);
@@ -140,7 +143,7 @@ class SettingsPage extends ConsumerWidget {
                   ),
                   RdButton(
                     id: 'add-root',
-                    label: 'Add a folder',
+                    label: l.settingsAddFolder,
                     icon: RdIcons.folderAdd,
                     onPressed: () => _addRoot(context, ref),
                   ),
@@ -149,8 +152,10 @@ class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: RdSpace.xl),
             SectionHeader(
-              'Emulators',
-              trailing: '${s.emulators.where((e) => e.installed).length} found',
+              l.settingsEmulators,
+              trailing: l.settingsEmulatorsFound(
+                s.emulators.where((e) => e.installed).length,
+              ),
             ),
             for (final emu in s.emulators) _EmulatorCard(emu: emu),
             const _RetroArchLine(),
@@ -162,20 +167,23 @@ class SettingsPage extends ConsumerWidget {
                 children: [
                   RdButton(
                     id: 'emulator-setup',
-                    label: 'Emulator setup…',
+                    label: l.settingsEmulatorSetup,
                     icon: RdIcons.gamepad,
                     onPressed: () => showEmulatorSetup(context),
                   ),
                   RdButton(
                     id: 'rescan',
-                    label: 'Rescan',
+                    label: l.emulatorsRescan,
                     icon: RdIcons.refresh,
                     onPressed: () async {
                       await ref.read(bridgeProvider).rescanEmulators();
                       ref.invalidate(settingsProvider);
                       ref
                           .read(toastProvider.notifier)
-                          .show(NoticeLevel.success, 'Emulators rescanned');
+                          .showText(
+                            NoticeLevel.success,
+                            (l) => l.settingsEmulatorsRescanned,
+                          );
                     },
                   ),
                   // Desktop: point at an emulator RommDeck did not find.
@@ -183,57 +191,82 @@ class SettingsPage extends ConsumerWidget {
                     for (final emu in s.emulators)
                       RdButton(
                         id: 'locate:${emu.id}',
-                        label: 'Locate ${emu.name}…',
+                        label: l.emulatorsLocate(emu.name),
                         icon: RdIcons.folderOpen,
-                        onPressed: () => locateEmulator(ref, emu),
+                        onPressed: () => locateEmulator(context, ref, emu),
                       ),
                 ],
               ),
             ),
             const SizedBox(height: RdSpace.xl),
-            const SectionHeader('Appearance'),
-            const _Card(
+            SectionHeader(l.settingsLanguage),
+            _Card(
+              navId: 'language',
+              label: l.settingsLanguage,
+              focusable: false,
+              child: Wrap(
+                spacing: RdSpace.lg,
+                runSpacing: RdSpace.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const LanguagePicker(idPrefix: 'settings-language'),
+                  Text(
+                    l.settingsLanguageNote,
+                    style: context.text.bodySmall?.copyWith(
+                      color: context.rd.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: RdSpace.xl),
+            SectionHeader(l.settingsAppearance),
+            _Card(
               navId: 'appearance',
-              label: 'Appearance',
+              label: l.settingsAppearance,
               focusable: false,
-              child: AppearanceSettings(),
+              child: const AppearanceSettings(),
             ),
             const SizedBox(height: RdSpace.xl),
-            const SectionHeader('Sound and music'),
-            const _Card(
+            SectionHeader(l.settingsSound),
+            _Card(
               navId: 'sound',
-              label: 'Sound and music',
+              label: l.settingsSound,
               focusable: false,
-              child: SoundSettings(),
+              child: const SoundSettings(),
             ),
             const SizedBox(height: RdSpace.xl),
-            const SectionHeader('About'),
+            SectionHeader(l.helpAbout),
             _Card(
               navId: 'about',
-              label: 'About RommDeck',
+              label: l.settingsAboutRommDeck,
               child: Column(
                 children: [
                   // A long press on the version shows frame times too.
                   GestureDetector(
                     onLongPress: () =>
                         ref.read(frameTimesOnProvider.notifier).toggle(),
-                    child: const _Fact(
-                      'Version',
+                    child: _Fact(
+                      l.settingsVersion,
                       kAppVersion,
                       icon: RdIcons.tag,
                     ),
                   ),
                   _Fact(
-                    'Mode',
+                    l.settingsMode,
                     status.demoMode || kDemoMode
-                        ? 'Demo library'
-                        : 'Connected to RomM',
+                        ? l.settingsModeDemo
+                        : l.settingsModeConnected,
                     icon: RdIcons.science,
                   ),
-                  const _Fact('Licence', 'GPL-3.0', icon: RdIcons.licence),
-                  const _Fact(
-                    'Built with',
-                    'Rust and Flutter',
+                  _Fact(
+                    l.settingsLicence,
+                    l.settingsLicenceValue,
+                    icon: RdIcons.licence,
+                  ),
+                  _Fact(
+                    l.settingsBuiltWith,
+                    l.settingsBuiltWithValue,
                     icon: RdIcons.tool,
                   ),
                 ],
@@ -243,15 +276,14 @@ class SettingsPage extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: RdButton(
                 id: 'export-diagnostics',
-                label: 'Export diagnostics',
+                label: l.settingsExportDiagnostics,
                 icon: RdIcons.bug,
                 onPressed: () => _exportDiagnostics(context, ref),
               ),
             ),
             const SizedBox(height: RdSpace.sm),
             Text(
-              'Saves a zip of RommDeck\'s logs and setup for a bug report. '
-              'It holds no tokens and no server address.',
+              l.settingsExportDiagnosticsNote,
               style: context.text.bodySmall?.copyWith(
                 color: context.rd.textMuted,
               ),
@@ -261,7 +293,7 @@ class SettingsPage extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: RdToggleChip(
                 id: 'frame-times',
-                label: 'Show frame times',
+                label: l.settingsShowFrameTimes,
                 icon: RdIcons.chart,
                 selected: ref.watch(frameTimesOnProvider),
                 onChanged: ref.read(frameTimesOnProvider.notifier).set,
@@ -269,8 +301,7 @@ class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: RdSpace.sm),
             Text(
-              'For measuring smoothness: each page\'s frame times on screen, '
-              'and a line per page in the log. Until RommDeck restarts.',
+              l.settingsShowFrameTimesNote,
               style: context.text.bodySmall?.copyWith(
                 color: context.rd.textMuted,
               ),
@@ -289,10 +320,13 @@ class SettingsPage extends ConsumerWidget {
     final bridge = container.read(bridgeProvider);
     final platform = container.read(platformServicesProvider);
     final toast = container.read(toastProvider.notifier);
+    final l = context.l10n;
     try {
       final String? folder;
       if (platform.hasFolderPicker) {
-        folder = await platform.pickFolder(confirmButtonText: 'Save here');
+        folder = await platform.pickFolder(
+          confirmButtonText: l.settingsSaveHere,
+        );
         if (folder == null) return; // Cancelled.
       } else {
         folder = await bridge.androidExportFolder(
@@ -301,39 +335,44 @@ class SettingsPage extends ConsumerWidget {
         );
       }
       if (folder == null) {
-        toast.show(
+        toast.showText(
           NoticeLevel.error,
-          'Could not export diagnostics: shared storage is not available',
+          (l) => l.errorCouldNotExportDiagnostics(l.errorNoSharedStorage),
         );
         return;
       }
       final path = await bridge.exportDiagnostics(folder);
       if (!context.mounted) {
-        toast.show(NoticeLevel.success, 'Diagnostics saved to $path');
+        toast.showText(
+          NoticeLevel.success,
+          (l) => l.settingsDiagnosticsSavedTo(path),
+        );
         return;
       }
       await infoDialog(
         context,
         scopeId: 'dialog/diagnostics',
-        title: 'Diagnostics saved',
+        title: l.settingsDiagnosticsSaved,
         icon: RdIcons.bug,
-        message:
-            'Attach this file to your bug report. It holds RommDeck\'s logs '
-            'and setup, without tokens or your server\'s address.\n\n$path',
+        message: l.settingsDiagnosticsSavedMessage(path),
       );
     } catch (e) {
-      toast.show(NoticeLevel.error, 'Could not export diagnostics: $e');
+      toast.showText(
+        NoticeLevel.error,
+        (l) => l.errorCouldNotExportDiagnostics(describeError(e)),
+      );
     }
   }
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
     final container = ProviderScope.containerOf(context, listen: false);
+    final l = context.l10n;
     final ok = await confirmDialog(
       context,
       scopeId: 'dialog/sign-out',
-      title: 'Sign out of RomM?',
-      message: 'Downloaded games and saves stay on this device. You can pair again at any time.',
-      confirmLabel: 'Sign out',
+      title: l.signOutTitle,
+      message: l.signOutMessage,
+      confirmLabel: l.signOutConfirm,
       icon: RdIcons.logout,
       danger: true,
     );
@@ -345,23 +384,26 @@ class SettingsPage extends ConsumerWidget {
     } catch (e) {
       container
           .read(toastProvider.notifier)
-          .show(NoticeLevel.error, 'Could not sign out: $e');
+          .showText(
+            NoticeLevel.error,
+            (l) => l.errorCouldNotSignOut(describeError(e)),
+          );
     }
   }
 
   Future<void> _addRoot(BuildContext context, WidgetRef ref) async {
     final container = ProviderScope.containerOf(context, listen: false);
+    final l = context.l10n;
     final path = await showTextPrompt(
       context,
       scopeId: 'dialog/add-root',
-      title: 'Add a library folder',
+      title: l.settingsAddRootTitle,
       icon: RdIcons.folderAdd,
       fieldIcon: RdIcons.folder,
-      message:
-          'Games can be downloaded to any folder you add. Type its full path.',
-      label: 'Folder',
-      hint: '/path/to/games',
-      confirmLabel: 'Add',
+      message: l.settingsAddRootMessage,
+      label: l.homeFolder,
+      hint: l.settingsAddRootHint,
+      confirmLabel: l.settingsAdd,
       keyboardType: TextInputType.url,
     );
     if (path == null || path.trim().isEmpty) return;
@@ -370,11 +412,14 @@ class SettingsPage extends ConsumerWidget {
       container.invalidate(settingsProvider);
       container
           .read(toastProvider.notifier)
-          .show(NoticeLevel.success, 'Added $path');
+          .showText(NoticeLevel.success, (l) => l.settingsAdded(path));
     } catch (e) {
       container
           .read(toastProvider.notifier)
-          .show(NoticeLevel.error, 'Could not add the folder: $e');
+          .showText(
+            NoticeLevel.error,
+            (l) => l.errorCouldNotAddFolder(describeError(e)),
+          );
     }
   }
 }
@@ -409,6 +454,8 @@ class _Card extends StatelessWidget {
           ? NavFocusable(
               id: navId,
               label: label,
+              // A card of facts: screen readers read what is in it.
+              excludeChildSemantics: false,
               focusScale: 1.015,
               radius: context.radii.lg,
               child: body,
@@ -430,29 +477,32 @@ class _Fact extends StatelessWidget {
     final c = context.rd;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          if (icon != null) ...[
-            RdIconView(icon, size: 18, color: c.textFaint),
-            const SizedBox(width: RdSpace.md),
-          ],
-          SizedBox(
-            width: 150,
-            child: Text(
-              label,
-              style: context.text.bodyMedium?.copyWith(color: c.textMuted),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: context.text.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+      child: MergeSemantics(
+        child: Row(
+          children: [
+            if (icon != null) ...[
+              RdIconView(icon, size: 18, color: c.textFaint),
+              const SizedBox(width: RdSpace.md),
+            ],
+            SizedBox(
+              // Grows with the text scale (05 §5.10).
+              width: MediaQuery.textScalerOf(context).scale(150),
+              child: Text(
+                label,
+                style: context.text.bodyMedium?.copyWith(color: c.textMuted),
               ),
-              overflow: TextOverflow.ellipsis,
             ),
-          ),
-        ],
+            Expanded(
+              child: Text(
+                value,
+                style: context.text.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -482,7 +532,9 @@ class _EmulatorCard extends StatelessWidget {
               Text(emu.name, style: context.text.titleMedium),
               const SizedBox(width: RdSpace.sm),
               InfoChip(
-                emu.installed ? 'Installed' : 'Not installed',
+                emu.installed
+                    ? context.l10n.installInstalled
+                    : context.l10n.settingsNotInstalled,
                 icon: emu.installed ? RdIcons.checkCircle : RdIcons.remove,
                 color: emu.installed ? c.success : null,
               ),
@@ -566,7 +618,7 @@ class _NewDownloadsLine extends ConsumerWidget {
                 const SizedBox(width: RdSpace.sm),
                 Expanded(
                   child: Text(
-                    'New downloads go to ${current.path}',
+                    context.l10n.settingsNewDownloadsGoTo(current.path),
                     key: const ValueKey('new-downloads-root'),
                     style: context.text.bodyMedium?.copyWith(
                       color: context.rd.textMuted,
@@ -585,7 +637,7 @@ class _NewDownloadsLine extends ConsumerWidget {
                   for (final r in others)
                     RdButton(
                       id: 'default-root:${r.id}',
-                      label: 'Use ${r.path} instead',
+                      label: context.l10n.settingsUseInstead(r.path),
                       icon: RdIcons.check,
                       kind: RdButtonKind.ghost,
                       onPressed: () async {

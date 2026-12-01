@@ -11,7 +11,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 import 'shell.dart';
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 @freezed
 sealed class AppEvent with _$AppEvent {
@@ -50,7 +50,7 @@ sealed class AppEvent with _$AppEvent {
       AppEvent_SessionEnded;
   const factory AppEvent.notice({
     required NoticeLevel level,
-    required String message,
+    required Notice notice,
   }) = AppEvent_Notice;
   const factory AppEvent.nav({required NavAction action}) = AppEvent_Nav;
 
@@ -213,14 +213,66 @@ class ConflictSide {
           screenshotPath == other.screenshotPath;
 }
 
+@freezed
+sealed class DownloadFailure with _$DownloadFailure {
+  const DownloadFailure._();
+
+  /// The server cannot be reached.
+  const factory DownloadFailure.offline() = DownloadFailure_Offline;
+
+  /// The server answered with an error.
+  const factory DownloadFailure.server({required String detail}) =
+      DownloadFailure_Server;
+
+  /// The file is no longer on the server.
+  const factory DownloadFailure.notOnServer() = DownloadFailure_NotOnServer;
+
+  /// RomM did not accept the sign-in: reconnect, then retry.
+  const factory DownloadFailure.signInRefused() = DownloadFailure_SignInRefused;
+
+  /// The library folder's drive is full.
+  const factory DownloadFailure.diskFull() = DownloadFailure_DiskFull;
+
+  /// Not enough free space for the game.
+  const factory DownloadFailure.notEnoughSpace({
+    required BigInt needed,
+    required BigInt available,
+  }) = DownloadFailure_NotEnoughSpace;
+
+  /// A file could not be written.
+  const factory DownloadFailure.writeFailed({required String detail}) =
+      DownloadFailure_WriteFailed;
+
+  /// A file did not verify (twice): the server's checksum may be out of
+  /// date, so rescan the game in RomM, then retry.
+  const factory DownloadFailure.checksum({required String detail}) =
+      DownloadFailure_Checksum;
+
+  /// An archive could not be extracted.
+  const factory DownloadFailure.extractFailed({required String detail}) =
+      DownloadFailure_ExtractFailed;
+
+  /// A file changed on the server: refresh the library, then retry.
+  const factory DownloadFailure.changedOnServer({required String file}) =
+      DownloadFailure_ChangedOnServer;
+
+  /// The transfer was cut short.
+  const factory DownloadFailure.interrupted({required String detail}) =
+      DownloadFailure_Interrupted;
+
+  /// Anything else (and errors stored by older builds).
+  const factory DownloadFailure.other({required String detail}) =
+      DownloadFailure_Other;
+}
+
 class DownloadItem {
   final GameTile game;
   final BigInt received;
   final BigInt total;
+  final DownloadState state;
 
-  /// queued | downloading | paused | verifying | extracting | failed
-  final String state;
-  final String? error;
+  /// Why it failed, or why the last attempt of a queued download did.
+  final DownloadFailure? error;
 
   /// The smoothed speed of a running download, once known.
   final BigInt? bytesPerSec;
@@ -260,6 +312,16 @@ class DownloadItem {
           error == other.error &&
           bytesPerSec == other.bytesPerSec &&
           etaSecs == other.etaSecs;
+}
+
+/// Where a game is in the download queue.
+enum DownloadState {
+  queued,
+  downloading,
+  paused,
+  verifying,
+  extracting,
+  failed,
 }
 
 class EmulatorInfo {
@@ -450,7 +512,7 @@ sealed class InstallStatus with _$InstallStatus {
   const factory InstallStatus.paused({required double progress}) =
       InstallStatus_Paused;
   const factory InstallStatus.installed() = InstallStatus_Installed;
-  const factory InstallStatus.failed({required String message}) =
+  const factory InstallStatus.failed({required DownloadFailure failure}) =
       InstallStatus_Failed;
 
   /// Installed earlier, but the files are gone.
@@ -458,6 +520,44 @@ sealed class InstallStatus with _$InstallStatus {
 
   /// Installed, but the game was removed from the server.
   const factory InstallStatus.orphaned() = InstallStatus_Orphaned;
+}
+
+@freezed
+sealed class LaunchError with _$LaunchError {
+  const LaunchError._();
+
+  const factory LaunchError.alreadyRunning() = LaunchError_AlreadyRunning;
+
+  /// An earlier build installed it where emulators cannot read it:
+  /// uninstall it, then download it again.
+  const factory LaunchError.privateInstall() = LaunchError_PrivateInstall;
+
+  /// The emulator is installed in a form this OS cannot launch.
+  const factory LaunchError.wrongInstall({required String emulator}) =
+      LaunchError_WrongInstall;
+
+  /// The emulator cannot open archives.
+  const factory LaunchError.needsExtraction({required String player}) =
+      LaunchError_NeedsExtraction;
+
+  /// A multi-disc game needs an `.m3u` playlist.
+  const factory LaunchError.needsPlaylist({required String player}) =
+      LaunchError_NeedsPlaylist;
+
+  /// Another problem with the emulator's set-up.
+  const factory LaunchError.setup({required String detail}) = LaunchError_Setup;
+
+  /// The launch could not be prepared or recorded.
+  const factory LaunchError.prepare({required String detail}) =
+      LaunchError_Prepare;
+
+  /// The emulator did not start.
+  const factory LaunchError.startFailed({required String detail}) =
+      LaunchError_StartFailed;
+
+  /// Answering the save conflict failed; the game did not start.
+  const factory LaunchError.conflictNotResolved({required String detail}) =
+      LaunchError_ConflictNotResolved;
 }
 
 class LibraryPage {
@@ -595,6 +695,59 @@ enum NavAction {
   letterNext,
 }
 
+@freezed
+sealed class Notice with _$Notice {
+  const Notice._();
+
+  /// A session's save reached RomM.
+  const factory Notice.saveUploaded() = Notice_SaveUploaded;
+
+  /// Pre-launch sync loaded a newer save from RomM.
+  const factory Notice.saveDownloaded() = Notice_SaveDownloaded;
+
+  /// A session's save stays here until RomM can be reached.
+  const factory Notice.savedOffline() = Notice_SavedOffline;
+
+  /// RomM refused this device's sign-in: reconnect in Settings.
+  const factory Notice.signInRefused() = Notice_SignInRefused;
+
+  /// A game's save folder cannot be read.
+  const factory Notice.savesUnreadable({required String reason}) =
+      Notice_SavesUnreadable;
+  const factory Notice.downloadFailed({
+    required String gameName,
+    required DownloadFailure failure,
+  }) = Notice_DownloadFailed;
+
+  /// "Download and play": downloaded, but no emulator plays the platform.
+  const factory Notice.downloadedNeedsEmulator({required String platformName}) =
+      Notice_DownloadedNeedsEmulator;
+
+  /// "Download and play": the game's files are not on this device.
+  const factory Notice.downloadedFilesMissing() = Notice_DownloadedFilesMissing;
+
+  /// "Download and play" could not start the game.
+  const factory Notice.launchFailed({required LaunchError error}) =
+      Notice_LaunchFailed;
+
+  /// The save work at the end of a session failed.
+  const factory Notice.sessionSaveFailed({required String detail}) =
+      Notice_SessionSaveFailed;
+
+  /// RomM no longer lists this many games; they stay until confirmed.
+  const factory Notice.removalsHeld({required int count}) = Notice_RemovalsHeld;
+
+  /// The sign-in could not go into the OS keystore.
+  const factory Notice.keystoreUnavailable() = Notice_KeystoreUnavailable;
+
+  /// Demo mode: a conflict was answered.
+  const factory Notice.conflictAnswered({required ConflictChoiceDto choice}) =
+      Notice_ConflictAnswered;
+
+  /// Demo mode: "Sync now" finished; `games` synced.
+  const factory Notice.syncFinished({required int games}) = Notice_SyncFinished;
+}
+
 enum NoticeLevel { info, success, warning, error }
 
 @freezed
@@ -727,7 +880,7 @@ sealed class PlayOutcome with _$PlayOutcome {
   /// A save conflict must be answered first.
   const factory PlayOutcome.conflict({required ConflictInfo conflict}) =
       PlayOutcome_Conflict;
-  const factory PlayOutcome.error({required String message}) =
+  const factory PlayOutcome.error({required LaunchError error}) =
       PlayOutcome_Error;
 }
 

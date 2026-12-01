@@ -79,6 +79,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceStatus dco_decode_box_autoadd_device_status(dynamic raw);
 
   @protected
+  DownloadFailure dco_decode_box_autoadd_download_failure(dynamic raw);
+
+  @protected
   DownloadItem dco_decode_box_autoadd_download_item(dynamic raw);
 
   @protected
@@ -121,6 +124,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
+  LaunchError dco_decode_box_autoadd_launch_error(dynamic raw);
+
+  @protected
   LibraryJump dco_decode_box_autoadd_library_jump(dynamic raw);
 
   @protected
@@ -131,6 +137,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LiveFrameTimes dco_decode_box_autoadd_live_frame_times(dynamic raw);
+
+  @protected
+  Notice dco_decode_box_autoadd_notice(dynamic raw);
 
   @protected
   OnboardingStep dco_decode_box_autoadd_onboarding_step(dynamic raw);
@@ -155,6 +164,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StartConfig dco_decode_box_autoadd_start_config(dynamic raw);
+
+  @protected
+  StorageVolume dco_decode_box_autoadd_storage_volume(dynamic raw);
 
   @protected
   SyncProgress dco_decode_box_autoadd_sync_progress(dynamic raw);
@@ -199,7 +211,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceStatus dco_decode_device_status(dynamic raw);
 
   @protected
+  DownloadFailure dco_decode_download_failure(dynamic raw);
+
+  @protected
   DownloadItem dco_decode_download_item(dynamic raw);
+
+  @protected
+  DownloadState dco_decode_download_state(dynamic raw);
 
   @protected
   EmulatorInfo dco_decode_emulator_info(dynamic raw);
@@ -326,6 +344,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   InstalledGame dco_decode_installed_game(dynamic raw);
+
+  @protected
+  LaunchError dco_decode_launch_error(dynamic raw);
 
   @protected
   LayoutTokens dco_decode_layout_tokens(dynamic raw);
@@ -487,6 +508,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NetworkKind dco_decode_network_kind(dynamic raw);
 
   @protected
+  Notice dco_decode_notice(dynamic raw);
+
+  @protected
   NoticeLevel dco_decode_notice_level(dynamic raw);
 
   @protected
@@ -506,6 +530,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ButtonHintsPref? dco_decode_opt_box_autoadd_button_hints_pref(dynamic raw);
+
+  @protected
+  DownloadFailure? dco_decode_opt_box_autoadd_download_failure(dynamic raw);
 
   @protected
   DownloadItem? dco_decode_opt_box_autoadd_download_item(dynamic raw);
@@ -548,6 +575,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RootProblemKind? dco_decode_opt_box_autoadd_root_problem_kind(dynamic raw);
+
+  @protected
+  StorageVolume? dco_decode_opt_box_autoadd_storage_volume(dynamic raw);
 
   @protected
   SyncProgress? dco_decode_opt_box_autoadd_sync_progress(dynamic raw);
@@ -677,6 +707,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StorageRoot dco_decode_storage_root(dynamic raw);
+
+  @protected
+  StorageVolume dco_decode_storage_volume(dynamic raw);
 
   @protected
   SurfaceMaterial dco_decode_surface_material(dynamic raw);
@@ -812,6 +845,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DownloadFailure sse_decode_box_autoadd_download_failure(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DownloadItem sse_decode_box_autoadd_download_item(
     SseDeserializer deserializer,
   );
@@ -862,6 +900,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
+  LaunchError sse_decode_box_autoadd_launch_error(SseDeserializer deserializer);
+
+  @protected
   LibraryJump sse_decode_box_autoadd_library_jump(SseDeserializer deserializer);
 
   @protected
@@ -878,6 +919,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LiveFrameTimes sse_decode_box_autoadd_live_frame_times(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Notice sse_decode_box_autoadd_notice(SseDeserializer deserializer);
 
   @protected
   OnboardingStep sse_decode_box_autoadd_onboarding_step(
@@ -912,6 +956,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StartConfig sse_decode_box_autoadd_start_config(SseDeserializer deserializer);
+
+  @protected
+  StorageVolume sse_decode_box_autoadd_storage_volume(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SyncProgress sse_decode_box_autoadd_sync_progress(
@@ -962,7 +1011,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceStatus sse_decode_device_status(SseDeserializer deserializer);
 
   @protected
+  DownloadFailure sse_decode_download_failure(SseDeserializer deserializer);
+
+  @protected
   DownloadItem sse_decode_download_item(SseDeserializer deserializer);
+
+  @protected
+  DownloadState sse_decode_download_state(SseDeserializer deserializer);
 
   @protected
   EmulatorInfo sse_decode_emulator_info(SseDeserializer deserializer);
@@ -1091,6 +1146,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   InstalledGame sse_decode_installed_game(SseDeserializer deserializer);
+
+  @protected
+  LaunchError sse_decode_launch_error(SseDeserializer deserializer);
 
   @protected
   LayoutTokens sse_decode_layout_tokens(SseDeserializer deserializer);
@@ -1286,6 +1344,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NetworkKind sse_decode_network_kind(SseDeserializer deserializer);
 
   @protected
+  Notice sse_decode_notice(SseDeserializer deserializer);
+
+  @protected
   NoticeLevel sse_decode_notice_level(SseDeserializer deserializer);
 
   @protected
@@ -1307,6 +1368,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ButtonHintsPref? sse_decode_opt_box_autoadd_button_hints_pref(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DownloadFailure? sse_decode_opt_box_autoadd_download_failure(
     SseDeserializer deserializer,
   );
 
@@ -1367,6 +1433,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RootProblemKind? sse_decode_opt_box_autoadd_root_problem_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  StorageVolume? sse_decode_opt_box_autoadd_storage_volume(
     SseDeserializer deserializer,
   );
 
@@ -1508,6 +1579,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StorageRoot sse_decode_storage_root(SseDeserializer deserializer);
+
+  @protected
+  StorageVolume sse_decode_storage_volume(SseDeserializer deserializer);
 
   @protected
   SurfaceMaterial sse_decode_surface_material(SseDeserializer deserializer);
@@ -1663,6 +1737,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_download_failure(
+    DownloadFailure self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_download_item(
     DownloadItem self,
     SseSerializer serializer,
@@ -1741,6 +1821,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_launch_error(
+    LaunchError self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_library_jump(
     LibraryJump self,
     SseSerializer serializer,
@@ -1763,6 +1849,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     LiveFrameTimes self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_notice(Notice self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_onboarding_step(
@@ -1809,6 +1898,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_start_config(
     StartConfig self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_storage_volume(
+    StorageVolume self,
     SseSerializer serializer,
   );
 
@@ -1873,7 +1968,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_device_status(DeviceStatus self, SseSerializer serializer);
 
   @protected
+  void sse_encode_download_failure(
+    DownloadFailure self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_download_item(DownloadItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_state(DownloadState self, SseSerializer serializer);
 
   @protected
   void sse_encode_emulator_info(EmulatorInfo self, SseSerializer serializer);
@@ -2033,6 +2137,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_installed_game(InstalledGame self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_launch_error(LaunchError self, SseSerializer serializer);
 
   @protected
   void sse_encode_layout_tokens(LayoutTokens self, SseSerializer serializer);
@@ -2311,6 +2418,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_network_kind(NetworkKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_notice(Notice self, SseSerializer serializer);
+
+  @protected
   void sse_encode_notice_level(NoticeLevel self, SseSerializer serializer);
 
   @protected
@@ -2340,6 +2450,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_button_hints_pref(
     ButtonHintsPref? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_download_failure(
+    DownloadFailure? self,
     SseSerializer serializer,
   );
 
@@ -2418,6 +2534,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_root_problem_kind(
     RootProblemKind? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_storage_volume(
+    StorageVolume? self,
     SseSerializer serializer,
   );
 
@@ -2588,6 +2710,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_storage_root(StorageRoot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_storage_volume(StorageVolume self, SseSerializer serializer);
 
   @protected
   void sse_encode_surface_material(

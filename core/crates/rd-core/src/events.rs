@@ -5,7 +5,7 @@
 use rd_model::GameId;
 use tokio::sync::broadcast;
 
-use crate::views::ConflictView;
+use crate::views::{ConflictView, LaunchError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NoticeLevel {
@@ -13,6 +13,42 @@ pub enum NoticeLevel {
     Success,
     Warning,
     Error,
+}
+
+/// What a notice says, as a code with its values: the UI words it in the
+/// user's language (design 05 §5.10). Details are technical text (OS and
+/// server errors) shown as they are.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Notice {
+    /// A session's save reached RomM.
+    SaveUploaded,
+    /// Pre-launch sync loaded a newer save from RomM.
+    SaveDownloaded,
+    /// A session's save stays on this device until RomM can be reached.
+    SavedOffline,
+    /// RomM refused this device's sign-in: reconnect in Settings.
+    SignInRefused,
+    /// A game's save folder cannot be read.
+    SavesUnreadable { reason: String },
+    /// A download gave up.
+    DownloadFailed {
+        game_name: String,
+        failure: rd_download::Failure,
+    },
+    /// "Download and play": downloaded, but no emulator plays the platform.
+    DownloadedNeedsEmulator { platform_name: String },
+    /// "Download and play": the game's files are not on this device.
+    DownloadedFilesMissing,
+    /// "Download and play" could not start the game.
+    LaunchFailed { error: LaunchError },
+    /// The save work at the end of a session failed.
+    SessionSaveFailed { detail: String },
+    /// RomM no longer lists this many games; they are kept until the user
+    /// confirms (02 §2.4).
+    RemovalsHeld { count: u32 },
+    /// The sign-in could not be stored in the OS keystore: pairing is
+    /// needed again after a restart.
+    KeystoreUnavailable,
 }
 
 /// Something changed in the core.
@@ -55,7 +91,7 @@ pub enum CoreEvent {
     },
     Notice {
         level: NoticeLevel,
-        message: String,
+        notice: Notice,
     },
 }
 
@@ -78,11 +114,8 @@ impl EventBus {
         let _ = self.tx.send(event);
     }
 
-    pub fn notice(&self, level: NoticeLevel, message: impl Into<String>) {
-        self.emit(CoreEvent::Notice {
-            level,
-            message: message.into(),
-        });
+    pub fn notice(&self, level: NoticeLevel, notice: Notice) {
+        self.emit(CoreEvent::Notice { level, notice });
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<CoreEvent> {
@@ -105,13 +138,13 @@ mod tests {
         let bus = EventBus::new();
         let mut rx = bus.subscribe();
         bus.emit(CoreEvent::LibraryChanged);
-        bus.notice(NoticeLevel::Info, "hello");
+        bus.notice(NoticeLevel::Success, Notice::SaveUploaded);
         assert_eq!(rx.try_recv().unwrap(), CoreEvent::LibraryChanged);
         assert_eq!(
             rx.try_recv().unwrap(),
             CoreEvent::Notice {
-                level: NoticeLevel::Info,
-                message: "hello".into()
+                level: NoticeLevel::Success,
+                notice: Notice::SaveUploaded,
             }
         );
         // Emitting with nobody listening is fine.

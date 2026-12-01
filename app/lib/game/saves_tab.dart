@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../library/library_widgets.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
@@ -35,11 +37,11 @@ class GameSavesTab extends ConsumerWidget {
       ),
       error: (e, _) => EmptyState(
         icon: RdIcons.error,
-        title: 'Could not read the save history',
-        message: '$e',
+        title: context.l10n.savesErrorTitle,
+        message: describeError(e),
         action: RdButton(
           id: 'saves:retry',
-          label: 'Try again',
+          label: context.l10n.commonTryAgain,
           icon: RdIcons.refresh,
           onPressed: () => ref.invalidate(saveHistoryProvider(gameId)),
         ),
@@ -58,21 +60,20 @@ class _History extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final h = history;
     final folder = switch (h.folder) {
       SaveFolderState_Ok() => null,
-      SaveFolderState_NoSaveSupport() => 'RommDeck does not know where this game\'s emulator keeps saves, so they are not synced.',
-      SaveFolderState_Unreadable(:final reason) =>
-        'RommDeck cannot read this game\'s save folder ($reason). Its saves wait until it can.',
+      SaveFolderState_NoSaveSupport() => l.savesFolderNoSupport,
+      SaveFolderState_Unreadable(:final reason) => l.savesFolderUnreadable(
+        reason,
+      ),
     };
     if (h.slots.isEmpty && h.conflicts.isEmpty) {
       return EmptyState(
         icon: RdIcons.save,
-        title: 'No saves yet',
-        message:
-            folder ??
-            'Saves appear here after you play. Every version is kept on this '
-                'device and synced with RomM.',
+        title: l.savesEmptyTitle,
+        message: folder ?? l.savesEmptyMessage,
       );
     }
     return Column(
@@ -83,11 +84,11 @@ class _History extends StatelessWidget {
             id: 'saves:conflict:${conflict.id}',
             icon: RdIcons.syncProblem,
             color: c.danger,
-            text:
-                'The ${slotLabel(conflict.slot).toLowerCase()} changed here and on '
-                '${conflict.server.device ?? 'another device'}. Choose which to keep; '
-                'the other stays in the history.',
-            action: 'Resolve',
+            text: l.savesConflictNotice(
+              slotLabel(l, conflict.slot),
+              conflict.server.device ?? l.syncAnotherDevice,
+            ),
+            action: l.syncResolve,
             onAction: () => GameActions.of(context).resolve(conflict),
           ),
         if (folder != null)
@@ -192,16 +193,22 @@ class _Slot extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               RdIconView(RdIcons.save, size: 22, color: c.text),
-              Text(slotLabel(slot.slot), style: context.text.titleLarge),
+              Semantics(
+                header: true,
+                child: Text(
+                  slotLabel(context.l10n, slot.slot),
+                  style: context.text.titleLarge,
+                ),
+              ),
               if (slot.current)
                 InfoChip(
-                  'Playing',
+                  context.l10n.savesPlaying,
                   icon: RdIcons.gamepad,
                   color: c.accentColor,
                 ),
               InfoChip(slot.emulator, icon: RdIcons.cpu),
               InfoChip(
-                saveStatusLabel(slot.status),
+                saveStatusLabel(context.l10n, slot.status),
                 icon: saveStatusIcon(slot.status),
                 color: statusColor,
               ),
@@ -210,8 +217,10 @@ class _Slot extends StatelessWidget {
           const SizedBox(height: RdSpace.xs),
           Text(
             slot.lastSynced == null
-                ? 'Not synced with RomM yet'
-                : 'Last synced ${formatDateTime(slot.lastSynced)}',
+                ? context.l10n.savesNotSyncedYet
+                : context.l10n.savesLastSynced(
+                    formatDateTime(context.l10n, slot.lastSynced),
+                  ),
             style: context.text.bodySmall?.copyWith(color: c.textMuted),
           ),
           const SizedBox(height: RdSpace.md),
@@ -247,21 +256,30 @@ class _Version extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final v = version;
     void open() => SaveActions.of(context, gameId).menu(slot, v);
-    final details = [
-      saveDeviceLabel(v),
-      saveOriginLabel(v.origin),
-      formatBytes(v.size),
+    final parts = [
+      saveDeviceLabel(l, v),
+      saveOriginLabel(l, v.origin),
+      formatBytes(l, v.size),
       if (v.playMinutes != null && v.playMinutes! > 0)
-        '${formatPlaytime(v.playMinutes)} played',
-    ].join(' · ');
-    final note = saveKeepNote(v.keep, retention);
+        l.savesPlayedFor(formatPlaytime(l, v.playMinutes)),
+    ];
+    final details = parts.join(' · ');
+    final note = saveKeepNote(l, v.keep, retention);
+    final marks = [
+      if (v.isHead) l.savesCurrent,
+      if (v.pinned) l.savesPinned,
+      if (v.waiting) l.savesWaiting else if (v.onServer) l.savesOnRomm,
+    ];
+    final label = l.savesFrom(formatDateTime(l, v.createdAt));
     return NavFocusable(
       id: 'version:${v.id}',
       group: 'versions',
-      label: 'Save from ${formatDateTime(v.createdAt)}',
-      confirmLabel: v.isHead ? 'Options' : 'Restore, pin, export',
+      label: label,
+      semanticLabel: a11yList(l, [label, ...parts, note, ...marks]),
+      confirmLabel: v.isHead ? l.hintOptions : l.savesVersionActions,
       onConfirm: open,
       onOptions: open,
       focusScale: 1.02,
@@ -292,7 +310,7 @@ class _Version extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    formatDateTime(v.createdAt),
+                    formatDateTime(l, v.createdAt),
                     style: context.text.titleSmall,
                   ),
                   Text(
@@ -317,12 +335,16 @@ class _Version extends StatelessWidget {
               runSpacing: 6,
               alignment: WrapAlignment.end,
               children: [
-                if (v.isHead) InfoChip('Current', color: c.accentColor),
-                if (v.pinned) const InfoChip('Pinned', icon: RdIcons.pin),
+                if (v.isHead) InfoChip(l.savesCurrent, color: c.accentColor),
+                if (v.pinned) InfoChip(l.savesPinned, icon: RdIcons.pin),
                 if (v.waiting)
-                  InfoChip('Waiting', icon: RdIcons.hourglass, color: c.warning)
+                  InfoChip(
+                    l.savesWaiting,
+                    icon: RdIcons.hourglass,
+                    color: c.warning,
+                  )
                 else if (v.onServer)
-                  const InfoChip('On RomM', icon: RdIcons.synced),
+                  InfoChip(l.savesOnRomm, icon: RdIcons.synced),
               ],
             ),
           ],

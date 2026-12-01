@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../downloads/free_space_page.dart';
 import '../nav/nav_widgets.dart';
 import '../pages/downloads_page.dart';
@@ -103,7 +104,7 @@ class _ShellState extends ConsumerState<Shell> {
             SafeArea(
               child: Column(
                 children: [
-                  StatusBar(fallbackTitle: _titleOf(route)),
+                  StatusBar(fallbackTitle: _titleOf(context.l10n, route)),
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: gutter),
@@ -134,16 +135,17 @@ class _ShellState extends ConsumerState<Shell> {
     );
   }
 
-  static String? _titleOf(ShellRoute route) => switch (route) {
-    HomeRoute() => 'Home',
-    PlatformsRoute() => 'Library',
-    GamesRoute(:final title) => title,
-    GameRoute(:final title) => title,
-    DownloadsRoute() => 'Downloads',
-    FreeSpaceRoute() => 'Free up space',
-    SettingsRoute() => 'Settings',
-    SearchRoute() => 'Search',
-  };
+  static String? _titleOf(AppLocalizations l, ShellRoute route) =>
+      switch (route) {
+        HomeRoute() => l.tabHome,
+        PlatformsRoute() => l.tabLibrary,
+        GamesRoute(:final title) => title,
+        GameRoute(:final title) => title,
+        DownloadsRoute() => l.tabDownloads,
+        FreeSpaceRoute() => l.freeSpaceTitle,
+        SettingsRoute() => l.tabSettings,
+        SearchRoute() => l.menuSearch,
+      };
 }
 
 /// Shows the current tab's top page with a shared-axis slide and fade.

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
 import 'glass.dart';
@@ -42,10 +44,13 @@ class PageError extends StatelessWidget {
           children: [
             RdIconView(RdIcons.error, size: 40, color: context.rd.danger),
             const SizedBox(height: RdSpace.md),
-            Text('Something went wrong', style: context.text.titleLarge),
+            Text(
+              context.l10n.errorSomethingWentWrong,
+              style: context.text.titleLarge,
+            ),
             const SizedBox(height: RdSpace.xs),
             Text(
-              '$error',
+              describeError(error),
               style: context.text.bodyMedium?.copyWith(
                 color: context.rd.textMuted,
               ),
@@ -53,7 +58,7 @@ class PageError extends StatelessWidget {
             const SizedBox(height: RdSpace.lg),
             RdButton(
               id: 'retry',
-              label: 'Try again',
+              label: context.l10n.commonTryAgain,
               kind: RdButtonKind.primary,
               onPressed: onRetry,
             ),

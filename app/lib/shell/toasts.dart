@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import '../widgets/glass.dart';
 import '../widgets/rd_icon_view.dart';
@@ -83,7 +84,8 @@ class _ToastState extends ConsumerState<_Toast>
       curve: Curves.easeOutBack,
       reverseCurve: Curves.easeIn,
     );
-    return FadeTransition(
+    // Screen readers announce a toast when it appears.
+    final toast = FadeTransition(
       opacity: _in,
       child: SlideTransition(
         position: Tween(
@@ -110,7 +112,7 @@ class _ToastState extends ConsumerState<_Toast>
                     const SizedBox(width: RdSpace.sm),
                     Flexible(
                       child: Text(
-                        widget.toast.message,
+                        widget.toast.text(context.l10n),
                         style: context.text.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -124,5 +126,6 @@ class _ToastState extends ConsumerState<_Toast>
         ),
       ),
     );
+    return Semantics(container: true, liveRegion: true, child: toast);
   }
 }

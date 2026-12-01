@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
@@ -26,12 +27,10 @@ class GameMediaTab extends StatelessWidget {
     final shots = detail.screenshotPaths;
     final video = facts?.youtubeVideoId;
     if (shots.isEmpty && video == null) {
-      return const EmptyState(
+      return EmptyState(
         icon: RdIcons.image,
-        title: 'No media on RomM yet',
-        message:
-            'Screenshots and trailers appear here when RomM\'s metadata has them. '
-            'The manual viewer comes in a later version.',
+        title: context.l10n.mediaEmptyTitle,
+        message: context.l10n.mediaEmptyMessage,
       );
     }
     return Column(
@@ -42,7 +41,10 @@ class GameMediaTab extends StatelessWidget {
           const SizedBox(height: RdSpace.xl),
         ],
         if (shots.isNotEmpty) ...[
-          SectionHeader('Screenshots', trailing: '${shots.length}'),
+          SectionHeader(
+            context.l10n.mediaScreenshots,
+            trailing: '${shots.length}',
+          ),
           LayoutBuilder(
             builder: (context, constraints) {
               final columns = (constraints.maxWidth / 300).floor().clamp(1, 4);
@@ -124,8 +126,8 @@ class _Shot extends StatelessWidget {
     return NavFocusable(
       id: id,
       group: 'shots',
-      label: 'Screenshot ${index + 1}',
-      confirmLabel: 'View',
+      label: context.l10n.mediaScreenshot(index + 1),
+      confirmLabel: context.l10n.hintView,
       onConfirm: onOpen,
       radius: context.radii.md,
       child: AspectRatio(
@@ -137,6 +139,8 @@ class _Shot extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, c) => Image.file(
                 File(path),
+                // Art is decoration: the item's label says what it is.
+                excludeFromSemantics: true,
                 fit: BoxFit.cover,
                 cacheWidth: c.maxWidth.isFinite
                     ? (c.maxWidth * MediaQuery.devicePixelRatioOf(context))
@@ -195,7 +199,7 @@ class _ViewerState extends State<_Viewer> {
   Widget build(BuildContext context) {
     final n = widget.paths.length;
     return RdDialogBody(
-      title: 'Screenshot ${_index + 1} of $n',
+      title: context.l10n.mediaScreenshotOf(_index + 1, n),
       icon: RdIcons.image,
       content: AnimatedSwitcher(
         duration: context.motion.medium,
@@ -204,6 +208,8 @@ class _ViewerState extends State<_Viewer> {
           borderRadius: BorderRadius.circular(context.radii.md),
           child: Image.file(
             File(widget.paths[_index]),
+            // Art is decoration: the item's label says what it is.
+            excludeFromSemantics: true,
             fit: BoxFit.contain,
             gaplessPlayback: true,
             errorBuilder: (_, _, _) => const SizedBox(height: 200),
@@ -213,20 +219,20 @@ class _ViewerState extends State<_Viewer> {
       actions: [
         RdButton(
           id: 'prev',
-          label: 'Previous',
+          label: context.l10n.commonPrevious,
           icon: RdIcons.back,
           onPressed: _index > 0 ? () => _step(-1) : null,
         ),
         RdButton(
           id: 'next',
-          label: 'Next',
+          label: context.l10n.commonNext,
           icon: RdIcons.forward,
           autofocus: true,
           onPressed: _index < n - 1 ? () => _step(1) : null,
         ),
         RdButton(
           id: 'close',
-          label: 'Close',
+          label: context.l10n.hintClose,
           kind: RdButtonKind.primary,
           onPressed: widget.onClose,
         ),
@@ -245,8 +251,9 @@ class _VideoCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.rd;
     final url = 'https://www.youtube.com/watch?v=$videoId';
-    void toast(NoticeLevel l, String m) =>
-        ref.read(toastProvider.notifier).show(l, m);
+    final l = context.l10n;
+    void toast(NoticeLevel level, LocalizedText text) =>
+        ref.read(toastProvider.notifier).showText(level, text);
     return Container(
       padding: const EdgeInsets.all(RdSpace.lg),
       decoration: BoxDecoration(
@@ -269,7 +276,7 @@ class _VideoCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Trailer', style: context.text.titleMedium),
+                Text(l.mediaTrailer, style: context.text.titleMedium),
                 const SizedBox(height: 2),
                 Text(
                   url,
@@ -283,14 +290,15 @@ class _VideoCard extends ConsumerWidget {
           const SizedBox(width: RdSpace.md),
           RdButton(
             id: 'media:video',
-            label: 'Watch',
+            label: l.mediaWatch,
             icon: RdIcons.play,
             kind: RdButtonKind.primary,
-            navLabel: 'Watch the trailer of $name',
+            navLabel: l.mediaWatchTrailerOf(name),
+            semanticLabel: l.mediaWatchTrailerOf(name),
             onPressed: () async {
               if (!await openExternalUrl(url)) {
                 await Clipboard.setData(ClipboardData(text: url));
-                toast(NoticeLevel.info, 'Link copied: no browser answered');
+                toast(NoticeLevel.info, (l) => l.mediaLinkCopiedNoBrowser);
               }
             },
           ),
@@ -298,10 +306,10 @@ class _VideoCard extends ConsumerWidget {
           RdIconButton(
             id: 'media:video-copy',
             icon: RdIcons.link,
-            label: 'Copy the link',
+            label: l.mediaCopyLink,
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: url));
-              toast(NoticeLevel.success, 'Link copied');
+              toast(NoticeLevel.success, (l) => l.mediaLinkCopied);
             },
           ),
         ],

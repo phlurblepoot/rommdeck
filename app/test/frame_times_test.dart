@@ -1,5 +1,6 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rommdeck/core/bridge.dart';
 import 'package:rommdeck/core/providers.dart';
@@ -146,6 +147,12 @@ void main() {
     );
     await settle(tester);
     expect(meter.page, 'settings');
+    await tester.scrollUntilVisible(
+      find.text('Show frame times'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle(tester);
     await tapText(tester, 'Show frame times');
     expect(container.read(frameTimesOnProvider), isTrue);
     expect(meter.on, isTrue);

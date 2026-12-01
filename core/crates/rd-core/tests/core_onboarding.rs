@@ -125,7 +125,10 @@ async fn renames_the_device_in_romm_or_keeps_it_here() {
     // Not paired: kept here only.
     let out = d.core().rename_device("  Handheld  ").await.unwrap();
     assert_eq!(out.name, "Handheld");
-    assert!(!out.on_server && out.message.is_some());
+    assert!(
+        !out.on_server && out.error.is_none(),
+        "not paired: no error"
+    );
     assert_eq!(d.core().settings().unwrap().device_name, "Handheld");
     assert!(d.core().rename_device("   ").await.is_err());
 
@@ -166,7 +169,7 @@ async fn a_rename_romm_refuses_is_kept_here() {
     d.core().pair_poll().await.unwrap();
     let out = d.core().rename_device("Kitchen").await.unwrap();
     assert!(!out.on_server);
-    assert!(out.message.unwrap().contains("Saved on this device"));
+    assert!(out.error.is_some(), "{out:?}");
     assert_eq!(d.core().settings().unwrap().device_name, "Kitchen");
 }
 

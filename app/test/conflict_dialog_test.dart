@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rommdeck/app/routes.dart';
 import 'package:rommdeck/core/providers.dart';
+import 'package:rommdeck/l10n/l10n.dart';
 import 'package:rommdeck/nav/input.dart';
 import 'package:rommdeck/nav/nav_widgets.dart';
 import 'package:rommdeck/theme/theme.dart';
@@ -24,6 +25,8 @@ Future<(NavController, Future<ConflictChoiceDto?>)> _open(
   await tester.pumpWidget(
     MaterialApp(
       theme: buildTheme(FakeBridge().tokensFor(dark: false)),
+      localizationsDelegates: kLocalizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => NavRoot(
         controller: nav,
         child: NavKeyboardListener(child: child!),

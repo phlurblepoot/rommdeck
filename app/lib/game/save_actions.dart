@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../theme/rd_icons.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
@@ -30,8 +32,8 @@ class SaveActions {
   RommBridge get _bridge => _container.read(bridgeProvider);
   BuildContext get _context => _navigator.context;
 
-  void _toast(NoticeLevel level, String message) =>
-      _container.read(toastProvider.notifier).show(level, message);
+  void _toast(NoticeLevel level, LocalizedText text) =>
+      _container.read(toastProvider.notifier).showText(level, text);
 
   void _refresh() {
     _container.invalidate(saveHistoryProvider(gameId));
@@ -42,7 +44,8 @@ class SaveActions {
   /// The menu of one version: restore, pin or unpin, export.
   Future<void> menu(SaveSlot slot, SaveEntry v) async {
     if (!_navigator.mounted) return;
-    final blocked = restoreBlockedReason(v.restore);
+    final l = AppLocalizations.of(_context);
+    final blocked = restoreBlockedReason(l, v.restore);
     final current = v.restore is SaveRestoreCheck_AlreadyCurrent;
     await showRdDialog<void>(
       _context,
@@ -74,11 +77,14 @@ class SaveActions {
         );
         final c = context.rd;
         return RdDialogBody(
-          title: formatDateTime(v.createdAt),
+          title: formatDateTime(l, v.createdAt),
           icon: RdIcons.save,
-          message:
-              '${slotLabel(slot.slot)} · ${saveDeviceLabel(v)} · '
-              '${saveOriginLabel(v.origin)} · ${formatBytes(v.size)}',
+          message: [
+            slotLabel(l, slot.slot),
+            saveDeviceLabel(l, v),
+            saveOriginLabel(l, v.origin),
+            formatBytes(l, v.size),
+          ].join(' · '),
           content: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -92,24 +98,19 @@ class SaveActions {
               if (!current)
                 item(
                   'restore',
-                  'Restore this save',
+                  l.saveRestoreThis,
                   RdIcons.history,
                   blocked == null ? () => restore(slot, v) : null,
                   autofocus: blocked == null,
                 ),
               item(
                 'pin',
-                v.pinned ? 'Unpin' : 'Pin: always keep it',
+                v.pinned ? l.saveUnpin : l.savePin,
                 RdIcons.pin,
                 () => pin(v, pinned: !v.pinned),
                 autofocus: blocked != null || current,
               ),
-              item(
-                'export',
-                'Export to a file…',
-                RdIcons.upload,
-                () => export(v),
-              ),
+              item('export', l.saveExport, RdIcons.upload, () => export(v)),
             ],
           ),
         );
@@ -125,19 +126,13 @@ class SaveActions {
       _ => false,
     };
     final context = _context;
+    final l = AppLocalizations.of(context);
     final ok = await confirmDialog(
       context,
       scopeId: 'dialog/restore-save',
-      title: 'Restore the save from ${formatDateTime(v.createdAt)}?',
-      message: [
-        if (otherSlot)
-          'It is copied into your main save and becomes the one you play.'
-        else
-          'It becomes the save you play.',
-        'RommDeck uploads it to RomM as a new version, so your other devices get it too.',
-        'The save it replaces stays in this list: nothing is deleted.',
-      ].join(' '),
-      confirmLabel: 'Restore',
+      title: l.saveRestoreTitle(formatDateTime(l, v.createdAt)),
+      message: otherSlot ? l.saveRestoreMessageOtherSlot : l.saveRestoreMessage,
+      confirmLabel: l.saveRestore,
       icon: RdIcons.history,
     );
     if (!ok || !context.mounted) return;
@@ -148,31 +143,33 @@ class SaveActions {
       _refresh();
       switch (result) {
         case RestoreSaveResult_Synced():
-          _toast(NoticeLevel.success, 'Save restored and uploaded to RomM');
+          _toast(NoticeLevel.success, (l) => l.saveRestoredSynced);
         case RestoreSaveResult_Waiting():
-          _toast(
-            NoticeLevel.info,
-            'Save restored. It uploads to RomM when RommDeck can reach it.',
-          );
+          _toast(NoticeLevel.info, (l) => l.saveRestoredWaiting);
         case RestoreSaveResult_AlreadyCurrent():
-          _toast(NoticeLevel.info, 'That is already the current save');
+          _toast(NoticeLevel.info, (l) => l.saveAlreadyCurrent);
         case RestoreSaveResult_NotRestored(:final why):
           _toast(
             NoticeLevel.warning,
-            restoreBlockedReason(why) ?? 'The save was not restored',
+            (l) => restoreBlockedReason(l, why) ?? l.saveNotRestored,
           );
         case RestoreSaveResult_Conflict(:final conflict):
           // Restored here, but another device moved on meanwhile: ask now
           // (answering never starts the game).
           _toast(
             NoticeLevel.warning,
-            'Save restored here, but ${conflict.server.device ?? 'another device'} changed it too',
+            (l) => l.saveRestoredConflict(
+              conflict.server.device ?? l.syncAnotherDevice,
+            ),
           );
           await prompt.resolve(conflict);
           _refresh();
       }
     } catch (e) {
-      _toast(NoticeLevel.error, 'Could not restore the save: $e');
+      _toast(
+        NoticeLevel.error,
+        (l) => l.errorCouldNotRestore(describeError(e)),
+      );
     }
   }
 
@@ -183,18 +180,16 @@ class SaveActions {
       if (r.serverPinned == false) {
         _toast(
           NoticeLevel.warning,
-          pinned
-              ? 'Pinned here. RomM could not pin it right now; pin it again later.'
-              : 'Unpinned here. RomM could not unpin it right now.',
+          (l) => pinned ? l.savePinnedHereOnly : l.saveUnpinnedHereOnly,
         );
       } else {
         _toast(
           NoticeLevel.success,
-          pinned ? 'Pinned: this save is always kept' : 'Unpinned',
+          (l) => pinned ? l.savePinned : l.saveUnpinned,
         );
       }
     } catch (e) {
-      _toast(NoticeLevel.error, 'Could not change the pin: $e');
+      _toast(NoticeLevel.error, (l) => l.errorCouldNotPin(describeError(e)));
     }
   }
 
@@ -207,7 +202,9 @@ class SaveActions {
     try {
       final String? folder;
       if (platform.hasFolderPicker) {
-        folder = await platform.pickFolder(confirmButtonText: 'Export here');
+        folder = await platform.pickFolder(
+          confirmButtonText: AppLocalizations.of(context).saveExportHere,
+        );
         if (folder == null) return; // Cancelled.
       } else {
         folder = await _bridge.androidExportFolder(
@@ -218,26 +215,27 @@ class SaveActions {
       if (folder == null) {
         _toast(
           NoticeLevel.error,
-          'Could not export the save: shared storage is not available',
+          (l) => l.errorCouldNotExportSave(l.errorNoSharedStorage),
         );
         return;
       }
       final path = await _bridge.exportSave(v.id, folder);
       if (!context.mounted) {
-        _toast(NoticeLevel.success, 'Save exported to $path');
+        _toast(NoticeLevel.success, (l) => l.saveExportedTo(path));
         return;
       }
       await infoDialog(
         context,
         scopeId: 'dialog/save-exported',
-        title: 'Save exported',
+        title: AppLocalizations.of(context).saveExported,
         icon: RdIcons.upload,
-        message:
-            'A copy of this save is in the file below. RommDeck keeps its own '
-            'copy in the save history.\n\n$path',
+        message: AppLocalizations.of(context).saveExportedMessage(path),
       );
     } catch (e) {
-      _toast(NoticeLevel.error, 'Could not export the save: $e');
+      _toast(
+        NoticeLevel.error,
+        (l) => l.errorCouldNotExportSave(describeError(e)),
+      );
     }
   }
 }

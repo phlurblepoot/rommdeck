@@ -81,6 +81,7 @@ extension UiPreferencesCopy on UiPreferences {
     List<PageLayout>? pageLayouts,
     bool? sounds,
     double? soundVolume,
+    String? Function()? language,
   }) {
     return UiPreferences(
       theme: theme ?? this.theme,
@@ -94,6 +95,7 @@ extension UiPreferencesCopy on UiPreferences {
       pageLayouts: pageLayouts ?? this.pageLayouts,
       sounds: sounds ?? this.sounds,
       soundVolume: soundVolume ?? this.soundVolume,
+      language: language == null ? this.language : language(),
     );
   }
 }
@@ -184,6 +186,11 @@ class AppearanceNotifier extends Notifier<Appearance> {
   /// UI sound volume, 0–1.
   Future<void> setSoundVolume(double volume) =>
       update((p) => p.copyWith(soundVolume: volume));
+
+  /// The interface language as a BCP 47 tag ("en"); null follows the OS
+  /// (05 §5.10).
+  Future<void> setLanguage(String? tag) =>
+      update((p) => p.copyWith(language: () => tag));
 
   /// Remembers the layout chosen on a library page ("games/snes").
   Future<void> setPageLayout(String page, String layout) async {

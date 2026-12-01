@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/config.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/cover_art.dart';
@@ -248,7 +250,16 @@ class _GamesCarouselState extends ConsumerState<GamesCarousel>
                   duration: context.motion.medium,
                   child: tile == null
                       ? const SizedBox.shrink()
-                      : _CarouselInfo(key: ValueKey(tile.id), tile: tile),
+                      // A caption of fixed height: its text grows to 1.5×
+                      // at most, and shrinks to fit if it must (the card
+                      // gives screen readers the whole of it).
+                      : MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: kCaptionTextScale,
+                          child: _CarouselInfo(
+                            key: ValueKey(tile.id),
+                            tile: tile,
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -298,8 +309,9 @@ class _CarouselCard extends StatelessWidget {
           id: 'game:${tile.id}',
           group: carouselGroup,
           label: tile.name,
+          semanticLabel: gameSemanticLabel(context.l10n, tile),
           color: color,
-          confirmLabel: 'Open',
+          confirmLabel: context.l10n.hintOpen,
           onConfirm: onOpen,
           onOptions: onOptions,
           autofocus: autofocus,
@@ -475,35 +487,42 @@ class _CarouselInfo extends StatelessWidget {
     final c = context.rd;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: RdSpace.xl),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            tile.name,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.text.headlineMedium?.copyWith(
-              fontFamily: context.tokens.fonts.display,
-            ),
-          ),
-          const SizedBox(height: RdSpace.xs),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: RdSpace.sm,
-            children: [
-              StatChip(tile.platformName, icon: RdIcons.gamepad),
-              StatChip(
-                installLabel(tile.install),
-                icon: tile.install is InstallStatus_Installed
-                    ? RdIcons.installed
-                    : RdIcons.cloud,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              tile.name,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.headlineMedium?.copyWith(
+                fontFamily: context.tokens.fonts.display,
               ),
-              if (tile.favorite)
-                StatChip('Favourite', icon: RdIcons.heart, color: c.favorite),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(height: RdSpace.xs),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: RdSpace.sm,
+              children: [
+                StatChip(tile.platformName, icon: RdIcons.gamepad),
+                StatChip(
+                  installLabel(context.l10n, tile.install),
+                  icon: tile.install is InstallStatus_Installed
+                      ? RdIcons.installed
+                      : RdIcons.cloud,
+                ),
+                if (tile.favorite)
+                  StatChip(
+                    context.l10n.gameFavourite,
+                    icon: RdIcons.heart,
+                    color: c.favorite,
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

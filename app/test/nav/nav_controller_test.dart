@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rommdeck/l10n/l10n.dart';
 import 'package:rommdeck/nav/input.dart';
 import 'package:rommdeck/nav/nav_widgets.dart';
 import 'package:rommdeck/theme/theme.dart';
@@ -10,6 +11,8 @@ import '../fakes/fake_bridge.dart';
 Widget _app(NavController controller, Widget home) => MaterialApp(
   // Focus visuals draw with the theme's tokens.
   theme: buildTheme(FakeBridge().tokensFor(dark: false)),
+  localizationsDelegates: kLocalizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
   builder: (context, child) => NavRoot(
     controller: controller,
     child: NavKeyboardListener(child: child!),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../game/activity_tab.dart';
 import '../game/game_header.dart';
 import '../game/game_providers.dart';
@@ -87,9 +88,9 @@ class _GamePageState extends ConsumerState<GamePage> {
       scopeId: 'dialog/game-versions',
       maxWidth: 460,
       builder: (context, close) => RdDialogBody(
-        title: 'Other versions',
+        title: context.l10n.gameOtherVersions,
         icon: RdIcons.tag,
-        message: 'The same game in another region or revision on RomM.',
+        message: context.l10n.gameOtherVersionsMessage,
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -119,6 +120,7 @@ class _GamePageState extends ConsumerState<GamePage> {
     final siblings =
         ref.read(gameFactsProvider(_gameId)).value?.siblings ??
         const <GameSibling>[];
+    final l = context.l10n;
     GameActions.of(context).options(
       tile,
       onGamePage: true,
@@ -126,20 +128,20 @@ class _GamePageState extends ConsumerState<GamePage> {
       extra: [
         (
           id: 'save-history',
-          label: 'Save history',
+          label: l.gameSaveHistory,
           icon: RdIcons.history,
           onSelected: () => _show(GameTab.saves),
         ),
         (
           id: 'activity',
-          label: 'Play activity',
+          label: l.gamePlayActivity,
           icon: RdIcons.timer,
           onSelected: () => _show(GameTab.activity),
         ),
         if (siblings.isNotEmpty)
           (
             id: 'versions',
-            label: 'Other versions…',
+            label: l.gameOtherVersionsMenu,
             icon: RdIcons.tag,
             onSelected: () => _pickSibling(siblings, tile),
           ),
@@ -153,31 +155,32 @@ class _GamePageState extends ConsumerState<GamePage> {
     if (detail == null) return const [];
     final tile = detail.tile;
     final primary = primaryActionFor(tile.install);
+    final l = context.l10n;
     return [
-      QuickMenuSection('Show', [
+      QuickMenuSection(l.gameMenuShow, [
         QuickMenuChoice<GameTab>(
           id: 'tab',
-          label: 'Tab',
+          label: l.gameMenuTab,
           options: [
             for (final t in GameTab.values)
-              QuickMenuOption(t, t.label, icon: t.icon),
+              QuickMenuOption(t, t.label(l), icon: t.icon),
           ],
           selected: ref.watch(gameTabProvider(_gameId)),
           onSelected: _show,
         ),
       ]),
-      QuickMenuSection('Game', [
+      QuickMenuSection(l.gameMenuGame, [
         if (primary == PrimaryAction.play)
           QuickMenuAction(
             id: 'play',
-            label: 'Play',
+            label: l.gamePlay,
             icon: RdIcons.play,
             onSelected: () => _play(tile),
           )
         else if (primary == PrimaryAction.downloadAndPlay)
           QuickMenuAction(
             id: 'download-play',
-            label: 'Download and play',
+            label: l.gameDownloadAndPlay,
             icon: RdIcons.cloudDownload,
             onSelected: () =>
                 GameActions.of(this.context)
@@ -185,14 +188,14 @@ class _GamePageState extends ConsumerState<GamePage> {
           ),
         QuickMenuToggle(
           id: 'favorite',
-          label: 'Favourite',
+          label: l.gameFavourite,
           icon: RdIcons.heart,
           value: tile.favorite,
           onChanged: (v) => GameActions.of(this.context).setFavorite(tile, v),
         ),
         QuickMenuAction(
           id: 'options',
-          label: 'More options',
+          label: l.gameMoreOptions,
           icon: RdIcons.options,
           onSelected: () => _options(tile),
         ),
@@ -230,7 +233,7 @@ class _GamePageState extends ConsumerState<GamePage> {
         title: widget.route.title,
         builder: _menu,
         child: ShellHintScope(
-          hints: const [ShellHint(NavCommand.select, 'Tabs')],
+          hints: [ShellHint(NavCommand.select, context.l10n.hintTabs)],
           child: detail.when(
             skipLoadingOnRefresh: true,
             loading: () => const PageLoading(),

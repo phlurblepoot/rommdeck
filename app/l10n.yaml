@@ -1,0 +1,13 @@
+# Strings (design 05 §5.10): every user-visible string is in lib/l10n/app_en.arb.
+# `flutter gen-l10n` (or any `flutter pub get`) writes AppLocalizations next
+# to it. A translation is one more app_<locale>.arb file.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-dir: lib/l10n
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+# flutter_localizations' GlobalMaterialLocalizations, which the generated
+# delegate list names, is deprecated for material_ui's; RommDeck passes its
+# own list (app/app.dart).
+header: "// ignore_for_file: deprecated_member_use"

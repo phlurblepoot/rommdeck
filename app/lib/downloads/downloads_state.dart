@@ -35,7 +35,7 @@ class QueueParts {
     ],
     [
       for (final d in queue)
-        if (d.state == 'failed') d,
+        if (d.state == DownloadState.failed) d,
     ],
   );
 
@@ -47,9 +47,10 @@ class QueueParts {
   final List<DownloadItem> failed;
 
   static bool isWaiting(DownloadItem d) =>
-      d.state == 'queued' || d.state == 'paused';
+      d.state == DownloadState.queued || d.state == DownloadState.paused;
 
-  static bool isRunning(DownloadItem d) => !isWaiting(d) && d.state != 'failed';
+  static bool isRunning(DownloadItem d) =>
+      !isWaiting(d) && d.state != DownloadState.failed;
 }
 
 /// Grab-and-move for the waiting downloads, like Home's edit mode: A on a

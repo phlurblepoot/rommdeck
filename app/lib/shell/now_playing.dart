@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
@@ -127,7 +128,7 @@ class _NowPlayingState extends ConsumerState<_NowPlaying> {
                       ),
                       const SizedBox(height: RdSpace.lg),
                       Text(
-                        'NOW PLAYING',
+                        context.l10n.nowPlayingTitle,
                         style: context.text.labelLarge?.copyWith(
                           color: c.textMuted,
                           letterSpacing: 2,
@@ -135,7 +136,7 @@ class _NowPlayingState extends ConsumerState<_NowPlaying> {
                       ),
                       const SizedBox(height: RdSpace.xs),
                       Text(
-                        tile?.name ?? 'Your game',
+                        tile?.name ?? context.l10n.nowPlayingYourGame,
                         textAlign: TextAlign.center,
                         style: context.text.headlineMedium,
                       ),
@@ -149,13 +150,16 @@ class _NowPlayingState extends ConsumerState<_NowPlaying> {
                       const SizedBox(height: RdSpace.lg),
                       Text(
                         _elapsed(),
+                        semanticsLabel: context.l10n.nowPlayingElapsed(
+                          _elapsed(),
+                        ),
                         style: context.text.displaySmall?.copyWith(
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       const SizedBox(height: RdSpace.md),
                       Text(
-                        'RommDeck syncs your save to RomM when you quit the game.',
+                        context.l10n.nowPlayingSyncNote,
                         textAlign: TextAlign.center,
                         style: context.text.bodyMedium?.copyWith(
                           color: c.textMuted,
@@ -164,7 +168,7 @@ class _NowPlayingState extends ConsumerState<_NowPlaying> {
                       const SizedBox(height: RdSpace.xl),
                       RdButton(
                         id: 'hide',
-                        label: 'Hide',
+                        label: context.l10n.nowPlayingHide,
                         icon: RdIcons.close,
                         autofocus: true,
                         onPressed: hide,

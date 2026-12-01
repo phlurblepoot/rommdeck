@@ -3,7 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/config.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import 'cover_art.dart';
@@ -23,7 +26,7 @@ class GameTileCard extends StatelessWidget {
     this.autofocus = false,
     this.titleScale = 1,
     this.radius,
-    this.confirmLabel = 'Open',
+    this.confirmLabel,
     this.onFocusChange,
     this.showTitle = true,
   });
@@ -39,8 +42,9 @@ class GameTileCard extends StatelessWidget {
   /// A fixed corner radius; by default the theme's tile shape decides.
   final double? radius;
 
-  /// The (A) hint while focused: "Open", or Home's edit action.
-  final String confirmLabel;
+  /// The (A) hint while focused: "Open" (the default), or Home's edit
+  /// action.
+  final String? confirmLabel;
 
   /// Called when the tile gains or loses focus.
   final ValueChanged<bool>? onFocusChange;
@@ -52,6 +56,7 @@ class GameTileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Color(tile.color);
+    final l = context.l10n;
     return LayoutBuilder(
       builder: (context, constraints) {
         final outline = tileOutline(
@@ -63,33 +68,39 @@ class GameTileCard extends StatelessWidget {
           id: navId,
           group: group,
           label: tile.name,
+          semanticLabel: gameSemanticLabel(l, tile),
           color: color,
-          confirmLabel: confirmLabel,
+          confirmLabel: confirmLabel ?? l.hintOpen,
           onConfirm: onOpen,
           onOptions: onOptions,
           autofocus: autofocus,
           radius: outline.radius,
           continuous: outline.continuous,
           onFocusChange: onFocusChange,
+          // The title on placeholder art grows to 1.5× at most; the
+          // semantics label has all of it (05 §5.10).
           child: TileClip(
             outline: outline,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                CoverArt(
-                  name: tile.name,
-                  color: color,
-                  coverPath: tile.coverPath,
-                  platformSlug: tile.platformSlug,
-                  titleScale: titleScale,
-                  showTitle: showTitle,
-                ),
-                Positioned(
-                  top: RdSpace.sm,
-                  right: RdSpace.sm,
-                  child: GameBadges(tile: tile),
-                ),
-              ],
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: kCaptionTextScale,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CoverArt(
+                    name: tile.name,
+                    color: color,
+                    coverPath: tile.coverPath,
+                    platformSlug: tile.platformSlug,
+                    titleScale: titleScale,
+                    showTitle: showTitle,
+                  ),
+                  Positioned(
+                    top: RdSpace.sm,
+                    right: RdSpace.sm,
+                    child: GameBadges(tile: tile),
+                  ),
+                ],
+              ),
             ),
           ),
         );

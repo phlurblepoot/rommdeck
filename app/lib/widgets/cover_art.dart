@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/format.dart';
 import '../theme/tokens.dart';
 import 'rd_icon_view.dart';
+import 'word_fit_text.dart';
 
 Color lighten(Color c, double amount) => Color.lerp(c, Colors.white, amount)!;
 Color darken(Color c, double amount) => Color.lerp(c, Colors.black, amount)!;
@@ -47,6 +48,8 @@ class CoverArt extends StatelessWidget {
               : null;
           return Image.file(
             File(path),
+            // Art is decoration: the item's label says what it is.
+            excludeFromSemantics: true,
             fit: BoxFit.cover,
             cacheWidth: width,
             gaplessPlayback: true,
@@ -136,10 +139,9 @@ class CoverArt extends StatelessWidget {
                   left: shortest * 0.08,
                   right: shortest * 0.08,
                   bottom: shortest * 0.07,
-                  child: Text(
+                  child: WordFitText(
                     name,
                     maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
                     style: display.copyWith(
                       color: c.onArt,
                       fontSize: titleSize,
@@ -253,7 +255,11 @@ class PlatformArt extends StatelessWidget {
                 left: s * 0.09,
                 top: s * 0.07,
                 child: logoPath != null
-                    ? Image.file(File(logoPath!), height: s * 0.3)
+                    ? Image.file(
+                        File(logoPath!),
+                        height: s * 0.3,
+                        excludeFromSemantics: true,
+                      )
                     : Text(
                         platformTag(slug),
                         style: display.copyWith(

@@ -415,10 +415,8 @@ fn demo_sync_now() {
         demo_status_changed();
         emit(AppEvent::Notice {
             level: NoticeLevel::Success,
-            message: match synced {
-                0 => "Everything is in sync".into(),
-                1 => "Synced 1 game".into(),
-                n => format!("Synced {n} games"),
+            notice: Notice::SyncFinished {
+                games: u32::try_from(synced).unwrap_or(u32::MAX),
             },
         });
     });

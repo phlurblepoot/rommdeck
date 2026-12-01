@@ -109,8 +109,74 @@ pub enum PlayResult {
         conflict: Box<ConflictView>,
     },
     Error {
-        message: String,
+        error: LaunchError,
     },
+}
+
+/// Why a game did not start, as a code the UI words (design 05 §5.10).
+/// Details are technical text (OS and emulator errors) shown as they are.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LaunchError {
+    /// The game is running already.
+    AlreadyRunning,
+    /// An earlier build installed it in RommDeck's private storage, which
+    /// emulators cannot read: uninstall it, then download it again.
+    PrivateInstall,
+    /// The emulator is installed in a form that cannot be launched on this
+    /// OS.
+    WrongInstall { emulator: String },
+    /// The emulator cannot open archives: the file must be extracted.
+    NeedsExtraction { player: String },
+    /// A multi-disc game needs an `.m3u` playlist, and has none.
+    NeedsPlaylist { player: String },
+    /// Any other problem with the emulator's set-up.
+    Setup { detail: String },
+    /// The launch could not be prepared or recorded.
+    Prepare { detail: String },
+    /// The emulator did not start.
+    StartFailed { detail: String },
+    /// Answering the save conflict failed, so the game did not start.
+    ConflictNotResolved { detail: String },
+}
+
+impl LaunchError {
+    /// The emulator's planning error, as a code.
+    pub fn from_plan(e: rd_emu::PlanError) -> Self {
+        use rd_emu::PlanError;
+        match e {
+            PlanError::WrongInstall { emulator, .. } => Self::WrongInstall { emulator },
+            PlanError::NeedsExtraction { player, .. } => Self::NeedsExtraction { player },
+            PlanError::NeedsM3u(player) => Self::NeedsPlaylist { player },
+            other @ (PlanError::Player(_) | PlanError::Unresolved { .. }) => Self::Setup {
+                detail: other.to_string(),
+            },
+        }
+    }
+}
+
+impl std::fmt::Display for LaunchError {
+    /// English, for logs and tests. The UI words the code itself.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::AlreadyRunning => f.write_str("this game is already running"),
+            Self::PrivateInstall => {
+                f.write_str("the game is installed where emulators cannot read it")
+            }
+            Self::WrongInstall { emulator } => {
+                write!(f, "{emulator} cannot be launched on this OS as installed")
+            }
+            Self::NeedsExtraction { player } => write!(f, "{player} cannot open archives"),
+            Self::NeedsPlaylist { player } => {
+                write!(f, "{player} needs an .m3u playlist for multi-disc games")
+            }
+            Self::Setup { detail } => write!(f, "the emulator is not set up: {detail}"),
+            Self::Prepare { detail } => write!(f, "could not prepare the launch: {detail}"),
+            Self::StartFailed { detail } => write!(f, "the emulator did not start: {detail}"),
+            Self::ConflictNotResolved { detail } => {
+                write!(f, "the save conflict was not resolved: {detail}")
+            }
+        }
+    }
 }
 
 /// The user's answer to a conflict.
@@ -215,7 +281,7 @@ pub struct GameTileView {
     pub color: u32,
     pub sync: SyncBadge,
     /// Why the last download failed, when it did.
-    pub install_error: Option<String>,
+    pub install_error: Option<rd_download::Failure>,
 }
 
 /// A platform folder.

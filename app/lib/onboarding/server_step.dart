@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/config.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_text_field.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
@@ -56,7 +58,7 @@ class _ServerStepState extends ConsumerState<ServerStep> {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim();
     if (text == null || text.isEmpty) {
-      setState(() => _error = 'The clipboard has no text to paste.');
+      setState(() => _error = context.l10n.serverClipboardEmpty);
       return;
     }
     _url.value = TextEditingValue(
@@ -69,7 +71,7 @@ class _ServerStepState extends ConsumerState<ServerStep> {
   Future<void> _continue() async {
     final url = normalizeServerUrl(_url.text);
     if (url.isEmpty) {
-      setState(() => _error = 'Type the address of your RomM server.');
+      setState(() => _error = context.l10n.serverTypeAddress);
       return;
     }
     setState(() {
@@ -84,10 +86,8 @@ class _ServerStepState extends ConsumerState<ServerStep> {
         _busy = false;
         _check = check;
         if (!check.supported) {
-          _error =
-              check.message ??
-              'RomM ${check.version} is too old. RommDeck needs RomM 5.4 or '
-                  'newer.';
+          // The core decides (`supported`); the words are the UI's.
+          _error = context.l10n.serverTooOld(check.version);
         }
       });
       if (check.supported) {
@@ -97,9 +97,7 @@ class _ServerStepState extends ConsumerState<ServerStep> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error =
-            'Could not reach $url. Check the address, and that the server '
-            'is running and this device is on its network.\n$e';
+        _error = context.l10n.serverUnreachable(url, describeError(e));
       });
     }
   }
@@ -110,17 +108,17 @@ class _ServerStepState extends ConsumerState<ServerStep> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const StepTitle(
-          'Your RomM server',
-          'Type the address you use to open RomM in a browser, or paste it.',
+        StepTitle(
+          context.l10n.serverTitle,
+          context.l10n.serverIntro,
           icon: RdIcons.server,
         ),
         const SizedBox(height: RdSpace.xl),
         NavTextField(
           id: 'url',
           controller: _url,
-          hint: 'https://romm.example.com',
-          label: 'Server address',
+          hint: context.l10n.serverHint,
+          label: context.l10n.serverAddress,
           icon: RdIcons.server,
           keyboardType: TextInputType.url,
           autofocus: true,
@@ -129,7 +127,7 @@ class _ServerStepState extends ConsumerState<ServerStep> {
         StepMessage(_error),
         if (_check != null && _check!.supported)
           StepMessage(
-            'RomM ${_check!.version} answered.',
+            context.l10n.serverAnswered(_check!.version),
             tone: StepTone.success,
           ),
         StepButtons(
@@ -137,14 +135,14 @@ class _ServerStepState extends ConsumerState<ServerStep> {
           children: [
             RdButton(
               id: 'paste',
-              label: 'Paste',
+              label: context.l10n.serverPaste,
               icon: RdIcons.link,
               kind: RdButtonKind.ghost,
               onPressed: _busy ? null : _paste,
             ),
             RdButton(
               id: 'continue',
-              label: 'Continue',
+              label: context.l10n.commonContinue,
               icon: RdIcons.forward,
               kind: RdButtonKind.primary,
               large: true,

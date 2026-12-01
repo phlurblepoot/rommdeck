@@ -105,6 +105,10 @@ pub struct UiPreferences {
     pub sounds: bool,
     /// UI sound volume, 0–1.
     pub sound_volume: f64,
+    /// The interface language as a BCP 47 tag ("en", "pt-BR"); None
+    /// follows the OS (05 §5.10). The UI decides which it has
+    /// translations for.
+    pub language: Option<String>,
 }
 
 impl Default for UiPreferences {
@@ -121,8 +125,26 @@ impl Default for UiPreferences {
             page_layouts: BTreeMap::new(),
             sounds: false,
             sound_volume: DEFAULT_SOUND_VOLUME,
+            language: None,
         }
     }
+}
+
+/// Longest language tag kept.
+pub const MAX_LANGUAGE_LEN: usize = 35;
+
+/// A language tag as stored: trimmed, `_` written `-` ("pt_BR" is
+/// "pt-BR"); None when it is not a plausible BCP 47 tag.
+pub fn normalise_language(tag: &str) -> Option<String> {
+    let tag = tag.trim().replace('_', "-");
+    let parts_ok = tag
+        .split('-')
+        .all(|p| !p.is_empty() && p.len() <= 8 && p.bytes().all(|b| b.is_ascii_alphanumeric()));
+    let first_ok = tag
+        .split('-')
+        .next()
+        .is_some_and(|p| (2..=3).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphabetic()));
+    (tag.len() <= MAX_LANGUAGE_LEN && parts_ok && first_ok).then_some(tag)
 }
 
 /// A sound volume in range; anything unreadable is the default.
@@ -181,6 +203,7 @@ impl UiPreferences {
             .filter(|a| builtin::is_builtin(a) && *a != self.theme);
         self.motion_speed = clamp_speed(self.motion_speed);
         self.sound_volume = clamp_volume(self.sound_volume);
+        self.language = self.language.as_deref().and_then(normalise_language);
         self.page_layouts = std::mem::take(&mut self.page_layouts)
             .into_iter()
             .map(|(k, v)| (k.trim().to_owned(), v.trim().to_owned()))
@@ -314,6 +337,37 @@ mod tests {
         let old: UiPreferences = serde_json::from_str(r#"{"theme": "frost"}"#).unwrap();
         assert!(!old.sounds);
         assert_eq!(old.sound_volume, DEFAULT_SOUND_VOLUME);
+    }
+
+    #[test]
+    fn language_tags_are_kept_only_when_plausible() {
+        // (stored, kept)
+        let table = [
+            (Some("en"), Some("en")),
+            (Some(" pt_BR "), Some("pt-BR")),
+            (Some("zh-Hant-TW"), Some("zh-Hant-TW")),
+            (Some("fil"), Some("fil")),
+            (Some(""), None),
+            (Some("e"), None),
+            (Some("english"), None),
+            (Some("en--GB"), None),
+            (Some("en GB"), None),
+            (Some("12"), None),
+            (None, None),
+        ];
+        for (stored, kept) in table {
+            let p = UiPreferences {
+                language: stored.map(str::to_owned),
+                ..UiPreferences::default()
+            }
+            .normalised();
+            assert_eq!(p.language.as_deref(), kept, "{stored:?}");
+        }
+        let old: UiPreferences = serde_json::from_str(r#"{"theme": "frost"}"#).unwrap();
+        assert_eq!(
+            old.language, None,
+            "a store from before languages follows the OS"
+        );
     }
 
     #[test]

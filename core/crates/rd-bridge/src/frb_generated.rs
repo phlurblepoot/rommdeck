@@ -3266,10 +3266,10 @@ impl SseDecode for crate::api::types::AppEvent {
             }
             9 => {
                 let mut var_level = <crate::api::types::NoticeLevel>::sse_decode(deserializer);
-                let mut var_message = <String>::sse_decode(deserializer);
+                let mut var_notice = <crate::api::types::Notice>::sse_decode(deserializer);
                 return crate::api::types::AppEvent::Notice {
                     level: var_level,
-                    message: var_message,
+                    notice: var_notice,
                 };
             }
             10 => {
@@ -3549,14 +3549,74 @@ impl SseDecode for crate::api::shell::DeviceStatus {
     }
 }
 
+impl SseDecode for crate::api::types::DownloadFailure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return crate::api::types::DownloadFailure::Offline;
+            }
+            1 => {
+                let mut var_detail = <String>::sse_decode(deserializer);
+                return crate::api::types::DownloadFailure::Server { detail: var_detail };
+            }
+            2 => {
+                return crate::api::types::DownloadFailure::NotOnServer;
+            }
+            3 => {
+                return crate::api::types::DownloadFailure::SignInRefused;
+            }
+            4 => {
+                return crate::api::types::DownloadFailure::DiskFull;
+            }
+            5 => {
+                let mut var_needed = <u64>::sse_decode(deserializer);
+                let mut var_available = <u64>::sse_decode(deserializer);
+                return crate::api::types::DownloadFailure::NotEnoughSpace {
+                    needed: var_needed,
+                    available: var_available,
+                };
+            }
+            6 => {
+                let mut var_detail = <String>::sse_decode(deserializer);
+                return crate::api::types::DownloadFailure::WriteFailed { detail: var_detail };
+            }
+            7 => {
+                let mut var_detail = <String>::sse_decode(deserializer);
+                return crate::api::types::DownloadFailure::Checksum { detail: var_detail };
+            }
+            8 => {
+                let mut var_detail = <String>::sse_decode(deserializer);
+                return crate::api::types::DownloadFailure::ExtractFailed { detail: var_detail };
+            }
+            9 => {
+                let mut var_file = <String>::sse_decode(deserializer);
+                return crate::api::types::DownloadFailure::ChangedOnServer { file: var_file };
+            }
+            10 => {
+                let mut var_detail = <String>::sse_decode(deserializer);
+                return crate::api::types::DownloadFailure::Interrupted { detail: var_detail };
+            }
+            11 => {
+                let mut var_detail = <String>::sse_decode(deserializer);
+                return crate::api::types::DownloadFailure::Other { detail: var_detail };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseDecode for crate::api::types::DownloadItem {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_game = <crate::api::types::GameTile>::sse_decode(deserializer);
         let mut var_received = <u64>::sse_decode(deserializer);
         let mut var_total = <u64>::sse_decode(deserializer);
-        let mut var_state = <String>::sse_decode(deserializer);
-        let mut var_error = <Option<String>>::sse_decode(deserializer);
+        let mut var_state = <crate::api::types::DownloadState>::sse_decode(deserializer);
+        let mut var_error = <Option<crate::api::types::DownloadFailure>>::sse_decode(deserializer);
         let mut var_bytesPerSec = <Option<u64>>::sse_decode(deserializer);
         let mut var_etaSecs = <Option<u64>>::sse_decode(deserializer);
         return crate::api::types::DownloadItem {
@@ -3567,6 +3627,22 @@ impl SseDecode for crate::api::types::DownloadItem {
             error: var_error,
             bytes_per_sec: var_bytesPerSec,
             eta_secs: var_etaSecs,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::DownloadState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::types::DownloadState::Queued,
+            1 => crate::api::types::DownloadState::Downloading,
+            2 => crate::api::types::DownloadState::Paused,
+            3 => crate::api::types::DownloadState::Verifying,
+            4 => crate::api::types::DownloadState::Extracting,
+            5 => crate::api::types::DownloadState::Failed,
+            _ => unreachable!("Invalid variant for DownloadState: {}", inner),
         };
     }
 }
@@ -4403,9 +4479,10 @@ impl SseDecode for crate::api::types::InstallStatus {
                 return crate::api::types::InstallStatus::Installed;
             }
             5 => {
-                let mut var_message = <String>::sse_decode(deserializer);
+                let mut var_failure =
+                    <crate::api::types::DownloadFailure>::sse_decode(deserializer);
                 return crate::api::types::InstallStatus::Failed {
-                    message: var_message,
+                    failure: var_failure,
                 };
             }
             6 => {
@@ -4436,6 +4513,54 @@ impl SseDecode for crate::api::downloads::InstalledGame {
             installed_at: var_installedAt,
             last_played: var_lastPlayed,
         };
+    }
+}
+
+impl SseDecode for crate::api::types::LaunchError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return crate::api::types::LaunchError::AlreadyRunning;
+            }
+            1 => {
+                return crate::api::types::LaunchError::PrivateInstall;
+            }
+            2 => {
+                let mut var_emulator = <String>::sse_decode(deserializer);
+                return crate::api::types::LaunchError::WrongInstall {
+                    emulator: var_emulator,
+                };
+            }
+            3 => {
+                let mut var_player = <String>::sse_decode(deserializer);
+                return crate::api::types::LaunchError::NeedsExtraction { player: var_player };
+            }
+            4 => {
+                let mut var_player = <String>::sse_decode(deserializer);
+                return crate::api::types::LaunchError::NeedsPlaylist { player: var_player };
+            }
+            5 => {
+                let mut var_detail = <String>::sse_decode(deserializer);
+                return crate::api::types::LaunchError::Setup { detail: var_detail };
+            }
+            6 => {
+                let mut var_detail = <String>::sse_decode(deserializer);
+                return crate::api::types::LaunchError::Prepare { detail: var_detail };
+            }
+            7 => {
+                let mut var_detail = <String>::sse_decode(deserializer);
+                return crate::api::types::LaunchError::StartFailed { detail: var_detail };
+            }
+            8 => {
+                let mut var_detail = <String>::sse_decode(deserializer);
+                return crate::api::types::LaunchError::ConflictNotResolved { detail: var_detail };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 
@@ -5229,6 +5354,76 @@ impl SseDecode for crate::api::shell::NetworkKind {
     }
 }
 
+impl SseDecode for crate::api::types::Notice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return crate::api::types::Notice::SaveUploaded;
+            }
+            1 => {
+                return crate::api::types::Notice::SaveDownloaded;
+            }
+            2 => {
+                return crate::api::types::Notice::SavedOffline;
+            }
+            3 => {
+                return crate::api::types::Notice::SignInRefused;
+            }
+            4 => {
+                let mut var_reason = <String>::sse_decode(deserializer);
+                return crate::api::types::Notice::SavesUnreadable { reason: var_reason };
+            }
+            5 => {
+                let mut var_gameName = <String>::sse_decode(deserializer);
+                let mut var_failure =
+                    <crate::api::types::DownloadFailure>::sse_decode(deserializer);
+                return crate::api::types::Notice::DownloadFailed {
+                    game_name: var_gameName,
+                    failure: var_failure,
+                };
+            }
+            6 => {
+                let mut var_platformName = <String>::sse_decode(deserializer);
+                return crate::api::types::Notice::DownloadedNeedsEmulator {
+                    platform_name: var_platformName,
+                };
+            }
+            7 => {
+                return crate::api::types::Notice::DownloadedFilesMissing;
+            }
+            8 => {
+                let mut var_error = <crate::api::types::LaunchError>::sse_decode(deserializer);
+                return crate::api::types::Notice::LaunchFailed { error: var_error };
+            }
+            9 => {
+                let mut var_detail = <String>::sse_decode(deserializer);
+                return crate::api::types::Notice::SessionSaveFailed { detail: var_detail };
+            }
+            10 => {
+                let mut var_count = <u32>::sse_decode(deserializer);
+                return crate::api::types::Notice::RemovalsHeld { count: var_count };
+            }
+            11 => {
+                return crate::api::types::Notice::KeystoreUnavailable;
+            }
+            12 => {
+                let mut var_choice =
+                    <crate::api::types::ConflictChoiceDto>::sse_decode(deserializer);
+                return crate::api::types::Notice::ConflictAnswered { choice: var_choice };
+            }
+            13 => {
+                let mut var_games = <u32>::sse_decode(deserializer);
+                return crate::api::types::Notice::SyncFinished { games: var_games };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseDecode for crate::api::types::NoticeLevel {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5309,6 +5504,19 @@ impl SseDecode for Option<crate::api::theme::ButtonHintsPref> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::theme::ButtonHintsPref>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::types::DownloadFailure> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::types::DownloadFailure>::sse_decode(
                 deserializer,
             ));
         } else {
@@ -5469,6 +5677,19 @@ impl SseDecode for Option<crate::api::setup::RootProblemKind> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::setup::RootProblemKind>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::downloads::StorageVolume> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::downloads::StorageVolume>::sse_decode(
                 deserializer,
             ));
         } else {
@@ -5702,10 +5923,8 @@ impl SseDecode for crate::api::types::PlayOutcome {
                 };
             }
             4 => {
-                let mut var_message = <String>::sse_decode(deserializer);
-                return crate::api::types::PlayOutcome::Error {
-                    message: var_message,
-                };
+                let mut var_error = <crate::api::types::LaunchError>::sse_decode(deserializer);
+                return crate::api::types::PlayOutcome::Error { error: var_error };
             }
             _ => {
                 unimplemented!("");
@@ -5784,11 +6003,11 @@ impl SseDecode for crate::api::setup::RenameResult {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_name = <String>::sse_decode(deserializer);
         let mut var_onServer = <bool>::sse_decode(deserializer);
-        let mut var_message = <Option<String>>::sse_decode(deserializer);
+        let mut var_error = <Option<String>>::sse_decode(deserializer);
         return crate::api::setup::RenameResult {
             name: var_name,
             on_server: var_onServer,
-            message: var_message,
+            error: var_error,
         };
     }
 }
@@ -6276,12 +6495,25 @@ impl SseDecode for crate::api::downloads::StorageRoot {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_root = <crate::api::types::LibraryRootInfo>::sse_decode(deserializer);
-        let mut var_label = <Option<String>>::sse_decode(deserializer);
+        let mut var_volume =
+            <Option<crate::api::downloads::StorageVolume>>::sse_decode(deserializer);
         let mut var_games = <Vec<crate::api::downloads::InstalledGame>>::sse_decode(deserializer);
         return crate::api::downloads::StorageRoot {
             root: var_root,
-            label: var_label,
+            volume: var_volume,
             games: var_games,
+        };
+    }
+}
+
+impl SseDecode for crate::api::downloads::StorageVolume {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::downloads::StorageVolume::Internal,
+            1 => crate::api::downloads::StorageVolume::SdCard,
+            _ => unreachable!("Invalid variant for StorageVolume: {}", inner),
         };
     }
 }
@@ -6676,6 +6908,7 @@ impl SseDecode for crate::api::theme::UiPreferences {
         let mut var_pageLayouts = <Vec<crate::api::theme::PageLayout>>::sse_decode(deserializer);
         let mut var_sounds = <bool>::sse_decode(deserializer);
         let mut var_soundVolume = <f64>::sse_decode(deserializer);
+        let mut var_language = <Option<String>>::sse_decode(deserializer);
         return crate::api::theme::UiPreferences {
             theme: var_theme,
             theme_mode: var_themeMode,
@@ -6688,6 +6921,7 @@ impl SseDecode for crate::api::theme::UiPreferences {
             page_layouts: var_pageLayouts,
             sounds: var_sounds,
             sound_volume: var_soundVolume,
+            language: var_language,
         };
     }
 }
@@ -6909,10 +7143,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::AppEvent {
             crate::api::types::AppEvent::SessionEnded { game_id } => {
                 [8.into_dart(), game_id.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::types::AppEvent::Notice { level, message } => [
+            crate::api::types::AppEvent::Notice { level, notice } => [
                 9.into_dart(),
                 level.into_into_dart().into_dart(),
-                message.into_into_dart().into_dart(),
+                notice.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::types::AppEvent::Nav { action } => {
@@ -7258,6 +7492,58 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::shell::DeviceStatus>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::DownloadFailure {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::types::DownloadFailure::Offline => [0.into_dart()].into_dart(),
+            crate::api::types::DownloadFailure::Server { detail } => {
+                [1.into_dart(), detail.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::DownloadFailure::NotOnServer => [2.into_dart()].into_dart(),
+            crate::api::types::DownloadFailure::SignInRefused => [3.into_dart()].into_dart(),
+            crate::api::types::DownloadFailure::DiskFull => [4.into_dart()].into_dart(),
+            crate::api::types::DownloadFailure::NotEnoughSpace { needed, available } => [
+                5.into_dart(),
+                needed.into_into_dart().into_dart(),
+                available.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::DownloadFailure::WriteFailed { detail } => {
+                [6.into_dart(), detail.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::DownloadFailure::Checksum { detail } => {
+                [7.into_dart(), detail.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::DownloadFailure::ExtractFailed { detail } => {
+                [8.into_dart(), detail.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::DownloadFailure::ChangedOnServer { file } => {
+                [9.into_dart(), file.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::DownloadFailure::Interrupted { detail } => {
+                [10.into_dart(), detail.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::DownloadFailure::Other { detail } => {
+                [11.into_dart(), detail.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::DownloadFailure
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::DownloadFailure>
+    for crate::api::types::DownloadFailure
+{
+    fn into_into_dart(self) -> crate::api::types::DownloadFailure {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::DownloadItem {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -7280,6 +7566,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::DownloadItem>
     for crate::api::types::DownloadItem
 {
     fn into_into_dart(self) -> crate::api::types::DownloadItem {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::DownloadState {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Queued => 0.into_dart(),
+            Self::Downloading => 1.into_dart(),
+            Self::Paused => 2.into_dart(),
+            Self::Verifying => 3.into_dart(),
+            Self::Extracting => 4.into_dart(),
+            Self::Failed => 5.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::DownloadState
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::DownloadState>
+    for crate::api::types::DownloadState
+{
+    fn into_into_dart(self) -> crate::api::types::DownloadState {
         self
     }
 }
@@ -8227,8 +8538,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::InstallStatus {
                 [3.into_dart(), progress.into_into_dart().into_dart()].into_dart()
             }
             crate::api::types::InstallStatus::Installed => [4.into_dart()].into_dart(),
-            crate::api::types::InstallStatus::Failed { message } => {
-                [5.into_dart(), message.into_into_dart().into_dart()].into_dart()
+            crate::api::types::InstallStatus::Failed { failure } => {
+                [5.into_dart(), failure.into_into_dart().into_dart()].into_dart()
             }
             crate::api::types::InstallStatus::Missing => [6.into_dart()].into_dart(),
             crate::api::types::InstallStatus::Orphaned => [7.into_dart()].into_dart(),
@@ -8270,6 +8581,50 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::downloads::InstalledGame>
     for crate::api::downloads::InstalledGame
 {
     fn into_into_dart(self) -> crate::api::downloads::InstalledGame {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::LaunchError {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::types::LaunchError::AlreadyRunning => [0.into_dart()].into_dart(),
+            crate::api::types::LaunchError::PrivateInstall => [1.into_dart()].into_dart(),
+            crate::api::types::LaunchError::WrongInstall { emulator } => {
+                [2.into_dart(), emulator.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::LaunchError::NeedsExtraction { player } => {
+                [3.into_dart(), player.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::LaunchError::NeedsPlaylist { player } => {
+                [4.into_dart(), player.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::LaunchError::Setup { detail } => {
+                [5.into_dart(), detail.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::LaunchError::Prepare { detail } => {
+                [6.into_dart(), detail.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::LaunchError::StartFailed { detail } => {
+                [7.into_dart(), detail.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::LaunchError::ConflictNotResolved { detail } => {
+                [8.into_dart(), detail.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::LaunchError
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::LaunchError>
+    for crate::api::types::LaunchError
+{
+    fn into_into_dart(self) -> crate::api::types::LaunchError {
         self
     }
 }
@@ -8710,6 +9065,55 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::shell::NetworkKind>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::Notice {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::types::Notice::SaveUploaded => [0.into_dart()].into_dart(),
+            crate::api::types::Notice::SaveDownloaded => [1.into_dart()].into_dart(),
+            crate::api::types::Notice::SavedOffline => [2.into_dart()].into_dart(),
+            crate::api::types::Notice::SignInRefused => [3.into_dart()].into_dart(),
+            crate::api::types::Notice::SavesUnreadable { reason } => {
+                [4.into_dart(), reason.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::Notice::DownloadFailed { game_name, failure } => [
+                5.into_dart(),
+                game_name.into_into_dart().into_dart(),
+                failure.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::Notice::DownloadedNeedsEmulator { platform_name } => {
+                [6.into_dart(), platform_name.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::Notice::DownloadedFilesMissing => [7.into_dart()].into_dart(),
+            crate::api::types::Notice::LaunchFailed { error } => {
+                [8.into_dart(), error.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::Notice::SessionSaveFailed { detail } => {
+                [9.into_dart(), detail.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::Notice::RemovalsHeld { count } => {
+                [10.into_dart(), count.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::Notice::KeystoreUnavailable => [11.into_dart()].into_dart(),
+            crate::api::types::Notice::ConflictAnswered { choice } => {
+                [12.into_dart(), choice.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::Notice::SyncFinished { games } => {
+                [13.into_dart(), games.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::Notice {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::Notice> for crate::api::types::Notice {
+    fn into_into_dart(self) -> crate::api::types::Notice {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::NoticeLevel {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -8990,8 +9394,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PlayOutcome {
             crate::api::types::PlayOutcome::Conflict { conflict } => {
                 [3.into_dart(), conflict.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::types::PlayOutcome::Error { message } => {
-                [4.into_dart(), message.into_into_dart().into_dart()].into_dart()
+            crate::api::types::PlayOutcome::Error { error } => {
+                [4.into_dart(), error.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -9109,7 +9513,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::setup::RenameResult {
         [
             self.name.into_into_dart().into_dart(),
             self.on_server.into_into_dart().into_dart(),
-            self.message.into_into_dart().into_dart(),
+            self.error.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -9699,7 +10103,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::downloads::StorageRoot {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.root.into_into_dart().into_dart(),
-            self.label.into_into_dart().into_dart(),
+            self.volume.into_into_dart().into_dart(),
             self.games.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -9713,6 +10117,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::downloads::StorageRoot>
     for crate::api::downloads::StorageRoot
 {
     fn into_into_dart(self) -> crate::api::downloads::StorageRoot {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::downloads::StorageVolume {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Internal => 0.into_dart(),
+            Self::SdCard => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::downloads::StorageVolume
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::downloads::StorageVolume>
+    for crate::api::downloads::StorageVolume
+{
+    fn into_into_dart(self) -> crate::api::downloads::StorageVolume {
         self
     }
 }
@@ -10141,6 +10566,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::theme::UiPreferences {
             self.page_layouts.into_into_dart().into_dart(),
             self.sounds.into_into_dart().into_dart(),
             self.sound_volume.into_into_dart().into_dart(),
+            self.language.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -10295,10 +10721,10 @@ impl SseEncode for crate::api::types::AppEvent {
                 <i32>::sse_encode(8, serializer);
                 <i64>::sse_encode(game_id, serializer);
             }
-            crate::api::types::AppEvent::Notice { level, message } => {
+            crate::api::types::AppEvent::Notice { level, notice } => {
                 <i32>::sse_encode(9, serializer);
                 <crate::api::types::NoticeLevel>::sse_encode(level, serializer);
-                <String>::sse_encode(message, serializer);
+                <crate::api::types::Notice>::sse_encode(notice, serializer);
             }
             crate::api::types::AppEvent::Nav { action } => {
                 <i32>::sse_encode(10, serializer);
@@ -10511,16 +10937,92 @@ impl SseEncode for crate::api::shell::DeviceStatus {
     }
 }
 
+impl SseEncode for crate::api::types::DownloadFailure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::types::DownloadFailure::Offline => {
+                <i32>::sse_encode(0, serializer);
+            }
+            crate::api::types::DownloadFailure::Server { detail } => {
+                <i32>::sse_encode(1, serializer);
+                <String>::sse_encode(detail, serializer);
+            }
+            crate::api::types::DownloadFailure::NotOnServer => {
+                <i32>::sse_encode(2, serializer);
+            }
+            crate::api::types::DownloadFailure::SignInRefused => {
+                <i32>::sse_encode(3, serializer);
+            }
+            crate::api::types::DownloadFailure::DiskFull => {
+                <i32>::sse_encode(4, serializer);
+            }
+            crate::api::types::DownloadFailure::NotEnoughSpace { needed, available } => {
+                <i32>::sse_encode(5, serializer);
+                <u64>::sse_encode(needed, serializer);
+                <u64>::sse_encode(available, serializer);
+            }
+            crate::api::types::DownloadFailure::WriteFailed { detail } => {
+                <i32>::sse_encode(6, serializer);
+                <String>::sse_encode(detail, serializer);
+            }
+            crate::api::types::DownloadFailure::Checksum { detail } => {
+                <i32>::sse_encode(7, serializer);
+                <String>::sse_encode(detail, serializer);
+            }
+            crate::api::types::DownloadFailure::ExtractFailed { detail } => {
+                <i32>::sse_encode(8, serializer);
+                <String>::sse_encode(detail, serializer);
+            }
+            crate::api::types::DownloadFailure::ChangedOnServer { file } => {
+                <i32>::sse_encode(9, serializer);
+                <String>::sse_encode(file, serializer);
+            }
+            crate::api::types::DownloadFailure::Interrupted { detail } => {
+                <i32>::sse_encode(10, serializer);
+                <String>::sse_encode(detail, serializer);
+            }
+            crate::api::types::DownloadFailure::Other { detail } => {
+                <i32>::sse_encode(11, serializer);
+                <String>::sse_encode(detail, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseEncode for crate::api::types::DownloadItem {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <crate::api::types::GameTile>::sse_encode(self.game, serializer);
         <u64>::sse_encode(self.received, serializer);
         <u64>::sse_encode(self.total, serializer);
-        <String>::sse_encode(self.state, serializer);
-        <Option<String>>::sse_encode(self.error, serializer);
+        <crate::api::types::DownloadState>::sse_encode(self.state, serializer);
+        <Option<crate::api::types::DownloadFailure>>::sse_encode(self.error, serializer);
         <Option<u64>>::sse_encode(self.bytes_per_sec, serializer);
         <Option<u64>>::sse_encode(self.eta_secs, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::DownloadState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::types::DownloadState::Queued => 0,
+                crate::api::types::DownloadState::Downloading => 1,
+                crate::api::types::DownloadState::Paused => 2,
+                crate::api::types::DownloadState::Verifying => 3,
+                crate::api::types::DownloadState::Extracting => 4,
+                crate::api::types::DownloadState::Failed => 5,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -11186,9 +11688,9 @@ impl SseEncode for crate::api::types::InstallStatus {
             crate::api::types::InstallStatus::Installed => {
                 <i32>::sse_encode(4, serializer);
             }
-            crate::api::types::InstallStatus::Failed { message } => {
+            crate::api::types::InstallStatus::Failed { failure } => {
                 <i32>::sse_encode(5, serializer);
-                <String>::sse_encode(message, serializer);
+                <crate::api::types::DownloadFailure>::sse_encode(failure, serializer);
             }
             crate::api::types::InstallStatus::Missing => {
                 <i32>::sse_encode(6, serializer);
@@ -11211,6 +11713,51 @@ impl SseEncode for crate::api::downloads::InstalledGame {
         <u64>::sse_encode(self.size_bytes, serializer);
         <Option<String>>::sse_encode(self.installed_at, serializer);
         <Option<String>>::sse_encode(self.last_played, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::LaunchError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::types::LaunchError::AlreadyRunning => {
+                <i32>::sse_encode(0, serializer);
+            }
+            crate::api::types::LaunchError::PrivateInstall => {
+                <i32>::sse_encode(1, serializer);
+            }
+            crate::api::types::LaunchError::WrongInstall { emulator } => {
+                <i32>::sse_encode(2, serializer);
+                <String>::sse_encode(emulator, serializer);
+            }
+            crate::api::types::LaunchError::NeedsExtraction { player } => {
+                <i32>::sse_encode(3, serializer);
+                <String>::sse_encode(player, serializer);
+            }
+            crate::api::types::LaunchError::NeedsPlaylist { player } => {
+                <i32>::sse_encode(4, serializer);
+                <String>::sse_encode(player, serializer);
+            }
+            crate::api::types::LaunchError::Setup { detail } => {
+                <i32>::sse_encode(5, serializer);
+                <String>::sse_encode(detail, serializer);
+            }
+            crate::api::types::LaunchError::Prepare { detail } => {
+                <i32>::sse_encode(6, serializer);
+                <String>::sse_encode(detail, serializer);
+            }
+            crate::api::types::LaunchError::StartFailed { detail } => {
+                <i32>::sse_encode(7, serializer);
+                <String>::sse_encode(detail, serializer);
+            }
+            crate::api::types::LaunchError::ConflictNotResolved { detail } => {
+                <i32>::sse_encode(8, serializer);
+                <String>::sse_encode(detail, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 
@@ -11841,6 +12388,68 @@ impl SseEncode for crate::api::shell::NetworkKind {
     }
 }
 
+impl SseEncode for crate::api::types::Notice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::types::Notice::SaveUploaded => {
+                <i32>::sse_encode(0, serializer);
+            }
+            crate::api::types::Notice::SaveDownloaded => {
+                <i32>::sse_encode(1, serializer);
+            }
+            crate::api::types::Notice::SavedOffline => {
+                <i32>::sse_encode(2, serializer);
+            }
+            crate::api::types::Notice::SignInRefused => {
+                <i32>::sse_encode(3, serializer);
+            }
+            crate::api::types::Notice::SavesUnreadable { reason } => {
+                <i32>::sse_encode(4, serializer);
+                <String>::sse_encode(reason, serializer);
+            }
+            crate::api::types::Notice::DownloadFailed { game_name, failure } => {
+                <i32>::sse_encode(5, serializer);
+                <String>::sse_encode(game_name, serializer);
+                <crate::api::types::DownloadFailure>::sse_encode(failure, serializer);
+            }
+            crate::api::types::Notice::DownloadedNeedsEmulator { platform_name } => {
+                <i32>::sse_encode(6, serializer);
+                <String>::sse_encode(platform_name, serializer);
+            }
+            crate::api::types::Notice::DownloadedFilesMissing => {
+                <i32>::sse_encode(7, serializer);
+            }
+            crate::api::types::Notice::LaunchFailed { error } => {
+                <i32>::sse_encode(8, serializer);
+                <crate::api::types::LaunchError>::sse_encode(error, serializer);
+            }
+            crate::api::types::Notice::SessionSaveFailed { detail } => {
+                <i32>::sse_encode(9, serializer);
+                <String>::sse_encode(detail, serializer);
+            }
+            crate::api::types::Notice::RemovalsHeld { count } => {
+                <i32>::sse_encode(10, serializer);
+                <u32>::sse_encode(count, serializer);
+            }
+            crate::api::types::Notice::KeystoreUnavailable => {
+                <i32>::sse_encode(11, serializer);
+            }
+            crate::api::types::Notice::ConflictAnswered { choice } => {
+                <i32>::sse_encode(12, serializer);
+                <crate::api::types::ConflictChoiceDto>::sse_encode(choice, serializer);
+            }
+            crate::api::types::Notice::SyncFinished { games } => {
+                <i32>::sse_encode(13, serializer);
+                <u32>::sse_encode(games, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseEncode for crate::api::types::NoticeLevel {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -11923,6 +12532,16 @@ impl SseEncode for Option<crate::api::theme::ButtonHintsPref> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::theme::ButtonHintsPref>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::types::DownloadFailure> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::types::DownloadFailure>::sse_encode(value, serializer);
         }
     }
 }
@@ -12063,6 +12682,16 @@ impl SseEncode for Option<crate::api::setup::RootProblemKind> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::setup::RootProblemKind>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::downloads::StorageVolume> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::downloads::StorageVolume>::sse_encode(value, serializer);
         }
     }
 }
@@ -12241,9 +12870,9 @@ impl SseEncode for crate::api::types::PlayOutcome {
                 <i32>::sse_encode(3, serializer);
                 <crate::api::types::ConflictInfo>::sse_encode(conflict, serializer);
             }
-            crate::api::types::PlayOutcome::Error { message } => {
+            crate::api::types::PlayOutcome::Error { error } => {
                 <i32>::sse_encode(4, serializer);
-                <String>::sse_encode(message, serializer);
+                <crate::api::types::LaunchError>::sse_encode(error, serializer);
             }
             _ => {
                 unimplemented!("");
@@ -12306,7 +12935,7 @@ impl SseEncode for crate::api::setup::RenameResult {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.name, serializer);
         <bool>::sse_encode(self.on_server, serializer);
-        <Option<String>>::sse_encode(self.message, serializer);
+        <Option<String>>::sse_encode(self.error, serializer);
     }
 }
 
@@ -12685,8 +13314,24 @@ impl SseEncode for crate::api::downloads::StorageRoot {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <crate::api::types::LibraryRootInfo>::sse_encode(self.root, serializer);
-        <Option<String>>::sse_encode(self.label, serializer);
+        <Option<crate::api::downloads::StorageVolume>>::sse_encode(self.volume, serializer);
         <Vec<crate::api::downloads::InstalledGame>>::sse_encode(self.games, serializer);
+    }
+}
+
+impl SseEncode for crate::api::downloads::StorageVolume {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::downloads::StorageVolume::Internal => 0,
+                crate::api::downloads::StorageVolume::SdCard => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -12991,6 +13636,7 @@ impl SseEncode for crate::api::theme::UiPreferences {
         <Vec<crate::api::theme::PageLayout>>::sse_encode(self.page_layouts, serializer);
         <bool>::sse_encode(self.sounds, serializer);
         <f64>::sse_encode(self.sound_volume, serializer);
+        <Option<String>>::sse_encode(self.language, serializer);
     }
 }
 

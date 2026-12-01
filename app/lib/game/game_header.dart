@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../library/library_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
@@ -49,12 +51,13 @@ class GameHeader extends ConsumerWidget {
     final progress = progressFor(live, tile);
     final primary = primaryActionFor(tile.install);
     final c = context.rd;
+    final l = context.l10n;
 
     final Widget primaryButton = switch (primary) {
       PrimaryAction.play => RdButton(
         id: 'play',
         group: 'actions',
-        label: 'Play',
+        label: l.gamePlay,
         icon: RdIcons.play,
         kind: RdButtonKind.primary,
         large: true,
@@ -65,7 +68,7 @@ class GameHeader extends ConsumerWidget {
       PrimaryAction.downloadAndPlay => RdButton(
         id: 'play',
         group: 'actions',
-        label: 'Download and play',
+        label: l.gameDownloadAndPlay,
         icon: RdIcons.cloudDownload,
         kind: RdButtonKind.primary,
         large: true,
@@ -76,7 +79,7 @@ class GameHeader extends ConsumerWidget {
       PrimaryAction.downloading => RdButton(
         id: 'play',
         group: 'actions',
-        label: 'Downloading ${((progress ?? 0) * 100).round()}%',
+        label: l.installDownloading(((progress ?? 0) * 100).round()),
         icon: RdIcons.pause,
         kind: RdButtonKind.secondary,
         large: true,
@@ -92,7 +95,7 @@ class GameHeader extends ConsumerWidget {
       PrimaryAction.resume => RdButton(
         id: 'play',
         group: 'actions',
-        label: 'Resume download',
+        label: l.gameResumeDownload,
         icon: RdIcons.play,
         kind: RdButtonKind.primary,
         large: true,
@@ -110,25 +113,25 @@ class GameHeader extends ConsumerWidget {
       if (facts == null)
         _HeroChip(
           icon: RdIcons.timer,
-          label: formatPlaytime(detail.playtimeMinutes),
+          label: formatPlaytime(l, detail.playtimeMinutes),
         )
       else ...[
         _HeroChip(
           icon: RdIcons.timer,
           label: (here ?? 0) > 0
-              ? '${formatPlaytime(here)} here'
-              : 'Not played here',
+              ? l.gamePlayedHere(formatPlaytime(l, here))
+              : l.gameNotPlayedHere,
         ),
         if (total != null && total > (here ?? 0))
           _HeroChip(
             icon: RdIcons.devices,
-            label: '${formatPlaytime(total)} on all devices',
+            label: l.gamePlayedAllDevices(formatPlaytime(l, total)),
           ),
       ],
       if (tile.sync_ != SyncBadge.none)
         _HeroChip(
           icon: saveStatusIcon(tile.sync_),
-          label: saveStatusLabel(tile.sync_),
+          label: saveStatusLabel(l, tile.sync_),
           alert: tile.sync_ == SyncBadge.conflict,
         ),
     ];
@@ -169,6 +172,7 @@ class GameHeader extends ConsumerWidget {
           children: [
             Text(
               tile.platformName.toUpperCase(),
+              semanticsLabel: tile.platformName,
               style: context.text.labelLarge?.copyWith(
                 color: c.onArt.withValues(alpha: 0.85),
                 letterSpacing: 1.5,
@@ -177,6 +181,7 @@ class GameHeader extends ConsumerWidget {
             const SizedBox(height: RdSpace.xs),
             Text(
               tile.name,
+              semanticsLabel: tile.name,
               style:
                   (wide
                           ? context.text.displaySmall
@@ -199,8 +204,8 @@ class GameHeader extends ConsumerWidget {
                   group: 'actions',
                   icon: tile.favorite ? RdIcons.heart : RdIcons.heartOutline,
                   label: tile.favorite
-                      ? 'Remove from favourites'
-                      : 'Add to favourites',
+                      ? l.gameRemoveFavourite
+                      : l.gameAddFavourite,
                   active: tile.favorite,
                   activeColor: c.favorite,
                   size: 56,
@@ -210,7 +215,7 @@ class GameHeader extends ConsumerWidget {
                   id: 'options',
                   group: 'actions',
                   icon: RdIcons.options,
-                  label: 'More options',
+                  label: l.gameMoreOptions,
                   size: 56,
                   onPressed: onOptions,
                 ),
@@ -285,6 +290,8 @@ class _HeroArt extends StatelessWidget {
         if (p != null)
           Image.file(
             File(p),
+            // Art is decoration: the item's label says what it is.
+            excludeFromSemantics: true,
             fit: BoxFit.cover,
             cacheWidth: 160,
             filterQuality: FilterQuality.medium,
@@ -353,7 +360,14 @@ class _HeroChip extends StatelessWidget {
         children: [
           RdIconView(icon, size: 16, color: c.onArt),
           const SizedBox(width: 6),
-          Text(label, style: context.text.labelLarge?.copyWith(color: c.onArt)),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelLarge?.copyWith(color: c.onArt),
+            ),
+          ),
         ],
       ),
     );

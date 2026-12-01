@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/glass.dart';
 import 'appearance.dart';
@@ -108,17 +109,15 @@ class _FirstRunBenchmarkState extends ConsumerState<FirstRunBenchmark>
           result.verdict != BenchmarkVerdict.suggestPerformanceMode) {
         return;
       }
+      final l = context.l10n;
       final yes = await confirmDialog(
         context,
         scopeId: 'dialog/performance-mode',
-        title: 'Use performance mode?',
+        title: l.benchmarkTitle,
         icon: RdIcons.speed,
-        message:
-            'Glass effects ran slower than this screen refreshes. '
-            'Performance mode draws solid panels instead, so everything '
-            'stays smooth. You can change this in Settings, Appearance.',
-        cancelLabel: 'Keep glass',
-        confirmLabel: 'Use performance mode',
+        message: l.benchmarkMessage,
+        cancelLabel: l.benchmarkKeepGlass,
+        confirmLabel: l.benchmarkUsePerformance,
       );
       if (yes) await appearance.setPerformanceMode(PerformanceModePref.on_);
     } catch (e) {
@@ -153,7 +152,9 @@ class _BenchmarkScene extends StatelessWidget {
         ? [c.accentColor, c.accentEnd]
         : c.wallpaperGlows;
     return Semantics(
-      label: 'Getting RommDeck ready for this screen',
+      label: context.l10n.benchmarkGettingReady,
+      // The cards are decoration.
+      excludeSemantics: true,
       child: AnimatedBuilder(
         animation: animation,
         builder: (context, _) {
@@ -230,7 +231,7 @@ class _BenchmarkScene extends StatelessWidget {
                           vertical: RdSpace.lg,
                         ),
                         child: Text(
-                          'Getting RommDeck ready for this screen',
+                          context.l10n.benchmarkGettingReady,
                           style: context.text.titleMedium,
                         ),
                       ),

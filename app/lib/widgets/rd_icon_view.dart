@@ -89,6 +89,7 @@ class RdIconView extends StatelessWidget {
     final subset = iconSubset(icons.set_, icons.style);
     Widget layer(String asset, Color color) => SvgPicture.asset(
       asset,
+      excludeFromSemantics: true,
       width: dimension,
       height: dimension,
       colorFilter: ColorFilter.mode(color, BlendMode.srcIn),

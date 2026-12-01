@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/rd_icon_view.dart';
@@ -16,18 +17,27 @@ import 'shell_state.dart';
 
 /// What the Start menu leads to.
 enum MainMenuItem {
-  settings('Settings', RdIcons.settings),
-  downloads('Downloads', RdIcons.downloads),
-  syncCenter('Sync center', RdIcons.sync),
-  search('Search', RdIcons.search),
-  help('Help and about', RdIcons.help),
-  signOut('Sign out', RdIcons.logout),
-  quit('Quit RommDeck', RdIcons.quit);
+  settings(RdIcons.settings),
+  downloads(RdIcons.downloads),
+  syncCenter(RdIcons.sync),
+  search(RdIcons.search),
+  help(RdIcons.help),
+  signOut(RdIcons.logout),
+  quit(RdIcons.quit);
 
-  const MainMenuItem(this.label, this.icon);
+  const MainMenuItem(this.icon);
 
-  final String label;
   final IconData icon;
+
+  String label(AppLocalizations l) => switch (this) {
+    MainMenuItem.settings => l.menuSettings,
+    MainMenuItem.downloads => l.menuDownloads,
+    MainMenuItem.syncCenter => l.menuSyncCenter,
+    MainMenuItem.search => l.menuSearch,
+    MainMenuItem.help => l.menuHelp,
+    MainMenuItem.signOut => l.menuSignOut,
+    MainMenuItem.quit => l.menuQuit,
+  };
 }
 
 /// Quit is for desktops; mobile OSes close apps themselves.
@@ -41,7 +51,7 @@ Future<Object?> showMainMenu(BuildContext context, {bool? quit}) =>
       context,
       scopeId: 'panel/main-menu',
       side: PanelSide.center,
-      title: 'RommDeck',
+      title: context.l10n.appTitle,
       icon: RdIcons.menu,
       maxWidth: 420,
       builder: (context, close) =>
@@ -67,6 +77,7 @@ class MainMenu extends ConsumerWidget {
       if (showQuit) MainMenuItem.quit,
     ];
     final c = context.rd;
+    final l = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -75,19 +86,19 @@ class MainMenu extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: RdSpace.md),
             child: Text(
               status.demoMode
-                  ? 'Signed in as ${status.username} (demo library)'
-                  : 'Signed in as ${status.username}',
+                  ? l.menuSignedInDemo(status.username!)
+                  : l.menuSignedIn(status.username!),
               style: context.text.bodyMedium?.copyWith(color: c.textMuted),
             ),
           ),
         for (final (i, item) in items.indexed)
           PanelRow(
             id: 'menu:${item.name}',
-            title: item.label,
+            title: item.label(l),
             icon: item.icon,
             iconColor: item == MainMenuItem.signOut ? c.danger : null,
             autofocus: i == 0,
-            confirmLabel: 'Open',
+            confirmLabel: l.hintOpen,
             onPressed: () => onChoose(item),
           ),
       ],
@@ -101,7 +112,7 @@ Future<Object?> showHelp(BuildContext context, {required String version}) =>
       context,
       scopeId: 'panel/help',
       side: PanelSide.center,
-      title: 'Help and about',
+      title: context.l10n.menuHelp,
       icon: RdIcons.help,
       maxWidth: 620,
       builder: (context, close) => HelpPanel(version: version),
@@ -112,39 +123,42 @@ class HelpPanel extends ConsumerWidget {
 
   final String version;
 
-  static const _controls = [
-    (NavCommand.confirm, 'Open, confirm'),
-    (NavCommand.back, 'Back, close'),
-    (NavCommand.options, 'Options for the focused item'),
-    (NavCommand.search, 'Search'),
-    (NavCommand.tabPrev, 'Previous tab'),
-    (NavCommand.tabNext, 'Next tab'),
-    (NavCommand.panelLeft, 'Activity: downloads and sync'),
-    (NavCommand.panelRight, 'Quick settings'),
-    (NavCommand.start, 'This menu'),
-    (NavCommand.select, 'Menu for the current page'),
-    (NavCommand.letterPrev, 'Previous letter in long lists'),
-    (NavCommand.letterNext, 'Next letter in long lists'),
+  static List<(NavCommand, String)> _controls(AppLocalizations l) => [
+    (NavCommand.confirm, l.helpConfirm),
+    (NavCommand.back, l.helpBack),
+    (NavCommand.options, l.helpOptions),
+    (NavCommand.search, l.helpSearch),
+    (NavCommand.tabPrev, l.helpTabPrev),
+    (NavCommand.tabNext, l.helpTabNext),
+    (NavCommand.panelLeft, l.helpPanelLeft),
+    (NavCommand.panelRight, l.helpPanelRight),
+    (NavCommand.start, l.helpStart),
+    (NavCommand.select, l.helpSelect),
+    (NavCommand.letterPrev, l.helpLetterPrev),
+    (NavCommand.letterNext, l.helpLetterNext),
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.watch(controllerProvider);
     final c = context.rd;
+    final l = context.l10n;
     final pad = controller.connected
-        ? (controller.name ?? 'Your controller')
-        : 'No controller connected: showing Xbox names';
+        ? (controller.name ?? l.helpYourController)
+        : l.helpNoController;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PanelSection(
           first: true,
-          title: 'Controls',
+          title: l.helpControls,
           trailing: pad,
           children: [
             NavFocusable(
               id: 'help:controls',
-              label: 'Controls',
+              label: l.helpControls,
+              // The list itself is what a screen reader should read.
+              excludeChildSemantics: false,
               autofocus: true,
               focusScale: 1.01,
               radius: context.radii.lg,
@@ -157,7 +171,7 @@ class HelpPanel extends ConsumerWidget {
                   ),
                   child: Column(
                     children: [
-                      for (final (command, what) in _controls)
+                      for (final (command, what) in _controls(l))
                         Padding(
                           padding: const EdgeInsets.symmetric(
                             vertical: RdSpace.xs,
@@ -188,13 +202,10 @@ class HelpPanel extends ConsumerWidget {
           ],
         ),
         PanelSection(
-          title: 'About',
+          title: l.helpAbout,
           children: [
-            PanelNote('RommDeck $version', icon: RdIcons.tag),
-            const PanelNote(
-              'Free software under the GPL-3.0. Your library lives on your RomM server.',
-              icon: RdIcons.licence,
-            ),
+            PanelNote(l.helpVersion(version), icon: RdIcons.tag),
+            PanelNote(l.helpLicence, icon: RdIcons.licence),
           ],
         ),
       ],

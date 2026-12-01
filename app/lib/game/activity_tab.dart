@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/bridge.dart';
 import '../core/format.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
@@ -31,11 +33,11 @@ class GameActivityTab extends ConsumerWidget {
       ),
       error: (e, _) => EmptyState(
         icon: RdIcons.error,
-        title: 'Could not read the play history',
-        message: '$e',
+        title: context.l10n.activityErrorTitle,
+        message: describeError(e),
         action: RdButton(
           id: 'activity:retry',
-          label: 'Try again',
+          label: context.l10n.commonTryAgain,
           icon: RdIcons.refresh,
           onPressed: () => ref.invalidate(gameActivityProvider(gameId)),
         ),
@@ -53,24 +55,29 @@ class _Activity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = activity;
+    final l = context.l10n;
     if (a.sessionCount == 0 && (a.minutesAllDevices ?? 0) == 0) {
-      return const EmptyState(
+      return EmptyState(
         icon: RdIcons.timerOff,
-        title: 'Not played on this device yet',
-        message: 'Play sessions are recorded here, and RomM adds up the time from every device.',
+        title: l.activityEmptyTitle,
+        message: l.activityEmptyMessage,
       );
     }
     final stats = <(String, String, IconData)>[
-      ('On this device', formatPlaytime(a.minutesHere), RdIcons.timer),
+      (l.activityOnThisDevice, formatPlaytime(l, a.minutesHere), RdIcons.timer),
       (
-        'On all devices',
+        l.activityOnAllDevices,
         a.minutesAllDevices == null
-            ? 'Not known yet'
-            : formatPlaytime(a.minutesAllDevices),
+            ? l.activityNotKnownYet
+            : formatPlaytime(l, a.minutesAllDevices),
         RdIcons.devices,
       ),
-      ('Sessions here', '${a.sessionCount}', RdIcons.gamepad),
-      ('Longest session', formatPlaytime(a.longestMinutes), RdIcons.hourglass),
+      (l.activitySessionsHere, '${a.sessionCount}', RdIcons.gamepad),
+      (
+        l.activityLongestSession,
+        formatPlaytime(l, a.longestMinutes),
+        RdIcons.hourglass,
+      ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -88,9 +95,9 @@ class _Activity extends StatelessWidget {
         if (a.sessions.isNotEmpty) ...[
           const SizedBox(height: RdSpace.xl),
           SectionHeader(
-            'Sessions on this device',
+            l.activitySessionsTitle,
             trailing: a.sessionCount > a.sessions.length
-                ? 'latest ${a.sessions.length} of ${a.sessionCount}'
+                ? l.activityLatestOf(a.sessions.length, a.sessionCount)
                 : '${a.sessionCount}',
           ),
           for (final s in a.sessions) _SessionRow(session: s),
@@ -110,31 +117,33 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
-    return Container(
-      constraints: const BoxConstraints(minWidth: 170),
-      padding: const EdgeInsets.all(RdSpace.lg),
-      decoration: BoxDecoration(
-        color: c.glassFillStrong.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(context.radii.lg),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              RdIconView(icon, size: 16, color: c.textMuted),
-              const SizedBox(width: RdSpace.xs),
-              Text(
-                label,
-                style: context.text.labelLarge?.copyWith(color: c.textMuted),
-              ),
-            ],
-          ),
-          const SizedBox(height: RdSpace.xs),
-          Text(value, style: context.text.headlineSmall),
-        ],
+    return MergeSemantics(
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 170),
+        padding: const EdgeInsets.all(RdSpace.lg),
+        decoration: BoxDecoration(
+          color: c.glassFillStrong.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(context.radii.lg),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RdIconView(icon, size: 16, color: c.textMuted),
+                const SizedBox(width: RdSpace.xs),
+                Text(
+                  label,
+                  style: context.text.labelLarge?.copyWith(color: c.textMuted),
+                ),
+              ],
+            ),
+            const SizedBox(height: RdSpace.xs),
+            Text(value, style: context.text.headlineSmall),
+          ],
+        ),
       ),
     );
   }
@@ -192,9 +201,16 @@ class _WeeklyPlayGraphState extends State<WeeklyPlayGraph> {
     final isThisWeek = _selected == weeks.length - 1;
     final reduce = context.reduceMotion;
     final barColor = c.accentColor;
+    final l = context.l10n;
+    final selName = isThisWeek
+        ? l.activityThisWeek
+        : l.activityWeekOf(formatShortDate(l, sel.weekStart));
+    final selValue = sel.minutes == 0
+        ? l.activityNotPlayed
+        : formatPlaytime(l, sel.minutes);
     return Semantics(
-      label:
-          'Play time per week, last ${weeks.length} weeks: ${formatPlaytime(total)} in all',
+      container: true,
+      label: l.activityGraphLabel(weeks.length, formatPlaytime(l, total)),
       child: Container(
         padding: const EdgeInsets.all(RdSpace.lg),
         decoration: BoxDecoration(
@@ -209,20 +225,21 @@ class _WeeklyPlayGraphState extends State<WeeklyPlayGraph> {
               children: [
                 Expanded(
                   child: Text(
-                    'Last ${weeks.length} weeks',
+                    l.activityLastWeeks(weeks.length),
                     style: context.text.titleMedium,
                   ),
                 ),
                 Text(
-                  total == 0 ? 'No play' : '${formatPlaytime(total)} in all',
+                  total == 0
+                      ? l.activityNoPlay
+                      : l.activityInAll(formatPlaytime(l, total)),
                   style: context.text.bodyMedium?.copyWith(color: c.textMuted),
                 ),
               ],
             ),
             const SizedBox(height: RdSpace.xs),
             Text(
-              '${isThisWeek ? 'This week' : 'Week of ${formatShortDate(sel.weekStart)}'}: '
-              '${sel.minutes == 0 ? 'not played' : formatPlaytime(sel.minutes)}',
+              l.activityWeekValue(selName, selValue),
               key: const ValueKey('graph:selected'),
               style: context.text.bodyLarge?.copyWith(
                 fontWeight: FontWeight.w600,
@@ -243,7 +260,7 @@ class _WeeklyPlayGraphState extends State<WeeklyPlayGraph> {
                           top: 0,
                           right: RdSpace.sm,
                           child: Text(
-                            formatPlaytime(axisMax),
+                            formatPlaytime(l, axisMax),
                             style: context.text.labelSmall?.copyWith(
                               color: c.textFaint,
                             ),
@@ -345,13 +362,14 @@ class _Bar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final height = (plotHeight * fraction.clamp(0.0, 1.0)).toDouble();
     final name = last
-        ? 'This week'
-        : 'Week of ${formatShortDate(week.weekStart)}';
+        ? l.activityThisWeek
+        : l.activityWeekOf(formatShortDate(l, week.weekStart));
     final value = week.minutes == 0
-        ? 'not played'
-        : formatPlaytime(week.minutes);
+        ? l.activityNotPlayed
+        : formatPlaytime(l, week.minutes);
     Widget bar(double h) => Container(
       height: h,
       margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -365,54 +383,51 @@ class _Bar extends StatelessWidget {
       child: NavFocusable(
         id: 'week:$index',
         group: 'weeks',
-        label: '$name: $value',
-        confirmLabel: 'Show',
+        label: l.activityWeekValue(name, value),
+        selected: selected,
+        confirmLabel: l.hintShow,
         onConfirm: onPick,
         onFocusChange: (f) {
           if (f) onPick();
         },
         focusScale: 1.04,
         radius: 6,
-        child: Semantics(
-          label: '$name: $value',
-          selected: selected,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                height: plotHeight,
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: week.minutes == 0
-                      ? const SizedBox(height: 0)
-                      : animate
-                      ? TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: height),
-                          duration: context.motion.slow,
-                          curve: context.motion.curve,
-                          builder: (_, h, _) => bar(h.clamp(2, plotHeight)),
-                        )
-                      : bar(height.clamp(2, plotHeight)),
-                ),
-              ),
-              const SizedBox(height: 6),
-              SizedBox(
-                height: 16,
-                child: label
-                    ? Text(
-                        last ? 'Now' : formatShortDate(week.weekStart),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.visible,
-                        softWrap: false,
-                        style: context.text.labelSmall?.copyWith(
-                          color: selected ? c.text : c.textFaint,
-                        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: plotHeight,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: week.minutes == 0
+                    ? const SizedBox(height: 0)
+                    : animate
+                    ? TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: height),
+                        duration: context.motion.slow,
+                        curve: context.motion.curve,
+                        builder: (_, h, _) => bar(h.clamp(2, plotHeight)),
                       )
-                    : null,
+                    : bar(height.clamp(2, plotHeight)),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 16,
+              child: label
+                  ? Text(
+                      last ? l.activityNow : formatShortDate(l, week.weekStart),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.visible,
+                      softWrap: false,
+                      style: context.text.labelSmall?.copyWith(
+                        color: selected ? c.text : c.textFaint,
+                      ),
+                    )
+                  : null,
+            ),
+          ],
         ),
       ),
     );
@@ -459,14 +474,25 @@ class _SessionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final s = session;
     return Padding(
       padding: const EdgeInsets.only(bottom: RdSpace.sm),
       child: NavFocusable(
         id: 'session:${s.id}',
         group: 'sessions',
-        label:
-            'Played ${formatPlaytime(s.minutes)} on ${formatDateTime(s.startedAt)}',
+        label: l.activitySessionLabel(
+          formatPlaytime(l, s.minutes),
+          formatDateTime(l, s.startedAt),
+        ),
+        semanticLabel: a11yList(l, [
+          l.activitySessionLabel(
+            formatPlaytime(l, s.minutes),
+            formatDateTime(l, s.startedAt),
+          ),
+          s.player,
+          s.uploaded ? l.savesOnRomm : l.activityNotSentYet,
+        ]),
         focusScale: 1.02,
         radius: context.radii.md,
         child: Container(
@@ -487,7 +513,7 @@ class _SessionRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      formatDateTime(s.startedAt),
+                      formatDateTime(l, s.startedAt),
                       style: context.text.titleSmall,
                     ),
                     Text(
@@ -499,12 +525,15 @@ class _SessionRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Text(formatPlaytime(s.minutes), style: context.text.titleSmall),
+              Text(
+                formatPlaytime(l, s.minutes),
+                style: context.text.titleSmall,
+              ),
               const SizedBox(width: RdSpace.md),
               s.uploaded
-                  ? const InfoChip('On RomM', icon: RdIcons.synced)
+                  ? InfoChip(l.savesOnRomm, icon: RdIcons.synced)
                   : InfoChip(
-                      'Not sent yet',
+                      l.activityNotSentYet,
                       icon: RdIcons.hourglass,
                       color: c.warning,
                     ),

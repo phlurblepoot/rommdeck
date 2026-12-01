@@ -9,7 +9,7 @@ mod common;
 use std::time::Duration;
 
 use common::*;
-use rd_core::{CoreEvent, NoticeLevel, PlayResult, SyncBadge};
+use rd_core::{CoreEvent, LaunchError, Notice, NoticeLevel, PlayResult, SyncBadge};
 use rd_db::rusqlite::params;
 use tokio::sync::broadcast::Receiver;
 
@@ -62,8 +62,13 @@ fn offline_launches_end_sessions_and_keep_saves() {
     let events = drain(&mut rx);
     assert_eq!(sessions(&events), vec!["started 12", "ended 12"]);
     assert!(
-        events.iter().any(|e| matches!(e,
-            CoreEvent::Notice { level: NoticeLevel::Info, message } if message.contains("Saved on this device"))),
+        events.iter().any(|e| matches!(
+            e,
+            CoreEvent::Notice {
+                level: NoticeLevel::Info,
+                notice: Notice::SavedOffline
+            }
+        )),
         "{events:?}"
     );
     assert!(
@@ -98,7 +103,15 @@ fn offline_launches_end_sessions_and_keep_saves() {
         .set_emulator_location("custom.rdtest", broken.to_str().unwrap())
         .unwrap();
     let r = d.play(game, "never");
-    assert!(matches!(r, PlayResult::Error { .. }), "{r:?}");
+    assert!(
+        matches!(
+            r,
+            PlayResult::Error {
+                error: LaunchError::StartFailed { .. }
+            }
+        ),
+        "{r:?}"
+    );
     assert_eq!(sessions(&drain(&mut rx)), vec!["started 12", "ended 12"]);
 
     // No player installed.

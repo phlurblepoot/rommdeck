@@ -24,7 +24,7 @@ use crate::account::Account;
 use crate::background::{self, ReportContext};
 use crate::error::{CoreError, Result};
 use crate::events::CoreEvent;
-use crate::views::{ConflictAnswer, PlayResult, SyncBadge};
+use crate::views::{ConflictAnswer, LaunchError, PlayResult, SyncBadge};
 use crate::{RunningGame, Shared, queries, sessions};
 
 pub async fn play(s: &Arc<Shared>, game: GameId, skip_sync: bool) -> Result<PlayResult> {
@@ -37,7 +37,7 @@ pub async fn play(s: &Arc<Shared>, game: GameId, skip_sync: bool) -> Result<Play
         .is_ok_and(|r| r.values().any(|g| g.game == game));
     if running {
         return Ok(PlayResult::Error {
-            message: "this game is already running".into(),
+            error: LaunchError::AlreadyRunning,
         });
     }
     let info = a
@@ -73,10 +73,7 @@ pub async fn play(s: &Arc<Shared>, game: GameId, skip_sync: bool) -> Result<Play
             "install is in a folder emulators cannot read"
         );
         return Ok(PlayResult::Error {
-            message: "Emulators can't open this copy: an earlier RommDeck build saved it in \
-                      RommDeck's private storage. Uninstall it on this page, then download it \
-                      again."
-                .into(),
+            error: LaunchError::PrivateInstall,
         });
     }
     // 3. BIOS: Milestone 1 does not check (design 04 §4.8 comes later).
@@ -103,7 +100,7 @@ pub async fn play(s: &Arc<Shared>, game: GameId, skip_sync: bool) -> Result<Play
         Ok(p) => p,
         Err(e) => {
             return Ok(PlayResult::Error {
-                message: e.to_string(),
+                error: LaunchError::from_plan(e),
             });
         }
     };
@@ -140,12 +137,14 @@ async fn start(
     player_id: &str,
     plan: LaunchPlan,
 ) -> Result<PlayResult> {
-    let abort = |message: String| {
+    let abort = |detail: String| {
         a.sync.launch_aborted(game);
-        Ok(PlayResult::Error { message })
+        Ok(PlayResult::Error {
+            error: LaunchError::Prepare { detail },
+        })
     };
     if let Err(e) = plan.write_session_files() {
-        return abort(format!("could not prepare the launch: {e}"));
+        return abort(e.to_string());
     }
     let (process, android_display_id) = match &plan.spec {
         LaunchSpec::AndroidIntent {
@@ -171,7 +170,7 @@ async fn start(
     });
     let session = match session {
         Ok(id) => id,
-        Err(e) => return abort(format!("could not record the session: {e}")),
+        Err(e) => return abort(format!("the session was not recorded: {e}")),
     };
     s.busy_inc();
     if let Ok(mut running) = s.running.lock() {
@@ -198,7 +197,9 @@ async fn start(
             s.events.emit(CoreEvent::SessionEnded { game });
             s.busy_dec();
             return Ok(PlayResult::Error {
-                message: format!("{e:#}"),
+                error: LaunchError::StartFailed {
+                    detail: format!("{e:#}"),
+                },
             });
         }
     };
@@ -266,7 +267,9 @@ pub async fn resolve_and_play(
     }
     if let Err(e) = resolve(s, conflict_id, answer).await {
         return Ok(PlayResult::Error {
-            message: e.to_string(),
+            error: LaunchError::ConflictNotResolved {
+                detail: e.to_string(),
+            },
         });
     }
     play(s, game, false).await

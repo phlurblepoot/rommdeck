@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/config.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../shell/bottom_bar.dart' show ButtonHint, ButtonHints;
 import '../theme/tokens.dart';
@@ -54,7 +55,7 @@ Future<OskResult> showOnScreenKeyboard(
   final result = await showGeneralDialog<OskResult>(
     context: navigator.context,
     barrierDismissible: true,
-    barrierLabel: 'Close keyboard',
+    barrierLabel: context.l10n.oskClose,
     barrierColor: context.rd.scrim.withValues(alpha: context.rd.scrim.a * 0.35),
     transitionDuration: context.motion.medium,
     pageBuilder: (dialogContext, _, _) => OnScreenKeyboard(
@@ -360,13 +361,31 @@ class _OnScreenKeyboardState extends State<OnScreenKeyboard> {
                           children: [
                             ButtonHints(
                               compact: compact,
-                              hints: const [
-                                ButtonHint(NavCommand.confirm, 'Type'),
-                                ButtonHint(NavCommand.back, 'Delete'),
-                                ButtonHint(NavCommand.options, 'Space'),
-                                ButtonHint(NavCommand.search, 'Shift'),
-                                ButtonHint(NavCommand.select, 'Symbols'),
-                                ButtonHint(NavCommand.start, 'Done'),
+                              hints: [
+                                ButtonHint(
+                                  NavCommand.confirm,
+                                  context.l10n.hintType,
+                                ),
+                                ButtonHint(
+                                  NavCommand.back,
+                                  context.l10n.oskDelete,
+                                ),
+                                ButtonHint(
+                                  NavCommand.options,
+                                  context.l10n.oskSpace,
+                                ),
+                                ButtonHint(
+                                  NavCommand.search,
+                                  context.l10n.oskShift,
+                                ),
+                                ButtonHint(
+                                  NavCommand.select,
+                                  context.l10n.oskSymbols,
+                                ),
+                                ButtonHint(
+                                  NavCommand.start,
+                                  context.l10n.oskDone,
+                                ),
                               ],
                             ),
                           ],
@@ -375,7 +394,7 @@ class _OnScreenKeyboardState extends State<OnScreenKeyboard> {
                           Padding(
                             padding: const EdgeInsets.only(top: RdSpace.xs),
                             child: Text(
-                              'LB / RB move the cursor',
+                              context.l10n.oskCursorHint,
                               textAlign: TextAlign.center,
                               style: context.text.bodySmall?.copyWith(
                                 color: c.textFaint,
@@ -424,49 +443,60 @@ class _Preview extends StatelessWidget {
       shown.length,
     );
     final style = context.text.titleLarge;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: RdSpace.lg,
-        vertical: RdSpace.md,
-      ),
-      decoration: BoxDecoration(
-        color: c.chip,
-        borderRadius: BorderRadius.circular(context.radii.md),
-      ),
-      child: Row(
-        children: [
-          RdIconView(RdIcons.keyboard, color: c.textMuted, size: 22),
-          const SizedBox(width: RdSpace.md),
-          if (label != null) ...[
-            Text(
-              label!,
-              style: context.text.bodyMedium?.copyWith(color: c.textMuted),
-            ),
+    final l = context.l10n;
+    // Screen readers hear the field's name and what has been typed (a
+    // count for a password), as it changes.
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      textField: true,
+      label: label ?? l.oskField,
+      value: obscure ? l.oskHiddenCharacters(text.length) : text,
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: RdSpace.lg,
+          vertical: RdSpace.md,
+        ),
+        decoration: BoxDecoration(
+          color: c.chip,
+          borderRadius: BorderRadius.circular(context.radii.md),
+        ),
+        child: Row(
+          children: [
+            RdIconView(RdIcons.keyboard, color: c.textMuted, size: 22),
             const SizedBox(width: RdSpace.md),
-          ],
-          Expanded(
-            child: Text.rich(
-              key: const ValueKey('osk-preview'),
-              TextSpan(
-                children: [
-                  TextSpan(text: shown.substring(0, at)),
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Container(
-                      width: 2,
-                      height: (style?.fontSize ?? 22) * 1.1,
-                      color: c.accentColor,
-                    ),
-                  ),
-                  TextSpan(text: shown.substring(at)),
-                ],
+            if (label != null) ...[
+              Text(
+                label!,
+                style: context.text.bodyMedium?.copyWith(color: c.textMuted),
               ),
-              style: style,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              const SizedBox(width: RdSpace.md),
+            ],
+            Expanded(
+              child: Text.rich(
+                key: const ValueKey('osk-preview'),
+                TextSpan(
+                  children: [
+                    TextSpan(text: shown.substring(0, at)),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Container(
+                        width: 2,
+                        height: (style?.fontSize ?? 22) * 1.1,
+                        color: c.accentColor,
+                      ),
+                    ),
+                    TextSpan(text: shown.substring(at)),
+                  ],
+                ),
+                style: style,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -495,6 +525,7 @@ class _SuggestionRow extends StatelessWidget {
                 focused: focused == i,
                 height: 40,
                 onTap: () => onTap(i),
+                semanticLabel: suggestions[i].label,
                 tone: _Tone.suggestion,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -551,6 +582,7 @@ class _KeyRow extends StatelessWidget {
     final text = (compact ? context.text.titleMedium : context.text.titleLarge)
         ?.copyWith(fontWeight: FontWeight.w600);
     final small = context.text.labelLarge;
+    final l = context.l10n;
     return Row(
       children: [
         for (var i = 0; i < keys.length; i++)
@@ -563,6 +595,17 @@ class _KeyRow extends StatelessWidget {
                 focused: focused == i,
                 height: height,
                 onTap: () => onTap(i),
+                // What a screen reader says for the key.
+                semanticLabel: switch (keys[i].kind) {
+                  OskKeyKind.char => keys[i].text(shifted: upper),
+                  OskKeyKind.shift => caps ? l.oskCapsLock : l.oskShift,
+                  OskKeyKind.page =>
+                    page == OskPage.letters ? l.oskSymbols : l.oskLetters,
+                  OskKeyKind.space => l.oskSpace,
+                  OskKeyKind.backspace => l.oskDelete,
+                  OskKeyKind.done => l.oskDone,
+                },
+                toggled: keys[i].kind == OskKeyKind.shift ? upper : null,
                 tone: switch (keys[i].kind) {
                   OskKeyKind.done => _Tone.accent,
                   OskKeyKind.char || OskKeyKind.space => _Tone.key,
@@ -575,15 +618,17 @@ class _KeyRow extends StatelessWidget {
                     style: text,
                   ),
                   OskKeyKind.shift => Text(
-                    caps ? 'ABC' : (upper ? 'Abc' : 'abc'),
+                    caps
+                        ? l.oskKeyCaps
+                        : (upper ? l.oskKeyShifted : l.oskKeyLower),
                     style: small,
                   ),
                   OskKeyKind.page => Text(
-                    page == OskPage.letters ? '#+=' : 'ABC',
+                    page == OskPage.letters ? l.oskKeySymbols : l.oskKeyCaps,
                     style: small,
                   ),
                   OskKeyKind.space => Text(
-                    'space',
+                    l.oskKeySpace,
                     style: small?.copyWith(color: c.textMuted),
                   ),
                   OskKeyKind.backspace => RdIconView(
@@ -597,7 +642,10 @@ class _KeyRow extends StatelessWidget {
                       RdIconView(RdIcons.check, size: 20, color: c.onAccent),
                       if (!compact) ...[
                         const SizedBox(width: RdSpace.xs),
-                        Text('Done', style: small?.copyWith(color: c.onAccent)),
+                        Text(
+                          l.oskDone,
+                          style: small?.copyWith(color: c.onAccent),
+                        ),
                       ],
                     ],
                   ),
@@ -629,7 +677,9 @@ class _KeyCap extends StatelessWidget {
     required this.height,
     required this.onTap,
     required this.tone,
+    required this.semanticLabel,
     required this.child,
+    this.toggled,
   });
 
   final bool focused;
@@ -637,6 +687,12 @@ class _KeyCap extends StatelessWidget {
   final VoidCallback onTap;
   final _Tone tone;
   final Widget child;
+
+  /// The key for screen readers: its character or what it does.
+  final String semanticLabel;
+
+  /// Shift: on or off.
+  final bool? toggled;
 
   @override
   Widget build(BuildContext context) {
@@ -652,37 +708,46 @@ class _KeyCap extends StatelessWidget {
     final scale = focused && !context.reduceMotion
         ? context.tokens.focus.scale
         : 1.0;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Semantics(
+      container: true,
+      button: toggled == null ? true : null,
+      toggled: toggled,
+      label: semanticLabel,
+      focused: focused,
+      excludeSemantics: true,
       onTap: onTap,
-      child: AnimatedScale(
-        scale: scale,
-        duration: context.motion.fast,
-        curve: Curves.easeOutBack,
-        child: AnimatedContainer(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedScale(
+          scale: scale,
           duration: context.motion.fast,
-          height: height,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: fill,
-            gradient: gradient,
-            borderRadius: radius,
-            border: focused
-                ? Border.all(
-                    color: c.focus.colors.first,
-                    width: context.tokens.focus.width,
-                  )
-                : Border.all(color: c.tileBorder.withValues(alpha: 0.4)),
-            boxShadow: focused
-                ? [
-                    BoxShadow(
-                      color: c.focusGlow,
-                      blurRadius: context.tokens.focus.glowRadius,
-                    ),
-                  ]
-                : null,
+          curve: Curves.easeOutBack,
+          child: AnimatedContainer(
+            duration: context.motion.fast,
+            height: height,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: fill,
+              gradient: gradient,
+              borderRadius: radius,
+              border: focused
+                  ? Border.all(
+                      color: c.focus.colors.first,
+                      width: context.tokens.focus.width,
+                    )
+                  : Border.all(color: c.tileBorder.withValues(alpha: 0.4)),
+              boxShadow: focused
+                  ? [
+                      BoxShadow(
+                        color: c.focusGlow,
+                        blurRadius: context.tokens.focus.glowRadius,
+                      ),
+                    ]
+                  : null,
+            ),
+            child: child,
           ),
-          child: child,
         ),
       ),
     );

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app/routes.dart';
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
@@ -41,19 +43,16 @@ class _FreeSpacePageState extends ConsumerState<FreeSpacePage> {
   Future<void> _uninstall(List<InstalledGame> games) async {
     final chosen = games.where((g) => _selected.contains(g.game.id)).toList();
     if (chosen.isEmpty) return;
-    final freed = formatBytesInt(_freed(games));
-    final what = chosen.length == 1
-        ? chosen.single.game.name
-        : '${chosen.length} games';
+    final l = context.l10n;
+    final freed = formatBytesInt(l, _freed(games));
     final ok = await confirmDialog(
       context,
       scopeId: 'dialog/free-space',
-      title: 'Uninstall $what?',
-      message:
-          'This frees $freed on this device. Saves stay in the vault and on '
-          'RomM, and you can download ${chosen.length == 1 ? 'it' : 'them'} '
-          'again at any time.',
-      confirmLabel: 'Uninstall',
+      title: chosen.length == 1
+          ? l.freeSpaceUninstallOne(chosen.single.game.name)
+          : l.freeSpaceUninstallMany(chosen.length),
+      message: l.freeSpaceUninstallMessage(chosen.length, freed),
+      confirmLabel: l.freeSpaceUninstall,
       icon: RdIcons.delete,
       danger: true,
     );
@@ -67,16 +66,22 @@ class _FreeSpacePageState extends ConsumerState<FreeSpacePage> {
       if (!mounted) return;
       _selected.removeAll(report.removed);
       if (report.removed.isNotEmpty) {
-        toasts.show(
+        toasts.showText(
           NoticeLevel.success,
-          'Freed ${formatBytes(report.freedBytes)}',
+          (l) => l.freeSpaceFreed(formatBytes(l, report.freedBytes)),
         );
       }
       for (final f in report.failed) {
-        toasts.show(NoticeLevel.error, '${f.gameName}: ${f.message}');
+        toasts.showText(
+          NoticeLevel.error,
+          (l) => l.freeSpaceGameFailed(f.gameName, f.message),
+        );
       }
     } catch (e) {
-      toasts.show(NoticeLevel.error, 'Could not uninstall: $e');
+      toasts.showText(
+        NoticeLevel.error,
+        (l) => l.errorCouldNotUninstall(describeError(e)),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
       ref.invalidate(freeUpProvider);
@@ -109,6 +114,7 @@ class _FreeSpacePageState extends ConsumerState<FreeSpacePage> {
     final games = ref.watch(freeUpProvider);
     final storage = ref.watch(storageProvider).value;
     final c = context.rd;
+    final l = context.l10n;
     return NavScope(
       scopeId: const FreeSpaceRoute().scopeId,
       child: games.when(
@@ -120,73 +126,77 @@ class _FreeSpacePageState extends ConsumerState<FreeSpacePage> {
           final present = {for (final g in list) g.game.id};
           _selected.retainAll(present);
           final freed = _freed(list);
+          // The header scrolls with the list, so a short screen or large
+          // text (05 §5.10) leaves room for the games.
+          final header = Padding(
+            padding: const EdgeInsets.fromLTRB(
+              RdSpace.xl,
+              RdSpace.xl,
+              RdSpace.xl,
+              RdSpace.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.freeSpaceTitle, style: context.text.headlineMedium),
+                const SizedBox(height: RdSpace.xs),
+                Text(
+                  l.freeSpaceIntro,
+                  style: context.text.bodyMedium?.copyWith(color: c.textMuted),
+                ),
+                if (storage != null && storage.roots.isNotEmpty) ...[
+                  const SizedBox(height: RdSpace.md),
+                  Wrap(
+                    spacing: RdSpace.sm,
+                    runSpacing: RdSpace.sm,
+                    children: [
+                      for (final r in storage.roots)
+                        InfoChip(
+                          l.freeSpaceRootFree(
+                            storageRootName(l, r),
+                            formatBytes(l, r.root.freeBytes),
+                          ),
+                          icon: r.volume == StorageVolume.sdCard
+                              ? RdIcons.sdCard
+                              : RdIcons.devices,
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          );
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  RdSpace.xl,
-                  RdSpace.xl,
-                  RdSpace.xl,
-                  RdSpace.md,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Free up space', style: context.text.headlineMedium),
-                    const SizedBox(height: RdSpace.xs),
-                    Text(
-                      'Games you have not played for longest come first. '
-                      'Saves stay in the vault and on RomM.',
-                      style: context.text.bodyMedium?.copyWith(
-                        color: c.textMuted,
-                      ),
-                    ),
-                    if (storage != null && storage.roots.isNotEmpty) ...[
-                      const SizedBox(height: RdSpace.md),
-                      Wrap(
-                        spacing: RdSpace.sm,
-                        runSpacing: RdSpace.sm,
-                        children: [
-                          for (final r in storage.roots)
-                            InfoChip(
-                              '${r.label ?? r.root.path}: '
-                              '${formatBytes(r.root.freeBytes)} free',
-                              icon: r.label == 'SD card'
-                                  ? RdIcons.sdCard
-                                  : RdIcons.devices,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
               Expanded(
-                child: list.isEmpty
-                    ? const EmptyState(
+                child: ListView.builder(
+                  key: const PageStorageKey('free-space/scroll'),
+                  padding: const EdgeInsets.only(bottom: RdSpace.xl),
+                  itemCount: list.isEmpty ? 2 : list.length + 1,
+                  itemBuilder: (context, i) {
+                    if (i == 0) return header;
+                    if (list.isEmpty) {
+                      return EmptyState(
                         icon: RdIcons.installed,
-                        title: 'Nothing installed',
-                        message: 'Games you download appear here.',
-                      )
-                    : ListView.builder(
-                        key: const PageStorageKey('free-space/scroll'),
-                        padding: const EdgeInsets.fromLTRB(
-                          RdSpace.xl,
-                          RdSpace.sm,
-                          RdSpace.xl,
-                          RdSpace.xl,
-                        ),
-                        itemCount: list.length,
-                        itemBuilder: (context, i) => _CandidateRow(
-                          game: list[i],
-                          selected: _selected.contains(list[i].game.id),
-                          onToggle: _busy
-                              ? null
-                              : () => _toggle(list[i].game.id),
-                          roots: storage?.roots ?? const [],
-                        ),
+                        title: l.freeSpaceEmptyTitle,
+                        message: l.freeSpaceEmptyMessage,
+                      );
+                    }
+                    final g = list[i - 1];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: RdSpace.xl,
                       ),
+                      child: _CandidateRow(
+                        game: g,
+                        selected: _selected.contains(g.game.id),
+                        onToggle: _busy ? null : () => _toggle(g.game.id),
+                        roots: storage?.roots ?? const [],
+                      ),
+                    );
+                  },
+                ),
               ),
               _SelectionBar(
                 count: _selected.length,
@@ -223,21 +233,32 @@ class _CandidateRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final tile = game.game;
     final root = roots.where((r) => r.root.id == game.rootId).firstOrNull;
-    final where = root == null ? null : (root.label ?? root.root.path);
+    final where = root == null ? null : storageRootName(l, root);
     final touched = game.lastPlayed != null
-        ? 'Last played ${formatWhen(game.lastPlayed)}'
+        ? l.freeSpaceLastPlayed(formatWhen(l, game.lastPlayed))
         : game.installedAt != null
-        ? 'Never played · installed ${formatWhen(game.installedAt)}'
-        : 'Never played';
+        ? l.freeSpaceNeverPlayedInstalled(formatWhen(l, game.installedAt))
+        : l.smartNeverPlayed;
+    final size = formatBytes(l, game.sizeBytes);
     return Padding(
       padding: const EdgeInsets.only(bottom: RdSpace.sm),
       child: NavFocusable(
         id: 'free:${tile.id}',
         label: tile.name,
+        semanticLabel: a11yList(l, [
+          tile.name,
+          tile.platformName,
+          touched,
+          where,
+          size,
+        ]),
+        // A row that is picked or not: a checkbox to screen readers.
+        toggled: selected,
         color: Color(tile.color),
-        confirmLabel: selected ? 'Keep' : 'Select',
+        confirmLabel: selected ? l.freeSpaceKeep : l.hintSelect,
         confirmSound: UiSound.toggle,
         onConfirm: onToggle,
         focusScale: 1.015,
@@ -313,7 +334,7 @@ class _CandidateRow extends StatelessWidget {
               ),
               const SizedBox(width: RdSpace.lg),
               Text(
-                formatBytes(game.sizeBytes),
+                size,
                 style: context.text.titleSmall?.copyWith(
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -345,6 +366,7 @@ class _SelectionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: RdSpace.xl,
@@ -354,33 +376,42 @@ class _SelectionBar extends StatelessWidget {
         color: c.glassFillStrong.withValues(alpha: 0.7),
         border: Border(top: BorderSide(color: c.divider)),
       ),
-      child: Row(
+      // The buttons wrap under the summary when they do not fit beside it
+      // (narrow screens, large text).
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: RdSpace.lg,
+        runSpacing: RdSpace.sm,
         children: [
-          Expanded(
-            child: Text(
-              count == 0
-                  ? 'Select the games to remove from this device.'
-                  : '$count selected · frees ${formatBytesInt(freed)}',
-              style: context.text.titleSmall?.copyWith(
-                color: count == 0 ? c.textMuted : c.text,
-              ),
+          Text(
+            count == 0
+                ? l.freeSpaceSelectHint
+                : l.freeSpaceSelected(count, formatBytesInt(l, freed)),
+            style: context.text.titleSmall?.copyWith(
+              color: count == 0 ? c.textMuted : c.text,
             ),
           ),
-          RdButton(
-            id: 'free:clear',
-            group: 'free:bar',
-            label: 'Select none',
-            kind: RdButtonKind.ghost,
-            onPressed: onClear,
-          ),
-          const SizedBox(width: RdSpace.sm),
-          RdButton(
-            id: 'free:uninstall',
-            group: 'free:bar',
-            label: busy ? 'Uninstalling…' : 'Uninstall',
-            icon: RdIcons.delete,
-            kind: RdButtonKind.danger,
-            onPressed: onUninstall,
+          Wrap(
+            spacing: RdSpace.sm,
+            runSpacing: RdSpace.sm,
+            children: [
+              RdButton(
+                id: 'free:clear',
+                group: 'free:bar',
+                label: l.freeSpaceSelectNone,
+                kind: RdButtonKind.ghost,
+                onPressed: onClear,
+              ),
+              RdButton(
+                id: 'free:uninstall',
+                group: 'free:bar',
+                label: busy ? l.freeSpaceUninstalling : l.freeSpaceUninstall,
+                icon: RdIcons.delete,
+                kind: RdButtonKind.danger,
+                onPressed: onUninstall,
+              ),
+            ],
           ),
         ],
       ),

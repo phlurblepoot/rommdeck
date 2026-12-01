@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/appearance.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
@@ -25,19 +26,18 @@ class SoundSettings extends ConsumerWidget {
           ? x
           : y,
     );
+    final l = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _Row(
-          title: 'Interface sounds',
-          note:
-              'Soft clicks, chimes and swishes as you move around, open '
-              'things and finish downloads. Off on a new install.',
+          title: l.soundInterface,
+          note: l.soundInterfaceNote,
           child: RdSegmented<bool>(
             idPrefix: 'sounds',
-            options: const [
-              (false, 'Off', RdIcons.close),
-              (true, 'On', RdIcons.check),
+            options: [
+              (false, l.optionOff, RdIcons.close),
+              (true, l.optionOn, RdIcons.check),
             ],
             selected: prefs.sounds,
             onChanged: notifier.setSounds,
@@ -45,23 +45,23 @@ class SoundSettings extends ConsumerWidget {
         ),
         if (prefs.sounds) ...[
           _Row(
-            title: 'Volume',
+            title: l.soundVolume,
             child: RdSegmented<double>(
               idPrefix: 'sound-volume',
               options: [
                 for (final v in volumes)
-                  (v, '${(v * 100).round()}%', RdIcons.speed),
+                  (v, l.batteryPercent((v * 100).round()), RdIcons.speed),
               ],
               selected: volume,
               onChanged: notifier.setSoundVolume,
             ),
           ),
           _Row(
-            title: 'Try it',
-            note: 'Plays the sound of a finished download.',
+            title: l.soundTryIt,
+            note: l.soundTryItNote,
             child: RdButton(
               id: 'sound-sample',
-              label: 'Play a sound',
+              label: l.soundPlayASound,
               icon: RdIcons.play,
               onPressed: () =>
                   ref.read(uiSoundsProvider).play(UiSound.downloadDone),
@@ -69,7 +69,7 @@ class SoundSettings extends ConsumerWidget {
           ),
         ],
         Text(
-          'Music comes with theme packs.',
+          l.soundMusicNote,
           style: context.text.bodySmall?.copyWith(color: context.rd.textFaint),
         ),
       ],

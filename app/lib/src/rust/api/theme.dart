@@ -1252,6 +1252,10 @@ class UiPreferences {
   /// UI sound volume, 0–1.
   final double soundVolume;
 
+  /// The interface language, a BCP 47 tag ("en"); None follows the OS
+  /// (05 §5.10). Dart lists the languages it has translations for.
+  final String? language;
+
   const UiPreferences({
     required this.theme,
     required this.themeMode,
@@ -1264,6 +1268,7 @@ class UiPreferences {
     required this.pageLayouts,
     required this.sounds,
     required this.soundVolume,
+    this.language,
   });
 
   @override
@@ -1278,7 +1283,8 @@ class UiPreferences {
       nintendoLayout.hashCode ^
       pageLayouts.hashCode ^
       sounds.hashCode ^
-      soundVolume.hashCode;
+      soundVolume.hashCode ^
+      language.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1295,5 +1301,6 @@ class UiPreferences {
           nintendoLayout == other.nintendoLayout &&
           pageLayouts == other.pageLayouts &&
           sounds == other.sounds &&
-          soundVolume == other.soundVolume;
+          soundVolume == other.soundVolume &&
+          language == other.language;
 }

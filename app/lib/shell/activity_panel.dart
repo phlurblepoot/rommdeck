@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app/routes.dart';
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/conflict_dialog.dart';
@@ -20,7 +22,7 @@ Future<Object?> showActivityPanel(BuildContext context) => showShellPanel(
   context,
   scopeId: 'panel/activity',
   side: PanelSide.left,
-  title: 'Activity',
+  title: context.l10n.activityTitle,
   icon: RdIcons.history,
   builder: (context, close) => ActivityPanel(close: close),
 );
@@ -31,7 +33,7 @@ Future<Object?> showSyncCenter(BuildContext context) => showShellPanel(
   context,
   scopeId: 'panel/sync-center',
   side: PanelSide.center,
-  title: 'Sync center',
+  title: context.l10n.menuSyncCenter,
   icon: RdIcons.sync,
   maxWidth: 720,
   builder: (context, close) => const SyncCenterPanel(),
@@ -49,24 +51,25 @@ class ActivityPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final queue = ref.watch(downloadsProvider).value ?? const [];
     final sync = ref.watch(syncOverviewProvider);
+    final l = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PanelSection(
           first: true,
-          title: 'Downloads',
+          title: l.tabDownloads,
           trailing: queue.isEmpty ? null : '${queue.length}',
           children: [
             if (queue.isEmpty)
-              const PanelNote('Nothing downloading', icon: RdIcons.installed)
+              PanelNote(l.activityNothingDownloading, icon: RdIcons.installed)
             else
               for (final item in queue.take(_glance))
                 DownloadGlanceRow(item: item),
             PanelButton(
               id: 'activity:downloads',
               label: queue.length > _glance
-                  ? 'All ${queue.length} downloads'
-                  : 'Open Downloads',
+                  ? l.activityAllDownloads(queue.length)
+                  : l.activityOpenDownloads,
               icon: RdIcons.downloads,
               onPressed: () {
                 close();
@@ -76,7 +79,7 @@ class ActivityPanel extends ConsumerWidget {
           ],
         ),
         PanelSection(
-          title: 'Sync',
+          title: l.activitySync,
           children: switch (sync) {
             AsyncData(:final value) => [
               SyncSummary(overview: value),
@@ -86,15 +89,18 @@ class ActivityPanel extends ConsumerWidget {
               SyncNowButton(overview: value),
               PanelButton(
                 id: 'activity:sync-center',
-                label: 'Open Sync center',
+                label: l.activityOpenSyncCenter,
                 icon: RdIcons.sync,
                 onPressed: () => close(ShellPanel.syncCenter),
               ),
             ],
             AsyncError(:final error) => [
-              PanelNote('Sync status unavailable: $error', icon: RdIcons.error),
+              PanelNote(
+                l.syncUnavailable(describeError(error)),
+                icon: RdIcons.error,
+              ),
             ],
-            _ => [const PanelNote('Checking sync…', icon: RdIcons.hourglass)],
+            _ => [PanelNote(l.syncChecking, icon: RdIcons.hourglass)],
           },
         ),
       ],
@@ -110,10 +116,11 @@ class SyncCenterPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(syncOverviewProvider);
     final value = sync.value;
+    final l = context.l10n;
     if (value == null) {
       return sync.hasError
-          ? PanelNote('Sync status unavailable: ${sync.error}')
-          : const PanelNote('Checking sync…', icon: RdIcons.hourglass);
+          ? PanelNote(l.syncUnavailable(describeError(sync.error!)))
+          : PanelNote(l.syncChecking, icon: RdIcons.hourglass);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -122,33 +129,33 @@ class SyncCenterPanel extends ConsumerWidget {
         SyncNowButton(overview: value, autofocus: true),
         if (value.conflicts.isNotEmpty)
           PanelSection(
-            title: 'Conflicts',
+            title: l.syncConflicts,
             trailing: '${value.conflicts.length}',
             children: [
               for (final c in value.conflicts) ConflictRow(conflict: c),
             ],
           ),
         PanelSection(
-          title: 'Waiting to sync',
+          title: l.syncWaitingTitle,
           trailing: value.waiting.isEmpty ? null : '${value.waiting.length}',
           children: [
             if (value.waiting.isEmpty)
-              const PanelNote('Nothing waiting', icon: RdIcons.synced)
+              PanelNote(l.syncNothingWaiting, icon: RdIcons.synced)
             else
               for (final w in value.waiting) WaitingRow(item: w),
           ],
         ),
         PanelSection(
-          title: 'Last synced',
+          title: l.syncLastSynced,
           children: [
             if (value.recent.isEmpty)
-              const PanelNote('No saves synced yet', icon: RdIcons.history)
+              PanelNote(l.syncNoneYet, icon: RdIcons.history)
             else
               for (final r in value.recent)
                 PanelRow(
                   id: 'sync:recent:${r.gameId}',
                   title: r.gameName,
-                  subtitle: formatWhen(r.at),
+                  subtitle: formatSyncTime(l, r.at),
                   icon: RdIcons.synced,
                   iconColor: context.rd.success,
                 ),
@@ -160,11 +167,11 @@ class SyncCenterPanel extends ConsumerWidget {
 }
 
 /// "Today, 18:20", "Yesterday, 09:12" or a date, in local time.
-String formatWhen(String? iso) {
-  if (iso == null) return 'Never';
+String formatSyncTime(AppLocalizations l, String? iso) {
+  if (iso == null) return l.formatNever;
   final t = DateTime.tryParse(iso)?.toLocal();
   if (t == null) return iso;
-  return '${formatRelative(iso)}, ${formatClock(t)}';
+  return l.formatDateAndTime(formatRelative(l, iso), formatClock(l, t));
 }
 
 /// The sync state in words, with the last sync.
@@ -178,19 +185,16 @@ class SyncSummary extends StatelessWidget {
     final (icon, color, _) = syncLook(context, overview.state);
     final waiting = overview.waiting.length;
     final conflicts = overview.conflicts.length;
+    final l = context.l10n;
     final headline = switch (overview.state) {
-      SyncState.synced => 'Everything is in sync',
-      SyncState.syncing => 'Syncing…',
-      SyncState.waiting =>
-        waiting == 1 ? '1 game waits to sync' : '$waiting games wait to sync',
+      SyncState.synced => l.syncHeadlineSynced,
+      SyncState.syncing => l.syncHeadlineSyncing,
+      SyncState.waiting => l.syncHeadlineWaiting(waiting),
       SyncState.offline =>
         waiting == 0
-            ? 'Offline'
-            : 'Offline: $waiting ${waiting == 1 ? 'game waits' : 'games wait'} for the server',
-      SyncState.conflict =>
-        conflicts == 1
-            ? '1 save conflict needs you'
-            : '$conflicts save conflicts need you',
+            ? l.syncStateOffline
+            : l.syncHeadlineOfflineWaiting(waiting),
+      SyncState.conflict => l.syncHeadlineConflicts(conflicts),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: RdSpace.sm),
@@ -204,7 +208,7 @@ class SyncSummary extends StatelessWidget {
               children: [
                 Text(headline, style: context.text.titleMedium),
                 Text(
-                  'Last sync: ${formatWhen(overview.lastSync)}',
+                  l.syncLastSync(formatSyncTime(l, overview.lastSync)),
                   style: context.text.bodySmall?.copyWith(
                     color: context.rd.textMuted,
                   ),
@@ -234,7 +238,9 @@ class SyncNowButton extends ConsumerWidget {
     final container = ProviderScope.containerOf(context, listen: false);
     return PanelButton(
       id: 'sync:now',
-      label: overview.syncing ? 'Syncing…' : 'Sync now',
+      label: overview.syncing
+          ? context.l10n.syncHeadlineSyncing
+          : context.l10n.syncNow,
       icon: RdIcons.refresh,
       primary: overview.canSyncNow && overview.waiting.isNotEmpty,
       autofocus: autofocus,
@@ -245,7 +251,10 @@ class SyncNowButton extends ConsumerWidget {
               } catch (e) {
                 container
                     .read(toastProvider.notifier)
-                    .show(NoticeLevel.error, 'Could not sync: $e');
+                    .showText(
+                      NoticeLevel.error,
+                      (l) => l.errorCouldNotSync(describeError(e)),
+                    );
               }
               container.invalidate(syncOverviewProvider);
             }
@@ -262,16 +271,17 @@ class ConflictRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final other = conflict.server.device ?? 'another device';
+    final l = context.l10n;
+    final other = conflict.server.device ?? l.syncAnotherDevice;
     return PanelRow(
       id: 'sync:conflict:${conflict.id}',
       title: conflict.gameName,
-      subtitle: 'Saves differ between this device and $other',
+      subtitle: l.syncConflictSubtitle(other),
       icon: RdIcons.syncProblem,
       iconColor: context.rd.danger,
-      confirmLabel: 'Resolve',
+      confirmLabel: l.syncResolve,
       trailing: Text(
-        'Resolve',
+        l.syncResolve,
         style: context.text.labelLarge?.copyWith(color: context.rd.danger),
       ),
       onPressed: () => resolveFromSyncCenter(context, conflict),
@@ -304,7 +314,10 @@ Future<void> resolveFromSyncCenter(
   } catch (e) {
     container
         .read(toastProvider.notifier)
-        .show(NoticeLevel.error, 'Could not resolve the conflict: $e');
+        .showText(
+          NoticeLevel.error,
+          (l) => l.errorCouldNotResolveConflict(describeError(e)),
+        );
   }
   container.invalidate(pendingConflictsProvider);
   container.invalidate(gameDetailProvider(conflict.gameId));
@@ -320,39 +333,21 @@ class WaitingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
-    final (icon, color, reason) = switch (item.reason) {
-      SyncWaitReason.upload => (RdIcons.upload, c.warning, 'Waiting to upload'),
-      SyncWaitReason.offline => (
-        RdIcons.cloudOff,
-        c.textMuted,
-        'Waiting for the server',
-      ),
-      SyncWaitReason.retry => (
-        RdIcons.refresh,
-        c.warning,
-        item.detail == null
-            ? 'Will try again'
-            : 'Will try again: ${item.detail}',
-      ),
-      SyncWaitReason.reconnect => (
-        RdIcons.key,
-        c.danger,
-        'Sign in again in Settings',
-      ),
-      SyncWaitReason.unreadable => (
-        RdIcons.folder,
-        c.danger,
-        item.detail == null
-            ? 'Cannot read the save folder'
-            : 'Cannot read the save folder: ${item.detail}',
-      ),
+    final l = context.l10n;
+    final reason = syncWaitReasonText(l, item.reason, item.detail);
+    final (icon, color) = switch (item.reason) {
+      SyncWaitReason.upload => (RdIcons.upload, c.warning),
+      SyncWaitReason.offline => (RdIcons.cloudOff, c.textMuted),
+      SyncWaitReason.retry => (RdIcons.refresh, c.warning),
+      SyncWaitReason.reconnect => (RdIcons.key, c.danger),
+      SyncWaitReason.unreadable => (RdIcons.folder, c.danger),
     };
     return PanelRow(
       id: 'sync:waiting:${item.gameId}',
       title: item.gameName,
       subtitle: item.since == null
           ? reason
-          : '$reason · since ${formatWhen(item.since)}',
+          : l.syncWaitingSince(reason, formatSyncTime(l, item.since)),
       icon: icon,
       iconColor: color,
     );
@@ -373,26 +368,33 @@ class DownloadGlanceRow extends ConsumerWidget {
     final total = live?.total ?? item.total;
     final fraction = total > BigInt.zero ? received / total : 0.0;
     final paused =
-        item.state == 'paused' || item.game.install is InstallStatus_Paused;
-    final failed = item.state == 'failed';
+        item.state == DownloadState.paused ||
+        item.game.install is InstallStatus_Paused;
+    final failed = item.state == DownloadState.failed;
     final actions = GameActions.of(context);
     final tile = item.game;
+    final l = context.l10n;
     final state = switch (item.state) {
-      _ when paused => 'Paused',
-      'queued' => 'Waiting',
-      'verifying' => 'Checking files',
-      'extracting' => 'Unpacking',
-      'failed' => item.error ?? 'Failed',
-      _ =>
-        '${(fraction * 100).round()}% · ${formatBytes(received)} of ${formatBytes(total)}',
+      _ when paused => l.downloadStatePaused,
+      DownloadState.failed =>
+        item.error == null
+            ? l.downloadStateFailed
+            : downloadFailureText(l, item.error!),
+      DownloadState.downloading => l.downloadProgress(
+        (fraction * 100).round(),
+        formatBytes(l, received),
+        formatBytes(l, total),
+      ),
+      final s => downloadStateText(l, s),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: RdSpace.sm),
       child: NavFocusable(
         id: 'activity:dl:${tile.id}',
         label: tile.name,
+        semanticLabel: a11yList(l, [tile.name, state]),
         color: Color(tile.color),
-        confirmLabel: failed ? null : (paused ? 'Resume' : 'Pause'),
+        confirmLabel: failed ? null : (paused ? l.hintResume : l.hintPause),
         onConfirm: failed
             ? null
             : () => paused ? actions.resume(tile.id) : actions.pause(tile.id),
@@ -442,8 +444,8 @@ class DownloadGlanceRow extends ConsumerWidget {
                       child: Semantics(
                         button: true,
                         label: paused
-                            ? 'Resume ${tile.name}'
-                            : 'Pause ${tile.name}',
+                            ? l.downloadResumeGame(tile.name)
+                            : l.downloadPauseGame(tile.name),
                         child: Container(
                           width: 36,
                           height: 36,

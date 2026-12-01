@@ -18,7 +18,7 @@ use rd_romm::{
 
 use crate::account::Account;
 use crate::error::{CoreError, Result};
-use crate::events::{CoreEvent, NoticeLevel};
+use crate::events::{CoreEvent, Notice, NoticeLevel};
 use crate::server_record::{self, ServerRecord};
 use crate::views::{PairPoll, PairingCode, ServerCheck};
 use crate::{Shared, background};
@@ -238,10 +238,8 @@ async fn finish(
         Ok(()) => record.token_ref = Some(key),
         Err(e) => {
             tracing::warn!(error = %e, "could not store the RomM token in the OS keystore");
-            s.events.notice(
-                NoticeLevel::Warning,
-                "RommDeck could not save your sign-in in the system keystore; you will need to pair again after restarting",
-            );
+            s.events
+                .notice(NoticeLevel::Warning, Notice::KeystoreUnavailable);
         }
     }
     s.with_db(|c| server_record::save(c, &record))?;

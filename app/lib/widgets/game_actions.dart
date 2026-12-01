@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
 import 'conflict_dialog.dart';
@@ -35,8 +37,10 @@ class GameActions {
   RommBridge get _bridge => _container.read(bridgeProvider);
   BuildContext get _context => _navigator.context;
 
-  void _toast(NoticeLevel level, String message) =>
-      _container.read(toastProvider.notifier).show(level, message);
+  void _toast(NoticeLevel level, LocalizedText text) =>
+      _container.read(toastProvider.notifier).showText(level, text);
+
+  AppLocalizations get _l => AppLocalizations.of(_context);
 
   /// [onLaunched] runs when the emulator has started (the game page's
   /// launch animation).
@@ -45,7 +49,10 @@ class GameActions {
       final outcome = await _bridge.playGame(tile.id);
       await _handle(tile, outcome, onLaunched: onLaunched);
     } catch (e) {
-      _toast(NoticeLevel.error, 'Could not start ${tile.name}: $e');
+      _toast(
+        NoticeLevel.error,
+        (l) => l.errorCouldNotStart(tile.name, describeError(e)),
+      );
     }
   }
 
@@ -59,13 +66,13 @@ class GameActions {
       case PlayOutcome_Launched():
         onLaunched?.call();
       case PlayOutcome_NeedsDownload():
+        final l = _l;
         final ok = await confirmDialog(
           _context,
           scopeId: 'dialog/needs-download',
-          title: 'Download ${tile.name}?',
-          message:
-              '${tile.name} is not on this device yet. RommDeck can download it from RomM and start it when it is ready.',
-          confirmLabel: 'Download and play',
+          title: l.needsDownloadTitle(tile.name),
+          message: l.needsDownloadMessage(tile.name),
+          confirmLabel: l.gameDownloadAndPlay,
           icon: RdIcons.cloudDownload,
         );
         if (ok) await download(tile, playWhenReady: true);
@@ -74,18 +81,14 @@ class GameActions {
           _context,
           scopeId: 'dialog/needs-emulator',
           builder: (context, close) => RdDialogBody(
-            title: 'No player for $platformName',
+            title: context.l10n.needsEmulatorTitle(platformName),
             icon: RdIcons.noEmulator,
             iconColor: context.rd.warning,
-            message:
-                'RommDeck starts games in an emulator installed on this device, and none of the ones it knows '
-                'can run $platformName games here yet. Install one (RetroArch covers most systems), then open '
-                'Settings → Emulators and choose Rescan. If it is already installed somewhere RommDeck '
-                'did not look, choose Locate there instead.',
+            message: context.l10n.needsEmulatorMessage(platformName),
             actions: [
               RdButton(
                 id: 'settings',
-                label: 'Open Settings',
+                label: context.l10n.needsEmulatorOpenSettings,
                 onPressed: () {
                   close();
                   _container
@@ -95,7 +98,7 @@ class GameActions {
               ),
               RdButton(
                 id: 'ok',
-                label: 'OK',
+                label: context.l10n.commonOk,
                 kind: RdButtonKind.primary,
                 autofocus: true,
                 onPressed: close,
@@ -105,8 +108,8 @@ class GameActions {
         );
       case PlayOutcome_Conflict(:final conflict):
         await resolve(conflict, tile: tile, onLaunched: onLaunched);
-      case PlayOutcome_Error(:final message):
-        _toast(NoticeLevel.error, message);
+      case PlayOutcome_Error(:final error):
+        _toast(NoticeLevel.error, (l) => launchErrorText(l, error));
     }
   }
 
@@ -133,7 +136,10 @@ class GameActions {
       _container.invalidate(gameDetailProvider(conflict.gameId));
       if (tile != null) await _handle(tile, outcome, onLaunched: onLaunched);
     } catch (e) {
-      _toast(NoticeLevel.error, 'Could not resolve the conflict: $e');
+      _toast(
+        NoticeLevel.error,
+        (l) => l.errorCouldNotResolveConflict(describeError(e)),
+      );
     }
   }
 
@@ -143,12 +149,15 @@ class GameActions {
       _container.invalidate(downloadsProvider);
       _toast(
         NoticeLevel.info,
-        playWhenReady
-            ? 'Downloading ${tile.name}. It starts when ready.'
-            : 'Downloading ${tile.name}',
+        (l) => playWhenReady
+            ? l.toastDownloadingThenPlay(tile.name)
+            : l.toastDownloading(tile.name),
       );
     } catch (e) {
-      _toast(NoticeLevel.error, 'Could not download ${tile.name}: $e');
+      _toast(
+        NoticeLevel.error,
+        (l) => l.errorCouldNotDownload(tile.name, describeError(e)),
+      );
     }
   }
 
@@ -157,40 +166,54 @@ class GameActions {
       await _bridge.setFavorite(tile.id, favorite);
       _container.invalidate(gameDetailProvider(tile.id));
     } catch (e) {
-      _toast(NoticeLevel.error, 'Could not update favourites: $e');
+      _toast(
+        NoticeLevel.error,
+        (l) => l.errorCouldNotUpdateFavourites(describeError(e)),
+      );
     }
   }
 
-  Future<void> _run(Future<void> Function() action, String failure) async {
+  /// Runs [action]; on failure says [failure] with the error's detail.
+  Future<void> _run(
+    Future<void> Function() action,
+    String Function(AppLocalizations l, String error) failure,
+  ) async {
     try {
       await action();
       _container.invalidate(downloadsProvider);
     } catch (e) {
-      _toast(NoticeLevel.error, '$failure: $e');
+      _toast(NoticeLevel.error, (l) => failure(l, describeError(e)));
     }
   }
 
-  Future<void> pause(int gameId) =>
-      _run(() => _bridge.downloadPause(gameId), 'Could not pause');
-  Future<void> resume(int gameId) =>
-      _run(() => _bridge.downloadResume(gameId), 'Could not resume');
-  Future<void> cancel(int gameId) =>
-      _run(() => _bridge.downloadCancel(gameId), 'Could not cancel');
+  Future<void> pause(int gameId) => _run(
+    () => _bridge.downloadPause(gameId),
+    (l, e) => l.errorCouldNotPause(e),
+  );
+  Future<void> resume(int gameId) => _run(
+    () => _bridge.downloadResume(gameId),
+    (l, e) => l.errorCouldNotResume(e),
+  );
+  Future<void> cancel(int gameId) => _run(
+    () => _bridge.downloadCancel(gameId),
+    (l, e) => l.errorCouldNotCancel(e),
+  );
 
   Future<void> uninstall(GameTile tile) async {
+    final l = _l;
     final ok = await confirmDialog(
       _context,
       scopeId: 'dialog/uninstall',
-      title: 'Delete ${tile.name} from this device?',
-      message: 'The game stays in your RomM library and can be downloaded again. Saves are kept.',
-      confirmLabel: 'Delete',
+      title: l.uninstallTitle(tile.name),
+      message: l.uninstallMessage,
+      confirmLabel: l.uninstallConfirm,
       icon: RdIcons.delete,
       danger: true,
     );
     if (ok) {
       await _run(
         () => _bridge.uninstallGame(tile.id),
-        'Could not delete ${tile.name}',
+        (l, e) => l.errorCouldNotDelete(tile.name, e),
       );
     }
   }
@@ -241,6 +264,7 @@ class GameActions {
           );
         }
 
+        final l = context.l10n;
         return RdDialogBody(
           title: tile.name,
           icon: RdIcons.options,
@@ -250,7 +274,7 @@ class GameActions {
               if (installed)
                 item(
                   'play',
-                  'Play',
+                  l.gamePlay,
                   RdIcons.play,
                   onPlay ?? () => play(tile),
                   autofocus: true,
@@ -258,7 +282,7 @@ class GameActions {
               else if (!downloading && !paused)
                 item(
                   'download-play',
-                  'Download and play',
+                  l.gameDownloadAndPlay,
                   RdIcons.cloudDownload,
                   () => download(tile, playWhenReady: true),
                   autofocus: true,
@@ -266,7 +290,7 @@ class GameActions {
               if (downloading)
                 item(
                   'pause',
-                  'Pause download',
+                  l.gamePauseDownload,
                   RdIcons.pause,
                   () => pause(tile.id),
                   autofocus: true,
@@ -274,7 +298,7 @@ class GameActions {
               if (paused)
                 item(
                   'resume',
-                  'Resume download',
+                  l.gameResumeDownload,
                   RdIcons.play,
                   () => resume(tile.id),
                   autofocus: true,
@@ -282,29 +306,34 @@ class GameActions {
               if (downloading || paused)
                 item(
                   'cancel',
-                  'Cancel download',
+                  l.gameCancelDownload,
                   RdIcons.close,
                   () => cancel(tile.id),
                 ),
               if (!installed && !downloading && !paused)
                 item(
                   'download',
-                  'Download only',
+                  l.gameDownloadOnly,
                   RdIcons.download,
                   () => download(tile),
                 ),
               item(
                 'favorite',
-                tile.favorite ? 'Remove from favourites' : 'Add to favourites',
+                tile.favorite ? l.gameRemoveFavourite : l.gameAddFavourite,
                 tile.favorite ? RdIcons.heartBroken : RdIcons.heart,
                 () => setFavorite(tile, !tile.favorite),
               ),
               if (!onGamePage)
-                item('details', 'Details', RdIcons.info, () => openGame(tile)),
+                item(
+                  'details',
+                  l.gameDetails,
+                  RdIcons.info,
+                  () => openGame(tile),
+                ),
               if (installed)
                 item(
                   'delete',
-                  'Delete from this device',
+                  l.gameDeleteFromDevice,
                   RdIcons.delete,
                   () => uninstall(tile),
                 ),

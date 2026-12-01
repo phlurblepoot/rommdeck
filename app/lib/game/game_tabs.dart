@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
@@ -7,15 +9,21 @@ import '../widgets/rd_icon_view.dart';
 
 /// The game page's tabs (design 05 §5.4).
 enum GameTab {
-  info('Info', RdIcons.info),
-  saves('Saves', RdIcons.save),
-  activity('Activity', RdIcons.chart),
-  media('Media', RdIcons.image);
+  info(RdIcons.info),
+  saves(RdIcons.save),
+  activity(RdIcons.chart),
+  media(RdIcons.image);
 
-  const GameTab(this.label, this.icon);
+  const GameTab(this.icon);
 
-  final String label;
   final IconData icon;
+
+  String label(AppLocalizations l) => switch (this) {
+    GameTab.info => l.gameTabInfo,
+    GameTab.saves => l.gameTabSaves,
+    GameTab.activity => l.gameTabActivity,
+    GameTab.media => l.gameTabMedia,
+  };
 }
 
 /// The nav group of the chip row.
@@ -98,11 +106,20 @@ class _Chip extends StatelessWidget {
     // colour fades.
     final grow = reduce ? Duration.zero : context.motion.medium;
     final b = badge;
+    final l = context.l10n;
+    final label = tab.label(l);
     return NavFocusable(
       id: 'tab:${tab.name}',
       group: gameTabGroup,
-      label: tab.label,
-      confirmLabel: 'Show',
+      label: label,
+      // A tab: selected when shown, with its mark ("1 conflict").
+      semanticLabel: a11yList(l, [
+        label,
+        if (b?.count != null)
+          b!.alert ? l.a11yTabAlerts(b.count!) : '${b.count}',
+      ]),
+      selected: active,
+      confirmLabel: l.hintShow,
       onConfirm: onSelected,
       // Selection follows focus along the row, as on a tab bar.
       onFocusChange: (focused) {
@@ -110,70 +127,65 @@ class _Chip extends StatelessWidget {
       },
       focusScale: 1.06,
       radius: radius,
-      child: Semantics(
-        selected: active,
-        button: true,
-        label: tab.label,
-        child: Stack(
-          children: [
-            Positioned.fill(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: c.chip,
+                borderRadius: BorderRadius.circular(radius),
+              ),
+            ),
+          ),
+          // The coloured fill crossfades in under the label.
+          Positioned.fill(
+            child: AnimatedOpacity(
+              duration: context.motion.medium,
+              opacity: active ? 1 : 0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: c.chip,
+                  gradient: c.accent,
                   borderRadius: BorderRadius.circular(radius),
-                ),
-              ),
-            ),
-            // The coloured fill crossfades in under the label.
-            Positioned.fill(
-              child: AnimatedOpacity(
-                duration: context.motion.medium,
-                opacity: active ? 1 : 0,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: c.accent,
-                    borderRadius: BorderRadius.circular(radius),
-                    boxShadow: [
-                      BoxShadow(
-                        color: c.focusGlow,
-                        blurRadius: 14,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            AnimatedContainer(
-              duration: grow,
-              curve: Curves.easeOutBack,
-              height: height,
-              padding: EdgeInsets.symmetric(
-                horizontal: active ? RdSpace.xl : RdSpace.lg,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RdIconView(tab.icon, size: active ? 21 : 18, color: fg),
-                  const SizedBox(width: RdSpace.sm),
-                  AnimatedDefaultTextStyle(
-                    duration: grow,
-                    style:
-                        (active
-                                ? context.text.titleMedium
-                                : context.text.labelLarge)!
-                            .copyWith(color: fg),
-                    child: Text(tab.label),
-                  ),
-                  if (b != null) ...[
-                    const SizedBox(width: RdSpace.sm),
-                    _Badge(badge: b, onAccent: active),
+                  boxShadow: [
+                    BoxShadow(
+                      color: c.focusGlow,
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
                   ],
-                ],
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+          AnimatedContainer(
+            duration: grow,
+            curve: Curves.easeOutBack,
+            height: height,
+            padding: EdgeInsets.symmetric(
+              horizontal: active ? RdSpace.xl : RdSpace.lg,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RdIconView(tab.icon, size: active ? 21 : 18, color: fg),
+                const SizedBox(width: RdSpace.sm),
+                AnimatedDefaultTextStyle(
+                  duration: grow,
+                  style:
+                      (active
+                              ? context.text.titleMedium
+                              : context.text.labelLarge)!
+                          .copyWith(color: fg),
+                  child: Text(label),
+                ),
+                if (b != null) ...[
+                  const SizedBox(width: RdSpace.sm),
+                  _Badge(badge: b, onAccent: active),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

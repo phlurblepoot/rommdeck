@@ -65,7 +65,10 @@ void main() {
 
       // A notice rings the bell; opening the centre lists it and reads it.
       bridge.emit(
-        const AppEvent.notice(level: NoticeLevel.info, message: 'Hello'),
+        const AppEvent.notice(
+          level: NoticeLevel.info,
+          notice: Notice.saveDownloaded(),
+        ),
       );
       await settle(tester);
       expect(container.read(notificationLogProvider).unread, 1);
@@ -73,7 +76,7 @@ void main() {
       await settle(tester);
       expect(layer(container), 'panel/notifications');
       expect(container.read(notificationLogProvider).unread, 0);
-      expect(find.text('Hello'), findsWidgets);
+      expect(find.text(en.noticeSaveDownloaded), findsWidgets);
       await press(tester, LogicalKeyboardKey.escape);
       expect(layer(container), 'home');
     });

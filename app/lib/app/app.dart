@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/config.dart';
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../nav/input.dart';
 import '../nav/nav_widgets.dart';
 import '../onboarding/onboarding_controller.dart';
@@ -30,8 +32,13 @@ class RommDeckApp extends ConsumerWidget {
     final appearance = ref.watch(appearanceProvider);
     final forcedReduce = appearance.forcedReduceMotion;
     return MaterialApp(
-      title: 'RommDeck',
+      onGenerateTitle: (context) => context.l10n.appTitle,
       debugShowCheckedModeBanner: false,
+      // Strings (05 §5.10): the language chosen in Settings when RommDeck
+      // has it, else the OS's list decides; English is the fallback.
+      localizationsDelegates: kLocalizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: supportedLocaleFor(appearance.prefs.language),
       theme: appearance.lightTheme,
       darkTheme: appearance.darkTheme,
       themeMode: appearance.themeMode,
@@ -40,12 +47,18 @@ class RommDeckApp extends ConsumerWidget {
       ),
       builder: (context, child) {
         // Reduce motion follows the OS unless the user chose (05 §5.10);
-        // every widget reads it from MediaQuery.
+        // every widget reads it from MediaQuery. So does the text size, up
+        // to the largest scale RommDeck lays out for.
         final media = MediaQuery.of(context);
+        final override = kTextScaleOverride;
+        final textScaler =
+            (override == null ? media.textScaler : TextScaler.linear(override))
+                .clamp(maxScaleFactor: kMaxTextScale);
         return MediaQuery(
-          data: forcedReduce == null
-              ? media
-              : media.copyWith(disableAnimations: forcedReduce),
+          data: media.copyWith(
+            disableAnimations: forcedReduce ?? media.disableAnimations,
+            textScaler: textScaler,
+          ),
           // The frame-time overlay (09 §9.6 item 12) draws over every page,
           // onboarding included, when it is on.
           child: Stack(

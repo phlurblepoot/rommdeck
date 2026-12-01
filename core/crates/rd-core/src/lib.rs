@@ -76,8 +76,9 @@ use tokio::sync::{broadcast, watch};
 
 pub use account::Account;
 pub use error::{CoreError, Result};
-pub use events::{CoreEvent, EventBus, NoticeLevel};
+pub use events::{CoreEvent, EventBus, Notice, NoticeLevel};
 /// The download queue's order and speed rules (the demo backend uses them too).
+pub use rd_download::Failure as DownloadFailure;
 pub use rd_download::order as download_order;
 pub use views::*;
 

@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
+import '../core/config.dart';
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/glass.dart';
@@ -38,64 +40,79 @@ class BottomBar extends ConsumerWidget {
     final compact = width < 1100;
     final mode = context.tokens.layout.hints;
     final bridge = ref.watch(bridgeProvider);
-    return SizedBox(
-      height: 72,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: RdSpace.xl,
-          vertical: RdSpace.md,
-        ),
-        child: ValueListenableBuilder<NavFocusInfo>(
-          valueListenable: nav.focusInfo,
-          builder: (context, info, _) {
-            final left = [
-              if (canPop || info.modal)
-                ButtonHint(NavCommand.back, info.modal ? 'Close' : 'Back'),
-              if (info.hasOptions)
-                const ButtonHint(NavCommand.options, 'Options'),
-              if (!info.modal) ...[
-                for (final hints in extra.values) ...hints.map(_fromShell),
-                if (quickMenu && !pageNamesSelect)
-                  const ButtonHint(NavCommand.select, 'Quick menu'),
-              ],
-            ];
-            final right = [
-              if (!info.modal) const ButtonHint(NavCommand.search, 'Search'),
-              if (info.confirmLabel != null)
-                ButtonHint(NavCommand.confirm, info.confirmLabel!),
-            ];
-            List<ButtonHint> shown(List<ButtonHint> offered) {
-              if (offered.isEmpty) return offered;
-              final visible = bridge.visibleHints(mode, [
-                for (final h in offered) navActionFor(h.command),
-              ]).toSet();
-              return [
-                for (final h in offered)
-                  if (visible.contains(navActionFor(h.command))) h,
-              ];
-            }
-
-            Widget corner(List<ButtonHint> hints, Alignment alignment) =>
-                Expanded(
-                  child: Align(
-                    alignment: alignment,
-                    child: hints.isEmpty
-                        ? null
-                        : FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: ButtonHints(hints: hints, compact: compact),
-                          ),
+    // The bar keeps its height: its text grows to 1.5× at most, and the
+    // hints and tabs say all of it to screen readers (05 §5.10).
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: kChromeTextScale,
+      child: SizedBox(
+        height: 72,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: RdSpace.xl,
+            vertical: RdSpace.md,
+          ),
+          child: ValueListenableBuilder<NavFocusInfo>(
+            valueListenable: nav.focusInfo,
+            builder: (context, info, _) {
+              final l = context.l10n;
+              final left = [
+                if (canPop || info.modal)
+                  ButtonHint(
+                    NavCommand.back,
+                    info.modal ? l.hintClose : l.hintBack,
                   ),
-                );
+                if (info.hasOptions)
+                  ButtonHint(NavCommand.options, l.hintOptions),
+                if (!info.modal) ...[
+                  for (final hints in extra.values) ...hints.map(_fromShell),
+                  if (quickMenu && !pageNamesSelect)
+                    ButtonHint(NavCommand.select, l.hintQuickMenu),
+                ],
+              ];
+              final right = [
+                if (!info.modal) ButtonHint(NavCommand.search, l.hintSearch),
+                if (info.canConfirm)
+                  ButtonHint(
+                    NavCommand.confirm,
+                    info.confirmLabel ?? l.hintSelect,
+                  ),
+              ];
+              List<ButtonHint> shown(List<ButtonHint> offered) {
+                if (offered.isEmpty) return offered;
+                final visible = bridge.visibleHints(mode, [
+                  for (final h in offered) navActionFor(h.command),
+                ]).toSet();
+                return [
+                  for (final h in offered)
+                    if (visible.contains(navActionFor(h.command))) h,
+                ];
+              }
 
-            return Row(
-              children: [
-                corner(shown(left), Alignment.centerLeft),
-                const ShellTabBar(),
-                corner(shown(right), Alignment.centerRight),
-              ],
-            );
-          },
+              Widget corner(List<ButtonHint> hints, Alignment alignment) =>
+                  Expanded(
+                    child: Align(
+                      alignment: alignment,
+                      child: hints.isEmpty
+                          ? null
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: ButtonHints(
+                                hints: hints,
+                                compact: compact,
+                              ),
+                            ),
+                    ),
+                  );
+
+              return Row(
+                children: [
+                  corner(shown(left), Alignment.centerLeft),
+                  const ShellTabBar(),
+                  corner(shown(right), Alignment.centerRight),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -125,6 +142,16 @@ class ButtonHints extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nav = NavRoot.of(context);
+    // Hints are chrome: their text grows to 1.5× at most, and each says
+    // all of it to screen readers (05 §5.10).
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: kChromeTextScale,
+      child: Builder(builder: (context) => _hints(context, nav)),
+    );
+  }
+
+  Widget _hints(BuildContext context, NavController nav) {
+    final labelWidth = MediaQuery.textScalerOf(context).scale(140);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -137,8 +164,11 @@ class ButtonHints extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => nav.handle(h.command),
                 child: Semantics(
+                  container: true,
                   button: true,
                   label: h.label,
+                  excludeSemantics: true,
+                  onTap: () => nav.handle(h.command),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: RdSpace.xs,
@@ -153,7 +183,7 @@ class ButtonHints extends StatelessWidget {
                             h.command == NavCommand.back) ...[
                           const SizedBox(width: RdSpace.xs + 2),
                           ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 140),
+                            constraints: BoxConstraints(maxWidth: labelWidth),
                             child: Text(
                               h.label,
                               maxLines: 1,
@@ -217,7 +247,9 @@ class _ShellTabBarState extends ConsumerState<ShellTabBar>
     });
     final current = ref.watch(shellProvider.select((s) => s.tab));
     final compact = MediaQuery.sizeOf(context).width < 1000;
-    final itemWidth = compact ? 100.0 : 124.0;
+    // The tabs widen with the text (up to the bar's 1.5×).
+    final itemWidth = MediaQuery.textScalerOf(context)
+        .scale(compact ? 100.0 : 124.0);
     final shell = ref.read(shellProvider.notifier);
     final c = context.rd;
     return Row(
@@ -267,9 +299,12 @@ class _ShellTabBarState extends ConsumerState<ShellTabBar>
                               behavior: HitTestBehavior.opaque,
                               onTap: () => shell.selectTab(tab),
                               child: Semantics(
+                                container: true,
                                 selected: tab == current,
                                 button: true,
-                                label: tab.label,
+                                label: tab.label(context.l10n),
+                                excludeSemantics: true,
+                                onTap: () => shell.selectTab(tab),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -283,7 +318,7 @@ class _ShellTabBarState extends ConsumerState<ShellTabBar>
                                     const SizedBox(width: 6),
                                     Flexible(
                                       child: Text(
-                                        tab.label,
+                                        tab.label(context.l10n),
                                         maxLines: 1,
                                         overflow: TextOverflow.fade,
                                         softWrap: false,

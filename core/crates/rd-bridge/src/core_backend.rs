@@ -74,7 +74,69 @@ pub(crate) fn play_outcome(r: PlayResult) -> PlayOutcome {
         PlayResult::Conflict { conflict } => PlayOutcome::Conflict {
             conflict: conflict_info(*conflict),
         },
-        PlayResult::Error { message } => PlayOutcome::Error { message },
+        PlayResult::Error { error } => PlayOutcome::Error {
+            error: launch_error(error),
+        },
+    }
+}
+
+pub(crate) fn launch_error(e: rd_core::LaunchError) -> LaunchError {
+    use rd_core::LaunchError as E;
+    match e {
+        E::AlreadyRunning => LaunchError::AlreadyRunning,
+        E::PrivateInstall => LaunchError::PrivateInstall,
+        E::WrongInstall { emulator } => LaunchError::WrongInstall { emulator },
+        E::NeedsExtraction { player } => LaunchError::NeedsExtraction { player },
+        E::NeedsPlaylist { player } => LaunchError::NeedsPlaylist { player },
+        E::Setup { detail } => LaunchError::Setup { detail },
+        E::Prepare { detail } => LaunchError::Prepare { detail },
+        E::StartFailed { detail } => LaunchError::StartFailed { detail },
+        E::ConflictNotResolved { detail } => LaunchError::ConflictNotResolved { detail },
+    }
+}
+
+pub(crate) fn download_failure(f: rd_core::DownloadFailure) -> DownloadFailure {
+    use rd_core::DownloadFailure as F;
+    match f {
+        F::Offline => DownloadFailure::Offline,
+        F::Server { detail } => DownloadFailure::Server { detail },
+        F::NotOnServer => DownloadFailure::NotOnServer,
+        F::SignInRefused => DownloadFailure::SignInRefused,
+        F::DiskFull => DownloadFailure::DiskFull,
+        F::NotEnoughSpace { needed, available } => {
+            DownloadFailure::NotEnoughSpace { needed, available }
+        }
+        F::WriteFailed { detail } => DownloadFailure::WriteFailed { detail },
+        F::Checksum { detail } => DownloadFailure::Checksum { detail },
+        F::ExtractFailed { detail } => DownloadFailure::ExtractFailed { detail },
+        F::ChangedOnServer { file } => DownloadFailure::ChangedOnServer { file },
+        F::Interrupted { detail } => DownloadFailure::Interrupted { detail },
+        F::Other { detail } => DownloadFailure::Other { detail },
+    }
+}
+
+fn notice(n: rd_core::Notice) -> Notice {
+    use rd_core::Notice as N;
+    match n {
+        N::SaveUploaded => Notice::SaveUploaded,
+        N::SaveDownloaded => Notice::SaveDownloaded,
+        N::SavedOffline => Notice::SavedOffline,
+        N::SignInRefused => Notice::SignInRefused,
+        N::SavesUnreadable { reason } => Notice::SavesUnreadable { reason },
+        N::DownloadFailed { game_name, failure } => Notice::DownloadFailed {
+            game_name,
+            failure: download_failure(failure),
+        },
+        N::DownloadedNeedsEmulator { platform_name } => {
+            Notice::DownloadedNeedsEmulator { platform_name }
+        }
+        N::DownloadedFilesMissing => Notice::DownloadedFilesMissing,
+        N::LaunchFailed { error } => Notice::LaunchFailed {
+            error: launch_error(error),
+        },
+        N::SessionSaveFailed { detail } => Notice::SessionSaveFailed { detail },
+        N::RemovalsHeld { count } => Notice::RemovalsHeld { count },
+        N::KeystoreUnavailable => Notice::KeystoreUnavailable,
     }
 }
 
@@ -105,10 +167,11 @@ pub(crate) fn install_status(t: &GameTileView) -> InstallStatus {
         InstallState::Paused => InstallStatus::Paused { progress },
         InstallState::Installed => InstallStatus::Installed,
         InstallState::Failed => InstallStatus::Failed {
-            message: t
-                .install_error
-                .clone()
-                .unwrap_or_else(|| "The download failed".into()),
+            failure: t.install_error.clone().map(download_failure).unwrap_or(
+                DownloadFailure::Other {
+                    detail: String::new(),
+                },
+            ),
         },
         InstallState::Missing => InstallStatus::Missing,
         InstallState::Orphaned => InstallStatus::Orphaned,
@@ -197,24 +260,29 @@ pub(crate) fn game_query(q: &LibraryQuery) -> GameQuery {
 }
 
 /// The Downloads screen's state word.
-fn download_state(s: InstallState) -> &'static str {
+fn download_state(s: InstallState) -> DownloadState {
     match s {
-        InstallState::Queued => "queued",
-        InstallState::Downloading => "downloading",
-        InstallState::Paused => "paused",
-        InstallState::Verifying => "verifying",
-        InstallState::Extracting => "extracting",
-        InstallState::Failed => "failed",
-        other => other.as_str(),
+        InstallState::Queued => DownloadState::Queued,
+        InstallState::Downloading => DownloadState::Downloading,
+        InstallState::Paused => DownloadState::Paused,
+        InstallState::Verifying => DownloadState::Verifying,
+        InstallState::Extracting => DownloadState::Extracting,
+        InstallState::Failed => DownloadState::Failed,
+        // The queue lists only games with a download; anything else
+        // (installed meanwhile) shows as waiting.
+        InstallState::NotInstalled
+        | InstallState::Installed
+        | InstallState::Missing
+        | InstallState::Orphaned => DownloadState::Queued,
     }
 }
 
 pub(crate) fn download_item(d: rd_core::DownloadView) -> DownloadItem {
     DownloadItem {
-        state: download_state(d.status.state).into(),
+        state: download_state(d.status.state),
         received: d.status.received,
         total: d.status.total,
-        error: d.status.error,
+        error: d.status.error.map(download_failure),
         bytes_per_sec: d.status.bytes_per_sec,
         eta_secs: d.status.eta_secs,
         game: game_tile(d.tile),
@@ -279,9 +347,9 @@ pub(crate) fn app_event(core: &Core, e: CoreEvent) -> AppEvent {
         },
         CoreEvent::SessionStarted { game } => AppEvent::SessionStarted { game_id: game.0 },
         CoreEvent::SessionEnded { game } => AppEvent::SessionEnded { game_id: game.0 },
-        CoreEvent::Notice { level, message } => AppEvent::Notice {
+        CoreEvent::Notice { level, notice: n } => AppEvent::Notice {
             level: notice_level(level),
-            message,
+            notice: notice(n),
         },
     }
 }
@@ -689,7 +757,7 @@ mod tests {
             cover_path: Some("/cache/a.webp".into()),
             color: 0xFF11_2233,
             sync: rd_core::SyncBadge::Pending,
-            install_error: Some("disk full".into()),
+            install_error: Some(rd_core::DownloadFailure::DiskFull),
         }
     }
 
@@ -713,13 +781,18 @@ mod tests {
         ));
         assert!(matches!(
             install_status(&tile(InstallState::Failed, None)),
-            InstallStatus::Failed { message } if message == "disk full"
+            InstallStatus::Failed {
+                failure: DownloadFailure::DiskFull
+            }
         ));
         assert!(matches!(
             install_status(&tile(InstallState::Paused, None)),
             InstallStatus::Paused { progress } if progress == 0.0
         ));
-        assert_eq!(download_state(InstallState::Extracting), "extracting");
+        assert_eq!(
+            download_state(InstallState::Extracting),
+            DownloadState::Extracting
+        );
         let q = game_query(&LibraryQuery {
             platform_id: Some(3),
             collection_id: None,

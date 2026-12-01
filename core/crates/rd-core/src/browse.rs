@@ -9,6 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rd_db::rusqlite::{Connection, params};
+use rd_download::Failure;
 use rd_library::{query, roots};
 use rd_model::{GameId, ServerId};
 use rd_romm::PlaySessionQuery;
@@ -63,13 +64,16 @@ pub(crate) fn badges(c: &Connection, server: ServerId) -> Result<HashMap<i64, Sy
 }
 
 /// Why each failed download failed.
-fn install_errors(c: &Connection, server: ServerId) -> Result<HashMap<i64, String>> {
+fn install_errors(c: &Connection, server: ServerId) -> Result<HashMap<i64, Failure>> {
     let mut stmt = c.prepare(
         "SELECT game_id, error FROM install WHERE server_id = ?1 AND state = 'failed' AND error IS NOT NULL",
     )?;
     let rows = stmt
-        .query_map(params![server.0], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<rd_db::rusqlite::Result<HashMap<i64, String>>>()?;
+        .query_map(params![server.0], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+        })?
+        .map(|row| row.map(|(game, error)| (game, Failure::decode(&error))))
+        .collect::<rd_db::rusqlite::Result<HashMap<i64, Failure>>>()?;
     Ok(rows)
 }
 

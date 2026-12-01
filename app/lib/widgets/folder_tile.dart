@@ -1,10 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/config.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import 'cover_art.dart';
 import 'tile_clip.dart';
 import 'rd_icon_view.dart';
+import 'word_fit_text.dart';
 
 /// A folder tile (design 05 §5.2): a platform or a smart folder. Shows a
 /// colour, an icon and a count, and opens a Library page.
@@ -23,7 +27,7 @@ class FolderTile extends StatelessWidget {
     this.icon,
     this.radius,
     this.autofocus = false,
-    this.confirmLabel = 'Open',
+    this.confirmLabel,
     this.onFocusChange,
     this.coverPaths = const [],
   });
@@ -47,8 +51,9 @@ class FolderTile extends StatelessWidget {
   final double? radius;
   final bool autofocus;
 
-  /// The (A) hint while focused: "Open", or Home's edit action.
-  final String confirmLabel;
+  /// The (A) hint while focused: "Open" (the default), or Home's edit
+  /// action.
+  final String? confirmLabel;
 
   /// Called when the tile gains or loses focus.
   final ValueChanged<bool>? onFocusChange;
@@ -70,17 +75,23 @@ class FolderTile extends StatelessWidget {
           id: navId,
           group: group,
           label: title,
+          semanticLabel: a11yList(context.l10n, [title, subtitle]),
           color: color,
-          confirmLabel: confirmLabel,
+          confirmLabel: confirmLabel ?? context.l10n.hintOpen,
           onConfirm: onOpen,
           onOptions: onOptions,
           autofocus: autofocus,
           radius: outline.radius,
           continuous: outline.continuous,
           onFocusChange: onFocusChange,
+          // The caption on the art grows to 1.5× at most; the semantics
+          // label has all of it (05 §5.10).
           child: TileClip(
             outline: outline,
-            child: _content(context, constraints),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: kCaptionTextScale,
+              child: _content(context, constraints),
+            ),
           ),
         );
       },
@@ -134,10 +145,8 @@ class FolderTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              WordFitText(
                 title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: titleStyle.copyWith(
                   color: c.onArt,
                   fontFamily: context.tokens.fonts.display,
@@ -190,11 +199,13 @@ class _SmartArt extends StatelessWidget {
             ),
           ),
           child: covers.isEmpty
+              // Top right, like a platform folder's icon, so a two-line
+              // caption at large text sizes stays clear of it.
               ? Align(
-                  alignment: const Alignment(0.6, -0.5),
+                  alignment: const Alignment(0.75, -0.75),
                   child: RdIconView(
                     icon,
-                    size: s * 0.38,
+                    size: s * 0.32,
                     color: context.rd.onArt.withValues(alpha: 0.9),
                   ),
                 )

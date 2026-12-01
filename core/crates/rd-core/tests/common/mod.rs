@@ -350,7 +350,7 @@ impl Device {
                 loop {
                     match rx.recv().await {
                         Ok(CoreEvent::SessionEnded { game: g }) if g == game => return,
-                        Ok(CoreEvent::Notice { message, .. }) => eprintln!("notice: {message}"),
+                        Ok(CoreEvent::Notice { notice, .. }) => eprintln!("notice: {notice:?}"),
                         Ok(_) | Err(RecvError::Lagged(_)) => {}
                         Err(RecvError::Closed) => panic!("the core stopped"),
                     }

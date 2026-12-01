@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
 import '../core/providers.dart';
+import '../home/home_tiles.dart' show gamesCount;
+import '../l10n/l10n.dart';
 import '../library/games_carousel.dart';
 import '../library/games_grid.dart';
 import '../library/games_list.dart';
@@ -21,7 +23,8 @@ import '../widgets/section.dart';
 
 export '../library/library_view.dart'
     show GamesLayout, GamesView, gamesViewProvider, queryFor, sortLabel;
-export '../library/library_widgets.dart' show saveStatusLabel, saveStatusColor;
+export '../l10n/core_messages.dart' show saveStatusLabel;
+export '../library/library_widgets.dart' show saveStatusColor;
 
 /// The nav group of the page header (title, Sort & view, search).
 const _headerGroup = 'header';
@@ -114,7 +117,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
     final jump = bridge.libraryJumpFrom(index, position, forward: forward);
     if (jump == null) return;
     target.jumpTo(jump.offset);
-    _jumpLabel.value = jumpKeyLabel(index.kind, jump.key);
+    _jumpLabel.value = jumpKeyLabel(context.l10n, index.kind, jump.key);
     _jumpHide?.cancel();
     _jumpHide = Timer(const Duration(milliseconds: 900), () {
       if (mounted) _jumpLabel.value = null;
@@ -151,34 +154,35 @@ class _GamesPageState extends ConsumerState<GamesPage> {
     final layout = gamesLayoutOf(context, ref, page);
     final choices = ref.read(pageLayoutChoicesProvider.notifier);
     final zoom = gridZoomOf(context, ref);
+    final l10n = context.l10n;
     return [
-      QuickMenuSection('Sort', [
+      QuickMenuSection(l10n.menuSort, [
         QuickMenuChoice<LibrarySort>(
           id: 'sort',
-          label: 'Sort by',
+          label: l10n.menuSortBy,
           options: [
             for (final s in LibrarySort.values)
-              QuickMenuOption(s, sortLabel(s), icon: sortIcon(s)),
+              QuickMenuOption(s, sortLabel(l10n, s), icon: sortIcon(s)),
           ],
           selected: view.sort,
           onSelected: viewer.sortBy,
         ),
         QuickMenuChoice<bool>(
           id: 'order',
-          label: 'Order',
+          label: l10n.menuOrder,
           options: [
             for (final r in [false, true])
-              QuickMenuOption(r, directionLabel(view.sort, reverse: r)),
+              QuickMenuOption(r, directionLabel(l10n, view.sort, reverse: r)),
           ],
           selected: view.reverse,
           onSelected: (r) => viewer.update((v) => v.copyWith(reverse: r)),
         ),
       ]),
-      QuickMenuSection('Filter', [
+      QuickMenuSection(l10n.menuFilter, [
         if (!route.installedOnly)
           QuickMenuToggle(
             id: 'filter:installed',
-            label: 'Installed only',
+            label: l10n.filterInstalledOnly,
             icon: RdIcons.installed,
             value: view.installedOnly,
             onChanged: (on) =>
@@ -187,7 +191,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
         if (!route.favoritesOnly)
           QuickMenuToggle(
             id: 'filter:favorites',
-            label: 'Favourites only',
+            label: l10n.filterFavouritesOnly,
             icon: RdIcons.heart,
             value: view.favoritesOnly,
             onChanged: (on) =>
@@ -196,24 +200,24 @@ class _GamesPageState extends ConsumerState<GamesPage> {
         if (route.played == null)
           QuickMenuChoice<bool?>(
             id: 'filter:played',
-            label: 'Played',
-            options: const [
-              QuickMenuOption(null, 'All'),
-              QuickMenuOption(true, 'Played'),
-              QuickMenuOption(false, 'Never played'),
+            label: l10n.filterPlayed,
+            options: [
+              QuickMenuOption(null, l10n.filterAll),
+              QuickMenuOption(true, l10n.filterPlayed),
+              QuickMenuOption(false, l10n.smartNeverPlayed),
             ],
             selected: view.played,
             onSelected: (p) =>
                 viewer.update((v) => v.copyWith(played: () => p)),
           ),
       ]),
-      QuickMenuSection('Layout', [
+      QuickMenuSection(l10n.menuLayout, [
         QuickMenuChoice<GamesLayout>(
           id: 'layout',
-          label: 'Layout',
+          label: l10n.menuLayout,
           options: [
             for (final l in GamesLayout.values)
-              QuickMenuOption(l, l.label, icon: l.icon),
+              QuickMenuOption(l, l.label(l10n), icon: l.icon),
           ],
           selected: layout,
           onSelected: (l) => choices.choose(page, l.name),
@@ -221,7 +225,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
         if (layout == GamesLayout.grid) ...[
           QuickMenuAction(
             id: 'zoom-in',
-            label: 'Larger covers',
+            label: l10n.menuLargerCovers,
             icon: RdIcons.grid,
             keepOpen: true,
             enabled: zoom < kGridZoomMax,
@@ -229,7 +233,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
           ),
           QuickMenuAction(
             id: 'zoom-out',
-            label: 'Smaller covers',
+            label: l10n.menuSmallerCovers,
             icon: RdIcons.apps,
             keepOpen: true,
             enabled: zoom > kGridZoomMin,
@@ -239,7 +243,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
         if (layout == GamesLayout.carousel)
           QuickMenuToggle(
             id: 'disc',
-            label: 'Spin the disc',
+            label: l10n.menuSpinDisc,
             icon: RdIcons.radioOn,
             value: discSpinOf(context, ref),
             onChanged: (on) =>
@@ -279,10 +283,8 @@ class _GamesPageState extends ConsumerState<GamesPage> {
       body = Center(
         child: EmptyState(
           icon: RdIcons.library,
-          title: 'No games here',
-          message: view.filtered
-              ? 'Try turning off a filter in Sort & view.'
-              : null,
+          title: context.l10n.gamesEmptyTitle,
+          message: view.filtered ? context.l10n.gamesEmptyFiltered : null,
         ),
       );
     } else {
@@ -380,13 +382,19 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.rd;
     final n = total;
+    final l = context.l10n;
     final summary = [
-      n == null ? 'Loading…' : (n == 1 ? '1 game' : '$n games'),
-      '${sortLabel(view.sort)}, ${directionLabel(view.sort, reverse: view.reverse)}',
-      if (view.installedOnly && !route.installedOnly) 'installed only',
-      if (view.favoritesOnly && !route.favoritesOnly) 'favourites only',
+      n == null ? l.commonLoading : gamesCount(l, n),
+      l.gamesSortSummary(
+        sortLabel(l, view.sort),
+        directionLabel(l, view.sort, reverse: view.reverse),
+      ),
+      if (view.installedOnly && !route.installedOnly)
+        l.gamesFilterInstalledOnly,
+      if (view.favoritesOnly && !route.favoritesOnly)
+        l.gamesFilterFavouritesOnly,
       if (view.played != null && route.played == null)
-        view.played! ? 'played' : 'never played',
+        view.played! ? l.gamesFilterPlayed : l.gamesFilterNeverPlayed,
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -431,7 +439,7 @@ class _Header extends ConsumerWidget {
           RdButton(
             id: 'sort-view',
             group: _headerGroup,
-            label: 'Sort & view',
+            label: l.gamesSortAndView,
             icon: RdIcons.tune,
             onPressed: () => openQuickMenu(context, ref),
           ),
@@ -514,8 +522,9 @@ class _PlatformPillsState extends ConsumerState<_PlatformPills> {
                   id: 'pill:${p.id}',
                   group: _pillsGroup,
                   label: p.name,
+                  selected: on,
                   color: color,
-                  confirmLabel: 'Open',
+                  confirmLabel: context.l10n.hintOpen,
                   onConfirm: () => widget.onOpen(p, i > index),
                   radius: context.radii.pill,
                   focusScale: 1.05,
@@ -574,8 +583,13 @@ class _Arrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       button: true,
-      label: next ? 'Next platform' : 'Previous platform',
+      label: next
+          ? context.l10n.gamesNextPlatform
+          : context.l10n.gamesPreviousPlatform,
+      excludeSemantics: true,
+      onTap: onTap,
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,

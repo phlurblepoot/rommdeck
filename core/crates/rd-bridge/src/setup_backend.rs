@@ -500,7 +500,7 @@ pub async fn rename_device(b: &Backend, name: &str) -> Result<RenameResult> {
             Ok(RenameResult {
                 name: r.name,
                 on_server: r.on_server,
-                message: r.message,
+                error: r.error,
             })
         }
         Backend::Demo(d) => {
@@ -512,7 +512,7 @@ pub async fn rename_device(b: &Backend, name: &str) -> Result<RenameResult> {
             Ok(RenameResult {
                 name: name.to_owned(),
                 on_server: true,
-                message: None,
+                error: None,
             })
         }
     }

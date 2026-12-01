@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
@@ -51,7 +53,7 @@ Future<Object?> showShellPanel(
   return showGeneralDialog<Object>(
     context: navigator.context,
     barrierDismissible: true,
-    barrierLabel: 'Close $title',
+    barrierLabel: context.l10n.panelClose(title),
     barrierColor: context.rd.scrim.withValues(alpha: context.rd.scrim.a * 0.6),
     transitionDuration: context.motion.medium,
     pageBuilder: (dialogContext, _, _) {
@@ -190,8 +192,11 @@ class _PanelBody extends StatelessWidget {
                     child: GestureDetector(
                       onTap: onClose,
                       child: Semantics(
+                        container: true,
                         button: true,
-                        label: 'Close',
+                        label: context.l10n.hintClose,
+                        excludeSemantics: true,
+                        onTap: onClose,
                         child: const Padding(
                           padding: EdgeInsets.all(RdSpace.xs),
                           child: CommandGlyph(NavCommand.back, size: 24),
@@ -269,25 +274,30 @@ class PanelSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title.toUpperCase(),
-                  style: context.text.labelMedium?.copyWith(
-                    color: context.rd.textMuted,
-                    letterSpacing: 1.1,
+          // A heading for screen readers, with its count.
+          Semantics(
+            header: true,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title.toUpperCase(),
+                    semanticsLabel: title,
+                    style: context.text.labelMedium?.copyWith(
+                      color: context.rd.textMuted,
+                      letterSpacing: 1.1,
+                    ),
                   ),
                 ),
-              ),
-              if (trailing != null)
-                Text(
-                  trailing!,
-                  style: context.text.labelMedium?.copyWith(
-                    color: context.rd.textMuted,
+                if (trailing != null)
+                  Text(
+                    trailing!,
+                    style: context.text.labelMedium?.copyWith(
+                      color: context.rd.textMuted,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: RdSpace.sm),
           ...children,
@@ -367,7 +377,10 @@ class PanelRow extends StatelessWidget {
         id: id,
         group: group,
         label: title,
-        confirmLabel: onPressed == null ? null : (confirmLabel ?? 'Open'),
+        semanticLabel: a11yList(context.l10n, [title, subtitle]),
+        confirmLabel: onPressed == null
+            ? null
+            : (confirmLabel ?? context.l10n.hintOpen),
         onConfirm: onPressed,
         autofocus: autofocus,
         focusScale: 1.02,

@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import 'frame_monitor.dart';
 import 'tokens.dart';
 
@@ -274,37 +275,38 @@ class _FrameTimesBox extends StatelessWidget {
       height: 1.35,
     );
     final live = this.live;
+    final l = context.l10n;
     final lines = <InlineSpan>[];
     if (live == null) {
-      lines.add(const TextSpan(text: 'Frame times: waiting for frames'));
+      lines.add(TextSpan(text: l.frameTimesWaiting));
     } else {
       final now = live.now;
       final visit = live.visit;
       Color flag(FrameTimesSummary s) => s.meetsTarget ? c.success : c.danger;
+      // The readout is aligned in a monospace font; the indent of the third
+      // line follows the first column.
       lines.addAll([
         TextSpan(
           text:
-              '${live.page} · ${live.refreshHz.round()} Hz · '
-              'budget ${_ms(now.budgetUs)} ms\n',
+              '${l.frameTimesHeader(live.page, '${live.refreshHz.round()}', _ms(now.budgetUs))}\n',
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         TextSpan(
           text:
-              'now   p50 ${_ms(now.p50Us)}  p99 ${_ms(now.p99Us)} ms  '
-              '(${now.frames})\n',
+              '${l.frameTimesNow(_ms(now.p50Us), _ms(now.p99Us), now.frames)}\n',
         ),
         TextSpan(
           text:
-              'page  p50 ${_ms(visit.p50Us)}  p99 ${_ms(visit.p99Us)} ms  '
-              '${visit.overBudgetPercent.toStringAsFixed(1)}% over\n',
+              '${l.frameTimesPage(_ms(visit.p50Us), _ms(visit.p99Us), visit.overBudgetPercent.toStringAsFixed(1))}\n',
         ),
         TextSpan(
           text:
-              '      build ${_ms(visit.buildP99Us)}  raster '
-              '${_ms(visit.rasterP99Us)}  worst ${_ms(visit.worstUs)}  ',
+              '      ${l.frameTimesDetail(_ms(visit.buildP99Us), _ms(visit.rasterP99Us), _ms(visit.worstUs))}  ',
         ),
         TextSpan(
-          text: visit.meetsTarget ? '60 fps ✓' : '60 fps ✗',
+          text: visit.meetsTarget
+              ? l.frameTimesTargetMet
+              : l.frameTimesTargetMissed,
           style: TextStyle(color: flag(visit), fontWeight: FontWeight.w700),
         ),
       ]);
@@ -312,7 +314,7 @@ class _FrameTimesBox extends StatelessWidget {
     // Above the navigator, outside any page's Material: give the text its
     // own.
     return Semantics(
-      label: 'Frame times',
+      label: l.frameTimesLabel,
       child: Material(
         type: MaterialType.transparency,
         child: DecoratedBox(

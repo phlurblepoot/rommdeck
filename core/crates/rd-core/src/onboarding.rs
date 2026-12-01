@@ -635,10 +635,12 @@ impl Core {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenameOutcome {
     pub name: String,
-    /// RomM has the new name too.
+    /// RomM has the new name too. When not, RomM gets it the next time this
+    /// device pairs.
     pub on_server: bool,
-    /// Why RomM does not have it yet, when it does not.
-    pub message: Option<String>,
+    /// Why RomM could not be told (a technical error, shown as it is);
+    /// None when it was, or when no server is paired.
+    pub error: Option<String>,
 }
 
 impl Core {
@@ -653,7 +655,7 @@ impl Core {
             return Ok(RenameOutcome {
                 name,
                 on_server: false,
-                message: Some("Saved on this device. RomM gets it when you pair.".into()),
+                error: None,
             });
         };
         let n = name.clone();
@@ -670,7 +672,7 @@ impl Core {
             Ok(_) => RenameOutcome {
                 name,
                 on_server: true,
-                message: None,
+                error: None,
             },
             Err(e) => {
                 tracing::debug!(error = %e, "device rename not sent to RomM");
@@ -680,10 +682,7 @@ impl Core {
                 RenameOutcome {
                     name,
                     on_server: false,
-                    message: Some(format!(
-                        "Saved on this device. RomM could not be told ({e}); it gets the new \
-                         name the next time this device pairs."
-                    )),
+                    error: Some(e.to_string()),
                 }
             }
         })

@@ -53,13 +53,15 @@ mixin FakeDownloads {
     game: queuedTile(id, name, switch (state) {
       'paused' => InstallStatus.paused(progress: received / total),
       'queued' => const InstallStatus.queued(),
-      'failed' => InstallStatus.failed(message: error ?? 'failed'),
+      'failed' => InstallStatus.failed(
+        failure: DownloadFailure.other(detail: error ?? 'failed'),
+      ),
       _ => InstallStatus.downloading(progress: received / total),
     }),
     received: BigInt.from(received),
     total: BigInt.from(total),
-    state: state,
-    error: error,
+    state: DownloadState.values.byName(state),
+    error: error == null ? null : DownloadFailure.other(detail: error),
     bytesPerSec: bytesPerSec == null ? null : BigInt.from(bytesPerSec),
     etaSecs: etaSecs == null ? null : BigInt.from(etaSecs),
   );
@@ -89,7 +91,7 @@ mixin FakeDownloads {
   }
 
   static bool _waiting(DownloadItem d) =>
-      d.state == 'queued' || d.state == 'paused';
+      d.state == DownloadState.queued || d.state == DownloadState.paused;
 
   List<int> get waitingOrder => [
     for (final d in queue)
@@ -141,9 +143,9 @@ mixin FakeDownloads {
     final moved = waiting.removeAt(from);
     waiting.insert(position.clamp(0, waiting.length), moved);
     queue = [
-      ...queue.where((d) => !_waiting(d) && d.state != 'failed'),
+      ...queue.where((d) => !_waiting(d) && d.state != DownloadState.failed),
       ...waiting,
-      ...queue.where((d) => d.state == 'failed'),
+      ...queue.where((d) => d.state == DownloadState.failed),
     ];
     return List.of(queue);
   }
@@ -177,7 +179,11 @@ mixin FakeDownloads {
                 freeBytes: BigInt.from(free),
                 usedByGames: used,
               ),
-              label: label,
+              volume: label == 'SD card'
+                  ? StorageVolume.sdCard
+                  : label == null
+                  ? null
+                  : StorageVolume.internal,
               games: mine,
             );
           }(),

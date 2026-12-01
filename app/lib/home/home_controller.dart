@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 
 /// The kind of device Home's size class is chosen for. TVs are not told
 /// apart yet.
@@ -89,7 +91,7 @@ class HomeController extends Notifier<HomeState> {
   /// that fails shows on the page; a failed edit shows as a toast.
   Future<void> _run(
     Future<HomeLayoutModel> Function(RommBridge bridge, HomeSizeClass c) call, {
-    String? failure,
+    String Function(AppLocalizations l, String error)? failure,
   }) {
     final next = _queue.then((_) async {
       if (!ref.mounted) return;
@@ -110,7 +112,7 @@ class HomeController extends Notifier<HomeState> {
         } else {
           ref
               .read(toastProvider.notifier)
-              .show(NoticeLevel.error, '$failure: $e');
+              .showText(NoticeLevel.error, (l) => failure(l, describeError(e)));
         }
       }
     });
@@ -144,7 +146,7 @@ class HomeController extends Notifier<HomeState> {
 
   Future<void> edit(HomeEdit edit, {bool continues = false}) => _run(
     (b, c) => b.homeEdit(c, edit, continues: continues),
-    failure: 'Could not change Home',
+    failure: (l, e) => l.homeErrorChange(e),
   );
 
   /// Step the grabbed tile one cell (or past a bigger tile).
@@ -183,18 +185,20 @@ class HomeController extends Notifier<HomeState> {
       edit(HomeEdit.add(tile: tile, near: near));
 
   Future<void> undo() =>
-      _run((b, c) => b.homeUndo(c), failure: 'Could not undo');
+      _run((b, c) => b.homeUndo(c), failure: (l, e) => l.homeErrorUndo(e));
 
-  Future<void> setZoom(int zoom) =>
-      _run((b, c) => b.homeSetZoom(c, zoom), failure: 'Could not zoom');
+  Future<void> setZoom(int zoom) => _run(
+    (b, c) => b.homeSetZoom(c, zoom),
+    failure: (l, e) => l.homeErrorZoom(e),
+  );
 
   Future<void> setScrollMode(HomeScrollMode mode) => _run(
     (b, c) => b.homeSetScrollMode(c, mode),
-    failure: 'Could not change scrolling',
+    failure: (l, e) => l.homeErrorScrolling(e),
   );
 
   Future<void> reset() =>
-      _run((b, c) => b.homeReset(c), failure: 'Could not reset Home');
+      _run((b, c) => b.homeReset(c), failure: (l, e) => l.homeErrorReset(e));
 }
 
 final homeControllerProvider = NotifierProvider<HomeController, HomeState>(

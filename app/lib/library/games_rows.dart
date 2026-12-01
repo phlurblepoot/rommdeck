@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/config.dart';
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/game_actions.dart';
@@ -187,7 +188,7 @@ class _Row extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(
-            rowTitle(row.kind),
+            rowTitle(context.l10n, row.kind),
             trailing: '$total',
             padding: const EdgeInsets.fromLTRB(
               RdSpace.xl,

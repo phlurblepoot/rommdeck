@@ -131,6 +131,7 @@ class NavFocusInfo {
   const NavFocusInfo({
     this.label,
     this.color,
+    this.canConfirm = false,
     this.confirmLabel,
     this.hasOptions = false,
     this.modal = false,
@@ -138,6 +139,12 @@ class NavFocusInfo {
 
   final String? label;
   final Color? color;
+
+  /// Confirm does something here.
+  final bool canConfirm;
+
+  /// What Confirm does, as the item says it; null when it says nothing
+  /// (the hint then reads "Select"), or when Confirm does nothing.
   final String? confirmLabel;
   final bool hasOptions;
   final bool modal;
@@ -147,13 +154,14 @@ class NavFocusInfo {
       other is NavFocusInfo &&
       other.label == label &&
       other.color == color &&
+      other.canConfirm == canConfirm &&
       other.confirmLabel == confirmLabel &&
       other.hasOptions == hasOptions &&
       other.modal == modal;
 
   @override
   int get hashCode =>
-      Object.hash(label, color, confirmLabel, hasOptions, modal);
+      Object.hash(label, color, canConfirm, confirmLabel, hasOptions, modal);
 }
 
 /// RommDeck's own focus system (design 05 §5.6). Flutter's focus traversal is
@@ -428,12 +436,12 @@ class NavController {
     if (_disposed) return;
     final layer = activeLayer;
     final node = layer?.focusedNode;
+    final canConfirm = node?.onConfirm != null || node?.textFocus != null;
     focusInfo.value = NavFocusInfo(
       label: node?.label,
       color: node?.color,
-      confirmLabel: node?.onConfirm != null || node?.textFocus != null
-          ? (node?.confirmLabel ?? 'Select')
-          : null,
+      canConfirm: canConfirm,
+      confirmLabel: canConfirm ? node?.confirmLabel : null,
       hasOptions: node?.onOptions != null,
       modal: layer?.modal ?? false,
     );

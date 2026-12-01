@@ -29,6 +29,7 @@ export PATH=/opt/flutter/bin:$HOME/.cargo/bin:$PATH ANDROID_HOME=/opt/android-sd
 cd core && cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
 ./testbed/bootstrap.sh && (cd core && RD_TESTBED_54=http://localhost:8541 RD_TESTBED_55=http://localhost:8550 cargo test --workspace -- --ignored)
 cd app && flutter_rust_bridge_codegen generate     # after changing anything in core/crates/rd-bridge/src/api
+cd app && flutter gen-l10n                         # after editing app/lib/l10n/app_en.arb (strings: 05 §5.10)
 cd app && flutter analyze && flutter test
 cd app && flutter build linux --debug              # run with DISPLAY on Xvfb to screenshot
 cd app && flutter build apk --debug --target-platform android-arm64
@@ -38,6 +39,7 @@ cd app && flutter build apk --debug --target-platform android-arm64
 
 - **Design first.** Behaviour comes from `docs/design/`. If code needs to differ, update the design doc in the same change and say why.
 - **Rust owns logic; Dart draws.** No business rules in Dart. Decision logic is pure functions with table-driven tests.
+- **Strings:** every user-visible string is an ARB message in `app/lib/l10n/app_en.arb`. Rust sends codes with values, not English; Dart words them (`app/lib/l10n/core_messages.dart`). `app/test/l10n/hardcoded_strings_test.dart` fails on literals in the UI.
 - **Integration tests** that need a RomM server are `#[ignore = "needs testbed"]` and read the server URL from `RD_TESTBED_54` / `RD_TESTBED_55`. They log in as `admin` / `rommdeck-test`.
 - **Database migrations** are forward-only files in `core/crates/rd-db/migrations/`, registered in `rd_db::MIGRATIONS`. Never edit a shipped migration; add a new one.
 - **Dependencies:** shared ones go in `core/Cargo.toml` `[workspace.dependencies]`. Keep Cargo features minimal.

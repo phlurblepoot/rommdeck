@@ -195,8 +195,8 @@ impl Env {
                 .await
                 .unwrap_or_else(|_| panic!("timed out: {seen:#?}"))
                 .unwrap();
-            if let DownloadEvent::Failed { message, .. } = &e {
-                panic!("download failed: {message}");
+            if let DownloadEvent::Failed { failure, .. } = &e {
+                panic!("download failed: {failure}");
             }
             let done = matches!(e, DownloadEvent::Installed { game_id, .. } if game_id == game.0);
             seen.push(e);

@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app/routes.dart';
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../l10n/core_messages.dart';
+import '../l10n/l10n.dart';
 import '../downloads/downloads_state.dart';
 import '../nav/nav_widgets.dart';
 import '../shell/quick_menu.dart';
@@ -33,9 +35,12 @@ class DownloadsPage extends ConsumerStatefulWidget {
 }
 
 /// A waiting row's height and the gap under it: rows slide by this much.
-const double _rowHeight = 84;
+/// The height grows with the text scale (05 §5.10): 84 at 1×, room for
+/// the name and its detail line at larger sizes.
+double _rowHeight(BuildContext context) =>
+    44 + MediaQuery.textScalerOf(context).scale(40);
 const double _rowGap = RdSpace.md;
-const double _rowExtent = _rowHeight + _rowGap;
+double _rowExtent(BuildContext context) => _rowHeight(context) + _rowGap;
 
 /// Installed games shown per folder before "Show all".
 const int _foldedGames = 6;
@@ -82,7 +87,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       if (mounted) {
         ref
             .read(toastProvider.notifier)
-            .show(NoticeLevel.error, 'Could not move the download: $e');
+            .showText(
+              NoticeLevel.error,
+              (l) => l.errorCouldNotMoveDownload(describeError(e)),
+            );
       }
     }
     if (!mounted) return;
@@ -132,14 +140,14 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
       scopeId: const DownloadsRoute().scopeId,
       onCommand: _onCommand,
       child: QuickMenuSource(
-        title: 'Downloads',
+        title: context.l10n.tabDownloads,
         builder: _menu,
         child: ListenableBuilder(
           listenable: _reorder,
           builder: (context, _) => ShellHintScope(
             hints: _reorder.grabbed == null
                 ? const []
-                : const [ShellHint(NavCommand.up, 'Move')],
+                : [ShellHint(NavCommand.up, context.l10n.homeEditMove)],
             child: ListView(
               key: const PageStorageKey('downloads/scroll'),
               padding: const EdgeInsets.all(RdSpace.xl),
@@ -147,14 +155,14 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 _Header(queue: queue.value),
                 const SizedBox(height: RdSpace.lg),
                 SectionHeader(
-                  'Queue',
+                  context.l10n.downloadsQueue,
                   trailing: queue.value == null
                       ? null
                       : '${queue.value!.length}',
                 ),
                 ..._queue(context, queue),
                 const SizedBox(height: RdSpace.xl),
-                const SectionHeader('Storage'),
+                SectionHeader(context.l10n.downloadsStorage),
                 ..._storage(context, storage),
               ],
             ),
@@ -170,16 +178,17 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     final parts = QueueParts.of(queue);
     final pausable = [
       ...parts.running,
-      ...parts.waiting.where((d) => d.state == 'queued'),
+      ...parts.waiting.where((d) => d.state == DownloadState.queued),
     ];
     final resumable = queue.where(
-      (d) => d.state == 'paused' || d.state == 'failed',
+      (d) => d.state == DownloadState.paused || d.state == DownloadState.failed,
     );
+    final l = context.l10n;
     return [
-      QuickMenuSection('Queue', [
+      QuickMenuSection(l.downloadsQueue, [
         QuickMenuAction(
           id: 'pause-all',
-          label: 'Pause all',
+          label: l.downloadsPauseAll,
           icon: RdIcons.pause,
           enabled: pausable.isNotEmpty,
           onSelected: () {
@@ -190,7 +199,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         ),
         QuickMenuAction(
           id: 'resume-all',
-          label: 'Resume all',
+          label: l.downloadsResumeAll,
           icon: RdIcons.play,
           enabled: resumable.isNotEmpty,
           onSelected: () {
@@ -200,10 +209,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           },
         ),
       ]),
-      QuickMenuSection('Space', [
+      QuickMenuSection(l.downloadsSpace, [
         QuickMenuAction(
           id: 'free-space',
-          label: 'Free up space',
+          label: l.freeSpaceTitle,
           icon: RdIcons.sdCard,
           onSelected: () =>
               ref.read(shellProvider.notifier).push(const FreeSpaceRoute()),
@@ -227,11 +236,11 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           return [
             EmptyState(
               icon: RdIcons.installed,
-              title: 'Nothing downloading',
-              message: 'Games you download from your library appear here.',
+              title: context.l10n.activityNothingDownloading,
+              message: context.l10n.downloadsEmptyMessage,
               action: RdButton(
                 id: 'browse',
-                label: 'Browse the library',
+                label: context.l10n.downloadsBrowse,
                 icon: RdIcons.grid,
                 onPressed: () => ref
                     .read(shellProvider.notifier)
@@ -247,13 +256,13 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           for (final d in parts.running) _RunningCard(item: d),
           if (order.isNotEmpty) ...[
             _SubHeader(
-              parts.running.isEmpty ? 'Waiting' : 'Up next',
-              note: order.length > 1
-                  ? 'Pick one up with its handle to change the order.'
-                  : null,
+              parts.running.isEmpty
+                  ? context.l10n.downloadStateQueued
+                  : context.l10n.downloadsUpNext,
+              note: order.length > 1 ? context.l10n.downloadsReorderNote : null,
             ),
             SizedBox(
-              height: order.length * _rowExtent,
+              height: order.length * _rowExtent(context),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -268,8 +277,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                       curve: context.motion.curve,
                       left: 0,
                       right: 0,
-                      top: order.indexOf(id) * _rowExtent,
-                      height: _rowHeight,
+                      top: order.indexOf(id) * _rowExtent(context),
+                      height: _rowHeight(context),
                       child: _WaitingRow(
                         item: byId[id]!,
                         position: order.indexOf(id) + 1,
@@ -294,7 +303,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             ),
           ],
           if (parts.failed.isNotEmpty) ...[
-            const _SubHeader('Failed'),
+            _SubHeader(context.l10n.downloadStateFailed),
             for (final d in parts.failed) _FailedRow(item: d),
           ],
         ];
@@ -313,21 +322,24 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         PageError(error: e, onRetry: () => ref.invalidate(storageProvider)),
       ],
       data: (s) {
+        final l = context.l10n;
         final groups = [
           for (final r in s.roots)
             (
               id: 'root:${r.root.id}',
-              title: r.label ?? r.root.path,
-              subtitle: r.label == null ? null : r.root.path,
-              icon: r.label == 'SD card' ? RdIcons.sdCard : RdIcons.devices,
+              title: storageRootName(l, r),
+              subtitle: r.volume == null ? null : r.root.path,
+              icon: r.volume == StorageVolume.sdCard
+                  ? RdIcons.sdCard
+                  : RdIcons.devices,
               root: r.root as LibraryRootInfo?,
               games: r.games,
             ),
           if (s.elsewhere.isNotEmpty)
             (
               id: 'root:elsewhere',
-              title: 'Found in place',
-              subtitle: 'Games RommDeck found outside its folders',
+              title: l.downloadsFoundInPlace,
+              subtitle: l.downloadsFoundInPlaceNote,
               icon: RdIcons.link,
               root: null,
               games: s.elsewhere,
@@ -335,10 +347,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         ];
         if (groups.isEmpty) {
           return [
-            const EmptyState(
+            EmptyState(
               icon: RdIcons.folder,
-              title: 'No library folder yet',
-              message: 'Your first download creates one.',
+              title: l.downloadsNoFolderTitle,
+              message: l.downloadsNoFolderMessage,
             ),
           ];
         }
@@ -380,11 +392,14 @@ class _Header extends ConsumerWidget {
       final total = p?.total ?? d.total;
       if (total > received) left += total - received;
     }
+    final l = context.l10n;
     final summary = [
-      if (parts.running.isNotEmpty) '${parts.running.length} downloading',
-      if (parts.waiting.isNotEmpty) '${parts.waiting.length} waiting',
-      if (parts.failed.isNotEmpty) '${parts.failed.length} failed',
-      if (left > BigInt.zero) '${formatBytes(left)} to go',
+      if (parts.running.isNotEmpty)
+        l.downloadsCountDownloading(parts.running.length),
+      if (parts.waiting.isNotEmpty)
+        l.downloadsCountWaiting(parts.waiting.length),
+      if (parts.failed.isNotEmpty) l.downloadsCountFailed(parts.failed.length),
+      if (left > BigInt.zero) l.downloadsToGo(formatBytes(l, left)),
     ].join(' · ');
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -396,7 +411,7 @@ class _Header extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Downloads', style: context.text.headlineMedium),
+            Text(l.tabDownloads, style: context.text.headlineMedium),
             if (summary.isNotEmpty)
               Text(
                 summary,
@@ -406,7 +421,7 @@ class _Header extends ConsumerWidget {
         ),
         RdButton(
           id: 'free-space',
-          label: 'Free up space',
+          label: l.freeSpaceTitle,
           icon: RdIcons.sdCard,
           onPressed: () =>
               ref.read(shellProvider.notifier).push(const FreeSpaceRoute()),
@@ -436,11 +451,15 @@ class _SubHeader extends StatelessWidget {
         spacing: RdSpace.md,
         crossAxisAlignment: WrapCrossAlignment.end,
         children: [
-          Text(
-            title.toUpperCase(),
-            style: context.text.labelMedium?.copyWith(
-              color: c.textMuted,
-              letterSpacing: 1.2,
+          Semantics(
+            header: true,
+            child: Text(
+              title.toUpperCase(),
+              semanticsLabel: title,
+              style: context.text.labelMedium?.copyWith(
+                color: c.textMuted,
+                letterSpacing: 1.2,
+              ),
             ),
           ),
           if (note != null)
@@ -538,8 +557,9 @@ class _Cover extends StatelessWidget {
       id: navId!,
       group: group,
       label: tile.name,
+      semanticLabel: context.l10n.downloadsOpenGame(tile.name),
       color: Color(tile.color),
-      confirmLabel: 'Open',
+      confirmLabel: context.l10n.hintOpen,
       onConfirm: () => GameActions.of(context).openGame(tile),
       radius: context.radii.md,
       child: art,
@@ -618,16 +638,22 @@ class _RunningCard extends ConsumerWidget {
     final actions = GameActions.of(context);
     final tile = item.game;
     final group = 'dl:${tile.id}';
+    final l = context.l10n;
     final stage = switch (item.state) {
-      'verifying' => 'Checking files',
-      'extracting' => 'Unpacking',
-      _ => 'Downloading',
+      DownloadState.verifying ||
+      DownloadState.extracting => downloadStateText(l, item.state),
+      _ => l.downloadStateDownloading,
     };
+    final downloading = item.state == DownloadState.downloading;
     final detail = [
-      '$stage · ${formatBytes(received)} of ${formatBytes(total)}',
-      if (rate != null && item.state == 'downloading') formatRate(rate),
-      if (eta != null && item.state == 'downloading')
-        '${formatTimeLeft(eta)} left',
+      l.downloadsStageProgress(
+        stage,
+        formatBytes(l, received),
+        formatBytes(l, total),
+      ),
+      if (rate != null && downloading) formatRate(l, rate),
+      if (eta != null && downloading)
+        l.downloadsTimeLeft(formatTimeLeft(l, eta)),
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: RdSpace.md),
@@ -643,7 +669,7 @@ class _RunningCard extends ConsumerWidget {
                   _Titles(
                     title: tile.name,
                     detail: '${tile.platformName} · $detail',
-                    trailing: '${(fraction * 100).floor()}%',
+                    trailing: l.batteryPercent((fraction * 100).floor()),
                   ),
                   const SizedBox(height: RdSpace.sm),
                   ProgressBar(value: fraction),
@@ -655,7 +681,7 @@ class _RunningCard extends ConsumerWidget {
               id: 'dl:${tile.id}:toggle',
               group: group,
               icon: RdIcons.pause,
-              label: 'Pause ${tile.name}',
+              label: l.downloadPauseGame(tile.name),
               onPressed: () => actions.pause(tile.id),
             ),
             const SizedBox(width: RdSpace.sm),
@@ -663,7 +689,7 @@ class _RunningCard extends ConsumerWidget {
               id: 'dl:${tile.id}:cancel',
               group: group,
               icon: RdIcons.close,
-              label: 'Cancel ${tile.name}',
+              label: l.downloadsCancelGame(tile.name),
               onPressed: () => actions.cancel(tile.id),
             ),
           ],
@@ -703,17 +729,21 @@ class _WaitingRow extends StatelessWidget {
     final c = context.rd;
     final tile = item.game;
     final group = 'dl:${tile.id}';
-    final paused = item.state == 'paused';
+    final paused = item.state == DownloadState.paused;
     final actions = GameActions.of(context);
+    final l = context.l10n;
     final fraction = item.total > BigInt.zero
         ? item.received / item.total
         : 0.0;
     final detail = paused
-        ? 'Paused at ${(fraction * 100).floor()}% · ${formatBytes(item.total)}'
-        : 'Waiting · ${formatBytes(item.total)}';
+        ? l.downloadsPausedAt(
+            (fraction * 100).floor(),
+            formatBytes(l, item.total),
+          )
+        : l.downloadsWaitingSize(formatBytes(l, item.total));
     return _RowSurface(
       lifted: grabbed,
-      height: _rowHeight,
+      height: _rowHeight(context),
       child: Row(
         children: [
           _MoveHandle(
@@ -758,7 +788,9 @@ class _WaitingRow extends StatelessWidget {
               id: 'dl:${tile.id}:toggle',
               group: group,
               icon: paused ? RdIcons.play : RdIcons.pause,
-              label: paused ? 'Resume ${tile.name}' : 'Pause ${tile.name}',
+              label: paused
+                  ? l.downloadResumeGame(tile.name)
+                  : l.downloadPauseGame(tile.name),
               onPressed: () =>
                   paused ? actions.resume(tile.id) : actions.pause(tile.id),
             ),
@@ -767,7 +799,7 @@ class _WaitingRow extends StatelessWidget {
               id: 'dl:${tile.id}:cancel',
               group: group,
               icon: RdIcons.close,
-              label: 'Cancel ${tile.name}',
+              label: l.downloadsCancelGame(tile.name),
               onPressed: () => actions.cancel(tile.id),
             ),
           ],
@@ -810,8 +842,12 @@ class _MoveHandle extends StatelessWidget {
     return NavFocusable(
       id: id,
       group: group,
-      label: grabbed ? 'Place $name' : 'Move $name',
-      confirmLabel: grabbed ? 'Place' : 'Move',
+      label: grabbed
+          ? context.l10n.downloadsPlaceGame(name)
+          : context.l10n.downloadsMoveGame(name),
+      confirmLabel: grabbed
+          ? context.l10n.downloadsPlace
+          : context.l10n.homeEditMove,
       onConfirm: onPressed,
       focusScale: 1.1,
       radius: size / 2,
@@ -866,10 +902,10 @@ class _DragHandleState extends State<_DragHandle> {
         },
         onVerticalDragUpdate: (d) {
           _travel += d.delta.dy;
-          while (_travel.abs() >= _rowExtent / 2) {
+          while (_travel.abs() >= _rowExtent(context) / 2) {
             final step = _travel.sign.toInt();
             widget.onDragTo(step);
-            _travel -= step * _rowExtent;
+            _travel -= step * _rowExtent(context);
           }
         },
         onVerticalDragEnd: (_) => widget.onDragEnd(),
@@ -891,10 +927,11 @@ class _FailedRow extends StatelessWidget {
     final tile = item.game;
     final group = 'dl:${tile.id}';
     final actions = GameActions.of(context);
+    final l = context.l10n;
     return Padding(
       padding: const EdgeInsets.only(bottom: RdSpace.md),
       child: _RowSurface(
-        height: _rowHeight,
+        height: _rowHeight(context),
         child: Row(
           children: [
             RdIconView(RdIcons.warning, color: c.danger),
@@ -904,7 +941,9 @@ class _FailedRow extends StatelessWidget {
             Expanded(
               child: _Titles(
                 title: tile.name,
-                detail: item.error ?? 'The download failed',
+                detail: item.error == null
+                    ? l.downloadFailureUnknown
+                    : downloadFailureText(l, item.error!),
                 detailColor: c.danger,
               ),
             ),
@@ -913,7 +952,7 @@ class _FailedRow extends StatelessWidget {
               id: 'dl:${tile.id}:retry',
               group: group,
               icon: RdIcons.refresh,
-              label: 'Retry ${tile.name}',
+              label: l.downloadsRetryGame(tile.name),
               onPressed: () => actions.resume(tile.id),
             ),
             const SizedBox(width: RdSpace.sm),
@@ -921,7 +960,7 @@ class _FailedRow extends StatelessWidget {
               id: 'dl:${tile.id}:cancel',
               group: group,
               icon: RdIcons.close,
-              label: 'Remove ${tile.name}',
+              label: l.downloadsRemoveGame(tile.name),
               onPressed: () => actions.cancel(tile.id),
             ),
           ],
@@ -964,10 +1003,10 @@ class _RootSection extends StatelessWidget {
     final used = games.fold<int>(0, (sum, g) => sum + g.sizeBytes.toInt());
     final free = root?.freeBytes.toInt();
     final shown = expanded ? games : games.take(_foldedGames).toList();
+    final l = context.l10n;
     final usage = [
-      '${formatBytesInt(used)} in ${games.length} '
-          '${games.length == 1 ? 'game' : 'games'}',
-      if (free != null) '${formatBytesInt(free)} free',
+      l.downloadsUsedIn(formatBytesInt(l, used), games.length),
+      if (free != null) l.downloadsFree(formatBytesInt(l, free)),
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: RdSpace.lg),
@@ -1007,9 +1046,12 @@ class _RootSection extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: RdSpace.md),
-                Text(
-                  usage,
-                  style: context.text.bodySmall?.copyWith(color: c.textMuted),
+                Flexible(
+                  child: Text(
+                    usage,
+                    textAlign: TextAlign.end,
+                    style: context.text.bodySmall?.copyWith(color: c.textMuted),
+                  ),
                 ),
               ],
             ),
@@ -1021,7 +1063,7 @@ class _RootSection extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: RdSpace.md),
                 child: Text(
-                  'No games installed here yet.',
+                  l.downloadsNoGamesHere,
                   style: context.text.bodyMedium?.copyWith(color: c.textMuted),
                 ),
               )
@@ -1036,7 +1078,7 @@ class _RootSection extends StatelessWidget {
                     child: RdButton(
                       id: '$navId:all',
                       group: navId,
-                      label: 'Show all ${games.length}',
+                      label: l.downloadsShowAll(games.length),
                       icon: RdIcons.list,
                       kind: RdButtonKind.ghost,
                       onPressed: onExpand,
@@ -1075,18 +1117,26 @@ class _InstalledRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final tile = game.game;
     final played = game.lastPlayed == null
-        ? 'Not played yet'
-        : 'Played ${formatWhen(game.lastPlayed)}';
+        ? l.formatNotPlayedYet
+        : l.downloadsPlayedWhen(formatWhen(l, game.lastPlayed));
+    final size = formatBytes(l, game.sizeBytes);
     return Padding(
       padding: const EdgeInsets.only(top: RdSpace.xs),
       child: NavFocusable(
         id: 'installed:${tile.id}',
         group: group,
         label: tile.name,
+        semanticLabel: a11yList(l, [
+          tile.name,
+          tile.platformName,
+          played,
+          size,
+        ]),
         color: Color(tile.color),
-        confirmLabel: 'Open',
+        confirmLabel: l.hintOpen,
         onConfirm: () => GameActions.of(context).openGame(tile),
         onOptions: () => GameActions.of(context).options(tile),
         focusScale: 1.015,
@@ -1120,7 +1170,7 @@ class _InstalledRow extends StatelessWidget {
               SizedBox(
                 width: 76,
                 child: Text(
-                  formatBytes(game.sizeBytes),
+                  size,
                   textAlign: TextAlign.right,
                   style: context.text.labelLarge?.copyWith(
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -1181,7 +1231,10 @@ class RootCard extends StatelessWidget {
               ProgressBar(value: share < 0.02 && used > 0 ? 0.02 : share),
               const SizedBox(height: RdSpace.sm),
               Text(
-                '${formatBytes(root.usedByGames)} used by games · ${formatBytes(root.freeBytes)} free',
+                context.l10n.downloadsRootUsage(
+                  formatBytes(context.l10n, root.usedByGames),
+                  formatBytes(context.l10n, root.freeBytes),
+                ),
                 style: context.text.bodySmall,
               ),
             ],

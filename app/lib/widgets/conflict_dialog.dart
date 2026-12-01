@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/bridge.dart';
 import '../core/format.dart';
+import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
 import 'dialogs.dart';
@@ -47,14 +48,15 @@ class ConflictDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    final l = context.l10n;
     final mine = _SideCard(
-      title: 'On this device',
+      title: l.conflictOnThisDevice,
       icon: RdIcons.gamepad,
       side: conflict.local,
-      fallbackDevice: 'This device',
+      fallbackDevice: l.conflictThisDevice,
       button: RdButton(
         id: 'conflict:keepMine',
-        label: 'Keep mine',
+        label: l.conflictKeepMine,
         icon: RdIcons.upload,
         kind: defaultChoice == ConflictChoiceDto.keepMine
             ? RdButtonKind.primary
@@ -65,13 +67,13 @@ class ConflictDialog extends StatelessWidget {
       ),
     );
     final theirs = _SideCard(
-      title: 'On RomM',
+      title: l.conflictOnRomm,
       icon: RdIcons.cloud,
       side: conflict.server,
-      fallbackDevice: 'Another device',
+      fallbackDevice: l.conflictAnotherDevice,
       button: RdButton(
         id: 'conflict:useTheirs',
-        label: 'Use theirs',
+        label: l.conflictUseTheirs,
         icon: RdIcons.download,
         kind: defaultChoice == ConflictChoiceDto.useTheirs
             ? RdButtonKind.primary
@@ -82,12 +84,10 @@ class ConflictDialog extends StatelessWidget {
       ),
     );
     return RdDialogBody(
-      title: 'Save conflict',
+      title: l.conflictTitle,
       icon: RdIcons.syncProblem,
       iconColor: c.warning,
-      message:
-          '${conflict.gameName} (${conflict.slot}) changed here and on another device since the last sync. '
-          'Choose which save to continue from. The other one stays in the save history.',
+      message: l.conflictMessage(conflict.gameName, conflict.slot),
       content: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth > 520;
@@ -116,14 +116,14 @@ class ConflictDialog extends StatelessWidget {
                 children: [
                   RdButton(
                     id: 'conflict:keepBoth',
-                    label: 'Keep both',
+                    label: l.conflictKeepBoth,
                     icon: RdIcons.split,
                     onPressed: () => onChoice(ConflictChoiceDto.keepBoth),
                   ),
                   if (isPreLaunch)
                     RdButton(
                       id: 'conflict:playWithoutSync',
-                      label: 'Play without syncing',
+                      label: l.conflictPlayWithoutSync,
                       icon: RdIcons.syncOff,
                       kind: RdButtonKind.ghost,
                       onPressed: () =>
@@ -172,6 +172,7 @@ class _SideCard extends StatelessWidget {
               const SizedBox(width: RdSpace.xs + 2),
               Text(
                 title.toUpperCase(),
+                semanticsLabel: title,
                 style: context.text.labelMedium?.copyWith(
                   color: c.textMuted,
                   letterSpacing: 1,
@@ -184,14 +185,14 @@ class _SideCard extends StatelessWidget {
           const SizedBox(height: RdSpace.md),
           _Fact(
             icon: RdIcons.clock,
-            label: 'Saved',
-            value: formatDateTime(side.time),
+            label: context.l10n.conflictSaved,
+            value: formatDateTime(context.l10n, side.time),
           ),
           const SizedBox(height: RdSpace.xs),
           _Fact(
             icon: RdIcons.timer,
-            label: 'Played',
-            value: formatPlaytime(side.playtimeMinutes),
+            label: context.l10n.conflictPlayed,
+            value: formatPlaytime(context.l10n, side.playtimeMinutes),
           ),
           const SizedBox(height: RdSpace.lg),
           button,
@@ -211,24 +212,27 @@ class _Fact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
-    return Row(
-      children: [
-        RdIconView(icon, size: 16, color: c.textFaint),
-        const SizedBox(width: RdSpace.xs + 2),
-        Text(
-          '$label ',
-          style: context.text.bodyMedium?.copyWith(color: c.textMuted),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: context.text.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-            overflow: TextOverflow.ellipsis,
+    return MergeSemantics(
+      child: Row(
+        children: [
+          RdIconView(icon, size: 16, color: c.textFaint),
+          const SizedBox(width: RdSpace.xs + 2),
+          Text(
+            label,
+            style: context.text.bodyMedium?.copyWith(color: c.textMuted),
           ),
-        ),
-      ],
+          const SizedBox(width: RdSpace.xs),
+          Expanded(
+            child: Text(
+              value,
+              style: context.text.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -152,20 +152,18 @@ enum OnboardingStep {
 class RenameResult {
   final String name;
 
-  /// RomM shows the new name too.
+  /// RomM shows the new name too. When not, RomM gets it the next time
+  /// this device pairs.
   final bool onServer;
 
-  /// Why RomM does not have it yet.
-  final String? message;
+  /// Why RomM could not be told (a technical error, shown as it is);
+  /// None when it was, or when no server is paired.
+  final String? error;
 
-  const RenameResult({
-    required this.name,
-    required this.onServer,
-    this.message,
-  });
+  const RenameResult({required this.name, required this.onServer, this.error});
 
   @override
-  int get hashCode => name.hashCode ^ onServer.hashCode ^ message.hashCode;
+  int get hashCode => name.hashCode ^ onServer.hashCode ^ error.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -174,7 +172,7 @@ class RenameResult {
           runtimeType == other.runtimeType &&
           name == other.name &&
           onServer == other.onServer &&
-          message == other.message;
+          error == other.error;
 }
 
 class RetroArchCheckInfo {

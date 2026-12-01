@@ -200,11 +200,17 @@ void main() {
       // (event, sound)
       final table = <(AppEvent, UiSound?)>[
         (
-          const AppEvent.notice(level: NoticeLevel.error, message: 'x'),
+          const AppEvent.notice(
+            level: NoticeLevel.error,
+            notice: Notice.signInRefused(),
+          ),
           UiSound.error,
         ),
         (
-          const AppEvent.notice(level: NoticeLevel.success, message: 'x'),
+          const AppEvent.notice(
+            level: NoticeLevel.success,
+            notice: Notice.saveUploaded(),
+          ),
           UiSound.notification,
         ),
         (

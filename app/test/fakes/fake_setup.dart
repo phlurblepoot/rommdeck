@@ -277,10 +277,7 @@ mixin FakeSetup {
     return RenameResult(
       name: deviceName,
       onServer: renameReachesServer,
-      message: renameReachesServer
-          ? null
-          : 'Saved on this device. RomM gets the new name the next time this '
-                'device pairs.',
+      error: renameReachesServer ? null : 'the server did not answer',
     );
   }
 }

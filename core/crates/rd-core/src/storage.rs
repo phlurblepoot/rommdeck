@@ -118,10 +118,20 @@ fn by_name(a: SpaceKey<'_>, b: SpaceKey<'_>) -> Ordering {
         .then(a.id.cmp(&b.id))
 }
 
-/// A friendly name for a library folder whose path says what it is: on
-/// Android, the shared internal storage or a removable card (named by its
+/// What kind of volume a library folder is on, when its path says so.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Volume {
+    /// Android's shared internal storage.
+    Internal,
+    /// A removable card.
+    SdCard,
+}
+
+/// The volume of a library folder whose path says what it is: on Android,
+/// the shared internal storage or a removable card (named by its
 /// file-system id, `1234-ABCD`). None elsewhere: the UI shows the path.
-pub fn root_label(path: &str) -> Option<&'static str> {
+/// The UI names it (design 05 §5.10).
+pub fn root_volume(path: &str) -> Option<Volume> {
     let volume = |rest: &str| rest.split('/').find(|p| !p.is_empty()).map(str::to_owned);
     let card = |v: &str| {
         v.len() == 9
@@ -131,14 +141,14 @@ pub fn root_label(path: &str) -> Option<&'static str> {
                 .all(|c| c.is_ascii_hexdigit())
     };
     if path == "/sdcard" || path.starts_with("/sdcard/") {
-        return Some("Internal storage");
+        return Some(Volume::Internal);
     }
     let rest = path
         .strip_prefix("/storage/")
         .or_else(|| path.strip_prefix("/mnt/media_rw/"))?;
     match volume(rest)?.as_str() {
-        "emulated" | "self" => Some("Internal storage"),
-        v if card(v) => Some("SD card"),
+        "emulated" | "self" => Some(Volume::Internal),
+        v if card(v) => Some(Volume::SdCard),
         _ => None,
     }
 }
@@ -433,19 +443,19 @@ mod tests {
         let table = [
             (
                 "/storage/emulated/0/RommDeck/Library",
-                Some("Internal storage"),
+                Some(Volume::Internal),
             ),
-            ("/storage/self/primary/Games", Some("Internal storage")),
-            ("/sdcard/RommDeck", Some("Internal storage")),
-            ("/storage/1234-ABCD/RommDeck", Some("SD card")),
-            ("/mnt/media_rw/0A1B-2C3D/Games", Some("SD card")),
+            ("/storage/self/primary/Games", Some(Volume::Internal)),
+            ("/sdcard/RommDeck", Some(Volume::Internal)),
+            ("/storage/1234-ABCD/RommDeck", Some(Volume::SdCard)),
+            ("/mnt/media_rw/0A1B-2C3D/Games", Some(Volume::SdCard)),
             ("/storage/usb-drive/Games", None),
             ("/storage/", None),
             ("/home/someone/RommDeck/Library", None),
             (r"D:\Games", None),
         ];
         for (path, label) in table {
-            assert_eq!(root_label(path), label, "{path}");
+            assert_eq!(root_volume(path), label, "{path}");
         }
     }
 

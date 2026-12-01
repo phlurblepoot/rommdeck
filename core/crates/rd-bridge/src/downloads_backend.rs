@@ -62,7 +62,7 @@ pub async fn storage_overview(b: &Backend) -> Result<StorageOverview> {
                     .roots
                     .into_iter()
                     .map(|r| StorageRoot {
-                        label: storage::root_label(&r.root.path).map(str::to_owned),
+                        volume: storage::root_volume(&r.root.path).map(volume),
                         root: LibraryRootInfo {
                             id: r.root.id,
                             path: r.root.path,
@@ -192,7 +192,7 @@ pub(crate) struct DemoDownload {
     pub(crate) total: u64,
     pub(crate) state: DemoDl,
     pub(crate) play_when_ready: bool,
-    pub(crate) error: Option<String>,
+    pub(crate) error: Option<DownloadFailure>,
     pub(crate) bytes_per_sec: Option<u64>,
 }
 
@@ -231,7 +231,9 @@ impl DemoDownload {
                 progress: self.progress(),
             },
             DemoDl::Failed => InstallStatus::Failed {
-                message: self.error.clone().unwrap_or_default(),
+                failure: self.error.clone().unwrap_or(DownloadFailure::Other {
+                    detail: String::new(),
+                }),
             },
         }
     }
@@ -274,11 +276,11 @@ impl DemoDownloads {
             }
         }
         let find = |name: &str| games.iter().find(|g| g.tile.name == name);
-        let mut add = |name: &str, state: DemoDl, done: f64, error: Option<&str>| {
+        let mut add = |name: &str, state: DemoDl, done: f64, error: Option<DownloadFailure>| {
             if let Some(g) = find(name) {
                 let mut d = DemoDownload::new(g.tile.id, g.size, state);
                 d.received = (g.size as f64 * done) as u64;
-                d.error = error.map(str::to_owned);
+                d.error = error;
                 q.items.push(d);
             }
         };
@@ -292,7 +294,9 @@ impl DemoDownloads {
             "Polygon Pilots",
             DemoDl::Failed,
             0.07,
-            Some("The server stopped answering. Retry to carry on from 7%."),
+            Some(DownloadFailure::Interrupted {
+                detail: "the server stopped answering".into(),
+            }),
         );
         q.apply(games);
         q
@@ -473,10 +477,10 @@ impl DemoDownloads {
 
     pub(crate) fn item(&self, d: &DemoDownload, g: &DemoGame) -> DownloadItem {
         let state = match d.state {
-            DemoDl::Running => "downloading",
-            DemoDl::Queued => "queued",
-            DemoDl::Paused => "paused",
-            DemoDl::Failed => "failed",
+            DemoDl::Running => DownloadState::Downloading,
+            DemoDl::Queued => DownloadState::Queued,
+            DemoDl::Paused => DownloadState::Paused,
+            DemoDl::Failed => DownloadState::Failed,
         };
         let rate = d.bytes_per_sec.filter(|_| d.state == DemoDl::Running);
         let mut tile = g.tile.clone();
@@ -485,7 +489,7 @@ impl DemoDownloads {
             game: tile,
             received: d.received,
             total: d.total,
-            state: state.into(),
+            state,
             error: d.error.clone(),
             bytes_per_sec: rate,
             eta_secs: download_order::eta_secs(d.total.saturating_sub(d.received), rate),
@@ -620,7 +624,7 @@ impl DemoBackend {
                     mine.sort_by(by_size);
                     let used: u64 = mine.iter().map(|g| g.size_bytes).sum();
                     StorageRoot {
-                        label: storage::root_label(path).map(str::to_owned),
+                        volume: storage::root_volume(path).map(volume),
                         root: LibraryRootInfo {
                             id,
                             path: path.into(),
@@ -672,6 +676,13 @@ impl DemoBackend {
             freed_bytes: freed,
             failed: Vec::new(),
         })
+    }
+}
+
+fn volume(v: storage::Volume) -> StorageVolume {
+    match v {
+        storage::Volume::Internal => StorageVolume::Internal,
+        storage::Volume::SdCard => StorageVolume::SdCard,
     }
 }
 
