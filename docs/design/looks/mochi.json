@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "id": "app.rommdeck.look.mochi",
+  "name": "Mochi",
+  "version": "0.1.0",
+  "author": "RommDeck",
+  "license": "GPL-3.0-only",
+  "status": "included",
+  "description": "A soft pastel handheld: matcha, sakura and butter, round tiles, chubby type and gentle bounce.",
+  "provides": [
+    "look",
+    "layout"
+  ],
+  "look": {
+    "modes": {
+      "light": {
+        "colors": {
+          "background": "#FDF7F8",
+          "surface": "#FFFFFF",
+          "surface_variant": "#F7ECF0",
+          "on_surface": "#3A2832",
+          "on_surface_muted": "#715C67",
+          "accent": [
+            "#A8DDB0",
+            "#86CFA2"
+          ],
+          "on_accent": "#173A22",
+          "focus": [
+            "#FFB8CF",
+            "#F584A8"
+          ],
+          "success": "#2D8556",
+          "warning": "#94600A",
+          "error": "#C23B5B",
+          "divider": "#F0E1E8",
+          "shadow": "#7A4A6026",
+          "scrim": "#3A283280",
+          "tile_background": "#FFFFFF",
+          "tile_border": "#F2E2EA",
+          "focus_glow": "#F584A873"
+        },
+        "glass": {
+          "tint": "#FFFFFF99",
+          "rim": "#FFFFFFF2"
+        },
+        "contrast": {
+          "text": 11.91,
+          "muted": 5.31,
+          "on_accent": 6.88,
+          "semantic": 4.56
+        }
+      },
+      "dark": {
+        "colors": {
+          "background": "#1A1719",
+          "surface": "#252124",
+          "surface_variant": "#302B2F",
+          "on_surface": "#FBF0F4",
+          "on_surface_muted": "#BFAEB7",
+          "accent": [
+            "#B9E8C0",
+            "#93D8AB"
+          ],
+          "on_accent": "#143020",
+          "focus": [
+            "#FFC9DA",
+            "#F78FB2"
+          ],
+          "success": "#7FDCA2",
+          "warning": "#F4C877",
+          "error": "#FF8FA6",
+          "divider": "#3A3337",
+          "shadow": "#000000A6",
+          "scrim": "#000000B3",
+          "tile_background": "#2A2529",
+          "tile_border": "#3D363B",
+          "focus_glow": "#F78FB273"
+        },
+        "glass": {
+          "tint": "#211D208C",
+          "rim": "#FFE3EE2E"
+        },
+        "contrast": {
+          "text": 12.48,
+          "muted": 6.58,
+          "on_accent": 8.59,
+          "semantic": 7.36
+        }
+      }
+    },
+    "surface": {
+      "material": "glass",
+      "blur": 20,
+      "refraction": 0.4,
+      "rim_width": 1.5,
+      "radius": 32,
+      "pill_radius": 999,
+      "glass_on_tiles": false
+    },
+    "focus": {
+      "style": "ring",
+      "width": 3,
+      "gap": 2,
+      "glow": 18,
+      "scale": 1.08
+    },
+    "typography": {
+      "display": {
+        "family": "Mochiy Pop One",
+        "weights": [
+          400
+        ],
+        "use_weight": 400,
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "body": {
+        "family": "Zen Maru Gothic",
+        "weights": [
+          500,
+          700
+        ],
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "scale": 1.0
+    },
+    "icons": {
+      "set": "mingcute",
+      "name": "MingCute",
+      "style": "fill",
+      "package": "mingcute_icon",
+      "version": "2.9.72",
+      "license": "Apache-2.0"
+    },
+    "motion": {
+      "preset": "snappy"
+    }
+  },
+  "layout": {
+    "home": {
+      "tile_shape": "circle",
+      "tile_corner": 0.5,
+      "tile_border_width": 1
+    },
+    "folder_colors": {
+      "fav": [
+        "#FFC4D6",
+        "#F79BB8"
+      ],
+      "recent": [
+        "#FFE59A",
+        "#F7CC5E"
+      ],
+      "coop": [
+        "#BDE6C3",
+        "#94D3A6"
+      ],
+      "inst": [
+        "#C7E0FF",
+        "#9CC6F2"
+      ]
+    }
+  },
+  "notes": "Colours are #RRGGBB or #RRGGBBAA. accent and focus are gradient stops (135 degrees). tile_corner is the corner radius as a fraction of one grid cell side. focus.width, gap and glow are in dp. glass.tint/rim are per mode (07 has single numbers). on_accent, focus_glow, rim_width, pill_radius, tile_corner and tile_border_width are proposed additions to 07 section 7.2."
+}

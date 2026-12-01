@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "id": "app.rommdeck.look.folio",
+  "name": "Folio",
+  "version": "0.1.0",
+  "author": "RommDeck",
+  "license": "GPL-3.0-only",
+  "status": "included",
+  "description": "Warm paper and ink: almost no glass, sharp print-like corners, one cinnabar seal colour and a bookish serif.",
+  "provides": [
+    "look",
+    "layout"
+  ],
+  "look": {
+    "modes": {
+      "light": {
+        "colors": {
+          "background": "#F2EDE3",
+          "surface": "#FBF8F2",
+          "surface_variant": "#E8E1D3",
+          "on_surface": "#1C1A17",
+          "on_surface_muted": "#5A5248",
+          "accent": [
+            "#B8322A",
+            "#952720"
+          ],
+          "on_accent": "#FFFFFF",
+          "focus": [
+            "#1C1A17",
+            "#B8322A"
+          ],
+          "success": "#2D6E45",
+          "warning": "#8A5A00",
+          "error": "#A8281F",
+          "divider": "#D9D0BF",
+          "shadow": "#3B2F1F2E",
+          "scrim": "#1C1A1799",
+          "tile_background": "#FBF8F2",
+          "tile_border": "#D6CCBA",
+          "focus_glow": "#B8322A2E"
+        },
+        "glass": {
+          "tint": "#FBF8F2E6",
+          "rim": "#FFFFFF80"
+        },
+        "contrast": {
+          "text": 13.35,
+          "muted": 5.9,
+          "on_accent": 5.95,
+          "semantic": 5.59
+        }
+      },
+      "dark": {
+        "colors": {
+          "background": "#161412",
+          "surface": "#201D1A",
+          "surface_variant": "#2B2723",
+          "on_surface": "#F0EAE0",
+          "on_surface_muted": "#B3AA9C",
+          "accent": [
+            "#F07A6A",
+            "#E35D4C"
+          ],
+          "on_accent": "#1A0805",
+          "focus": [
+            "#F0EAE0",
+            "#F07A6A"
+          ],
+          "success": "#7CC79A",
+          "warning": "#E0B35C",
+          "error": "#FF8A7E",
+          "divider": "#34302B",
+          "shadow": "#000000A6",
+          "scrim": "#000000B3",
+          "tile_background": "#1E1B18",
+          "tile_border": "#3A342E",
+          "focus_glow": "#F07A6A38"
+        },
+        "glass": {
+          "tint": "#201D1AE6",
+          "rim": "#FFFFFF14"
+        },
+        "contrast": {
+          "text": 12.38,
+          "muted": 6.45,
+          "on_accent": 5.49,
+          "semantic": 7.34
+        }
+      }
+    },
+    "surface": {
+      "material": "glass",
+      "blur": 6,
+      "refraction": 0,
+      "rim_width": 1,
+      "radius": 6,
+      "pill_radius": 8,
+      "glass_on_tiles": false
+    },
+    "focus": {
+      "style": "ring",
+      "width": 2,
+      "gap": 3,
+      "glow": 6,
+      "scale": 1.08
+    },
+    "typography": {
+      "display": {
+        "family": "Fraunces",
+        "weights": [
+          600
+        ],
+        "use_weight": 600,
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "body": {
+        "family": "Instrument Sans",
+        "weights": [
+          400,
+          600
+        ],
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "scale": 1.0
+    },
+    "icons": {
+      "set": "iconoir",
+      "name": "Iconoir",
+      "style": "regular",
+      "package": "iconoir",
+      "version": "7.12.2",
+      "license": "MIT",
+      "stroke": 1.5
+    },
+    "motion": {
+      "preset": "calm"
+    }
+  },
+  "layout": {
+    "home": {
+      "tile_shape": "square",
+      "tile_corner": 0.05,
+      "tile_border_width": 1
+    },
+    "folder_colors": {
+      "fav": [
+        "#B8322A",
+        "#952720"
+      ],
+      "recent": [
+        "#3C5A7A",
+        "#2C4560"
+      ],
+      "coop": [
+        "#5C7A3C",
+        "#465E2D"
+      ],
+      "inst": [
+        "#7A6A55",
+        "#5E5141"
+      ]
+    }
+  },
+  "notes": "Colours are #RRGGBB or #RRGGBBAA. accent and focus are gradient stops (135 degrees). tile_corner is the corner radius as a fraction of one grid cell side. focus.width, gap and glow are in dp. glass.tint/rim are per mode (07 has single numbers). on_accent, focus_glow, rim_width, pill_radius, tile_corner and tile_border_width are proposed additions to 07 section 7.2."
+}

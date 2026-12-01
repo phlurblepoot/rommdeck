@@ -1,0 +1,168 @@
+{
+  "schema": 1,
+  "id": "app.rommdeck.look.afterglow",
+  "name": "Afterglow",
+  "version": "0.1.0",
+  "author": "RommDeck",
+  "license": "GPL-3.0-only",
+  "status": "included",
+  "description": "An 80s sunset without the neon purple: a striped gold sun, a vermilion grid horizon and deep wine nights.",
+  "provides": [
+    "look",
+    "layout"
+  ],
+  "look": {
+    "modes": {
+      "light": {
+        "colors": {
+          "background": "#FFF2E8",
+          "surface": "#FFFFFF",
+          "surface_variant": "#FBE2D3",
+          "on_surface": "#2A0E16",
+          "on_surface_muted": "#723E48",
+          "accent": [
+            "#FFB020",
+            "#FF5A1F"
+          ],
+          "on_accent": "#2A0A06",
+          "focus": [
+            "#FFC53D",
+            "#FF6A2B",
+            "#D92B4F"
+          ],
+          "success": "#12805A",
+          "warning": "#9A5A00",
+          "error": "#C2203F",
+          "divider": "#F0D3C3",
+          "shadow": "#6B2A1A38",
+          "scrim": "#2A0E1699",
+          "tile_background": "#FFFFFF",
+          "tile_border": "#F2D5C4",
+          "focus_glow": "#FF6A2B66"
+        },
+        "glass": {
+          "tint": "#FFFFFF73",
+          "rim": "#FFFFFFD9"
+        },
+        "contrast": {
+          "text": 14.43,
+          "muted": 6.77,
+          "on_accent": 5.88,
+          "semantic": 4.93
+        }
+      },
+      "dark": {
+        "colors": {
+          "background": "#190A12",
+          "surface": "#250F1B",
+          "surface_variant": "#321623",
+          "on_surface": "#FFEFE6",
+          "on_surface_muted": "#D6A6A6",
+          "accent": [
+            "#FFC53D",
+            "#FF6A2B"
+          ],
+          "on_accent": "#2A0A06",
+          "focus": [
+            "#FFE27A",
+            "#FF8A3D",
+            "#F2385A"
+          ],
+          "success": "#6FE3A5",
+          "warning": "#FFC53D",
+          "error": "#FF6B85",
+          "divider": "#42202E",
+          "shadow": "#000000B3",
+          "scrim": "#0A0408CC",
+          "tile_background": "#2A1220",
+          "tile_border": "#4A2236",
+          "focus_glow": "#FF6A2B99"
+        },
+        "glass": {
+          "tint": "#210E1880",
+          "rim": "#FFB38A3D"
+        },
+        "contrast": {
+          "text": 14.7,
+          "muted": 7.74,
+          "on_accent": 6.42,
+          "semantic": 6.62
+        }
+      }
+    },
+    "surface": {
+      "material": "glass",
+      "blur": 18,
+      "refraction": 0.35,
+      "rim_width": 1,
+      "radius": 18,
+      "pill_radius": 999,
+      "glass_on_tiles": false
+    },
+    "focus": {
+      "style": "ring",
+      "width": 3,
+      "gap": 0,
+      "glow": 26,
+      "scale": 1.08
+    },
+    "typography": {
+      "display": {
+        "family": "Orbitron",
+        "weights": [
+          700
+        ],
+        "use_weight": 700,
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "body": {
+        "family": "Exo 2",
+        "weights": [
+          400,
+          600
+        ],
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "scale": 1.0
+    },
+    "icons": {
+      "set": "bootstrap",
+      "name": "Bootstrap Icons",
+      "style": "fill",
+      "package": "bootstrap-icons",
+      "version": "1.13.2",
+      "license": "MIT"
+    },
+    "motion": {
+      "preset": "calm"
+    }
+  },
+  "layout": {
+    "home": {
+      "tile_shape": "rounded",
+      "tile_corner": 0.1,
+      "tile_border_width": 1
+    },
+    "folder_colors": {
+      "fav": [
+        "#F2386A",
+        "#C21E4E"
+      ],
+      "recent": [
+        "#FFC53D",
+        "#FF8A3D"
+      ],
+      "coop": [
+        "#3DBE8B",
+        "#2A9A6E"
+      ],
+      "inst": [
+        "#E8976B",
+        "#C7714A"
+      ]
+    }
+  },
+  "notes": "Colours are #RRGGBB or #RRGGBBAA. accent and focus are gradient stops (135 degrees). tile_corner is the corner radius as a fraction of one grid cell side. focus.width, gap and glow are in dp. glass.tint/rim are per mode (07 has single numbers). on_accent, focus_glow, rim_width, pill_radius, tile_corner and tile_border_width are proposed additions to 07 section 7.2."
+}

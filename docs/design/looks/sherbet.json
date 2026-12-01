@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "id": "app.rommdeck.look.sherbet",
+  "name": "Sherbet",
+  "version": "0.1.0",
+  "author": "RommDeck",
+  "license": "GPL-3.0-only",
+  "status": "included",
+  "description": "Candy-bright and fizzy: lime and lemon buttons, a tangerine-to-berry focus ring, nights that glow like an aurora.",
+  "provides": [
+    "look",
+    "layout"
+  ],
+  "look": {
+    "modes": {
+      "light": {
+        "colors": {
+          "background": "#F6FBEC",
+          "surface": "#FFFFFF",
+          "surface_variant": "#EDF5E0",
+          "on_surface": "#18211A",
+          "on_surface_muted": "#566455",
+          "accent": [
+            "#8FDF2A",
+            "#FFD83A"
+          ],
+          "on_accent": "#1C2A05",
+          "focus": [
+            "#FFB627",
+            "#FF6A3D",
+            "#FF3E8A"
+          ],
+          "success": "#0B8552",
+          "warning": "#A35A00",
+          "error": "#C8282D",
+          "divider": "#E1EDD3",
+          "shadow": "#3C5A1E59",
+          "scrim": "#18211A99",
+          "tile_background": "#FFFFFF",
+          "tile_border": "#DFEBCF",
+          "focus_glow": "#FF6A3D73"
+        },
+        "glass": {
+          "tint": "#FFFFFF66",
+          "rim": "#FFFFFFF2"
+        },
+        "contrast": {
+          "text": 14.74,
+          "muted": 5.59,
+          "on_accent": 9.23,
+          "semantic": 4.68
+        }
+      },
+      "dark": {
+        "colors": {
+          "background": "#0C1613",
+          "surface": "#13221D",
+          "surface_variant": "#1B2F28",
+          "on_surface": "#F0FFF5",
+          "on_surface_muted": "#9BB3A6",
+          "accent": [
+            "#A8F04C",
+            "#FFE45E"
+          ],
+          "on_accent": "#15210A",
+          "focus": [
+            "#FFC447",
+            "#FF7A52",
+            "#FF529C"
+          ],
+          "success": "#3DDC97",
+          "warning": "#FFB547",
+          "error": "#FF5C62",
+          "divider": "#23392F",
+          "shadow": "#00000099",
+          "scrim": "#000000B3",
+          "tile_background": "#16271F",
+          "tile_border": "#284238",
+          "focus_glow": "#FF7A528C"
+        },
+        "glass": {
+          "tint": "#13221D73",
+          "rim": "#D8FFE938"
+        },
+        "contrast": {
+          "text": 13.7,
+          "muted": 6.33,
+          "on_accent": 12.15,
+          "semantic": 5.46
+        }
+      }
+    },
+    "surface": {
+      "material": "glass",
+      "blur": 16,
+      "refraction": 0.6,
+      "rim_width": 1.5,
+      "radius": 24,
+      "pill_radius": 999,
+      "glass_on_tiles": false
+    },
+    "focus": {
+      "style": "ring",
+      "width": 4,
+      "gap": 0,
+      "glow": 24,
+      "scale": 1.08
+    },
+    "typography": {
+      "display": {
+        "family": "Unbounded",
+        "weights": [
+          500,
+          700
+        ],
+        "use_weight": 700,
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "body": {
+        "family": "Plus Jakarta Sans",
+        "weights": [
+          400,
+          600,
+          700
+        ],
+        "source": "Google Fonts",
+        "license": "OFL-1.1"
+      },
+      "scale": 1.0
+    },
+    "icons": {
+      "set": "phosphor",
+      "name": "Phosphor",
+      "style": "duotone",
+      "package": "@phosphor-icons/core",
+      "version": "2.1.1",
+      "license": "MIT"
+    },
+    "motion": {
+      "preset": "snappy"
+    }
+  },
+  "layout": {
+    "home": {
+      "tile_shape": "rounded",
+      "tile_corner": 0.22,
+      "tile_border_width": 1
+    },
+    "folder_colors": {
+      "fav": [
+        "#FF6FA8",
+        "#F0367F"
+      ],
+      "recent": [
+        "#FFD23F",
+        "#FF9F1C"
+      ],
+      "coop": [
+        "#9BE564",
+        "#2FB45A"
+      ],
+      "inst": [
+        "#5FE0D2",
+        "#17A99C"
+      ]
+    }
+  },
+  "notes": "Colours are #RRGGBB or #RRGGBBAA. accent and focus are gradient stops (135 degrees). tile_corner is the corner radius as a fraction of one grid cell side. focus.width, gap and glow are in dp. glass.tint/rim are per mode (07 has single numbers). on_accent, focus_glow, rim_width, pill_radius, tile_corner and tile_border_width are proposed additions to 07 section 7.2."
+}
