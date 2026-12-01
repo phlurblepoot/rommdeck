@@ -68,15 +68,21 @@ pub fn add(conn: &Connection, path: &str) -> anyhow::Result<RootId> {
 }
 
 /// The folder to install into when the user has not picked one: the default
-/// folder (added, and created on disk, if there are no folders yet); if the
-/// user has folders but not the default one, the first of theirs.
-pub fn ensure_default(conn: &Connection, default_dir: &Path) -> anyhow::Result<RootId> {
+/// folder (added, and created on disk, if there are no usable folders yet);
+/// if the user has usable folders but not the default one, the first of theirs.
+/// `usable` says whether emulators can read a folder: on Android, a folder in
+/// an app's private storage (left by an earlier build) is never chosen.
+pub fn ensure_default(
+    conn: &Connection,
+    default_dir: &Path,
+    usable: &dyn Fn(&Path) -> bool,
+) -> anyhow::Result<RootId> {
     let default = normalize(&default_dir.to_string_lossy());
     if let Some(existing) = find_normalized(conn, &default)? {
         return Ok(existing);
     }
     let roots = list(conn)?;
-    if let Some(first) = roots.first() {
+    if let Some(first) = roots.iter().find(|r| usable(Path::new(&r.path))) {
         return Ok(RootId(first.id));
     }
     if let Err(e) = std::fs::create_dir_all(default_dir) {
@@ -197,6 +203,7 @@ mod tests {
         let id = ensure_default(
             &conn,
             Path::new(r"C:\Users\someone\Documents\RommDeck\Library"),
+            &|_| true,
         )
         .unwrap();
         let roots = list(&conn).unwrap();
@@ -238,15 +245,37 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let default = dir.path().join("RommDeck").join("Library");
         let conn = rd_db::open_in_memory().unwrap();
-        let id = ensure_default(&conn, &default).unwrap();
+        let id = ensure_default(&conn, &default, &|_| true).unwrap();
         assert!(default.is_dir());
-        assert_eq!(ensure_default(&conn, &default).unwrap(), id);
+        assert_eq!(ensure_default(&conn, &default, &|_| true).unwrap(), id);
         assert_eq!(list(&conn).unwrap().len(), 1);
 
         // A user with only their own folder keeps using it.
         let conn = rd_db::open_in_memory().unwrap();
         let sd = add(&conn, "/sd/games").unwrap();
-        assert_eq!(ensure_default(&conn, &default).unwrap(), sd);
+        assert_eq!(ensure_default(&conn, &default, &|_| true).unwrap(), sd);
+    }
+
+    #[test]
+    fn ensure_default_skips_folders_emulators_cannot_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let default = dir.path().join("shared").join("RommDeck").join("Library");
+        let conn = rd_db::open_in_memory().unwrap();
+        // An earlier build used the app's private folder as the default.
+        let private = add(&conn, "/data/user/0/app/app_flutter/RommDeck/Library").unwrap();
+        let usable = |p: &Path| !p.starts_with("/data");
+        let id = ensure_default(&conn, &default, &usable).unwrap();
+        assert_ne!(id, private, "the private folder is never chosen");
+        assert!(default.is_dir());
+        assert_eq!(
+            get(&conn, id).unwrap().unwrap().path,
+            normalize(&default.to_string_lossy())
+        );
+        // A usable folder of the user's own still wins over creating the default.
+        let conn = rd_db::open_in_memory().unwrap();
+        add(&conn, "/data/user/0/app/app_flutter/RommDeck/Library").unwrap();
+        let sd = add(&conn, "/storage/1234-ABCD/Games").unwrap();
+        assert_eq!(ensure_default(&conn, &default, &usable).unwrap(), sd);
     }
 
     #[test]

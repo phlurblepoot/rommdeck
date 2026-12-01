@@ -24,6 +24,8 @@ Future<void> main() async {
   final status = await bridge.start(
     StartConfig(
       dataDir: support.path,
+      // Desktop only: on Android the core installs into shared storage,
+      // because this folder is app-private there and emulators cannot read it.
       defaultLibraryDir: [
         libraryBase,
         'RommDeck',

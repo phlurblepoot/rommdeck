@@ -59,7 +59,9 @@ pub fn download_game(s: &Arc<Shared>, game: GameId, play_when_ready: bool) -> Re
     }
     let policy = install_policy(s, &a, &info)?;
     let root = s.with_db(|c| {
-        roots::ensure_default(c, &s.paths.default_library_dir).map_err(CoreError::from_anyhow)
+        let usable = |p: &std::path::Path| crate::platform::readable_by_emulators(s.os, p);
+        roots::ensure_default(c, &s.paths.default_library_dir, &usable)
+            .map_err(CoreError::from_anyhow)
     })?;
     a.downloads
         .enqueue_game(

@@ -16,7 +16,12 @@ use crate::demo::DemoBackend;
 pub fn paths(config: &StartConfig) -> AppPaths {
     AppPaths {
         data_dir: config.data_dir.clone().into(),
-        default_library_dir: config.default_library_dir.clone().into(),
+        // On Android the core picks shared storage: the UI's suggestion is
+        // app-private there, and emulators cannot read it.
+        default_library_dir: rd_core::platform::default_library_dir(
+            rd_model::Os::current(),
+            std::path::Path::new(&config.default_library_dir),
+        ),
     }
 }
 

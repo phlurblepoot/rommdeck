@@ -2,6 +2,7 @@
 //! credentials, launching, package queries, the host environment and the
 //! default device name.
 
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use rd_emu::host::HostEnv;
@@ -51,6 +52,30 @@ pub fn host_env() -> HostEnv {
         Os::Android => HostEnv::new(Os::Android),
         _ => HostEnv::from_system(),
     }
+}
+
+/// Where games are installed when the user has not picked a folder (design 02
+/// §2.5). On Android that is shared storage, `/storage/emulated/0/RommDeck/Library`:
+/// the folder the UI suggests is app-private there (`getApplicationDocumentsDirectory`
+/// is `/data/user/0/<app>/app_flutter`), and emulators cannot read it.
+/// Elsewhere the suggestion stands.
+pub fn default_library_dir(os: Os, suggested: &Path) -> PathBuf {
+    match (os, HostEnv::new(os).primary_storage) {
+        (Os::Android, Some(storage)) => storage.join("RommDeck").join("Library"),
+        _ => suggested.to_owned(),
+    }
+}
+
+/// Whether other apps, the emulators, can read files under `path`. On
+/// Android they cannot read an app's private folders (`/data/...`) or any
+/// app's folders under `Android/data` and `Android/obb` in shared storage.
+/// Every desktop path counts as readable.
+pub fn readable_by_emulators(os: Os, path: &Path) -> bool {
+    if os != Os::Android {
+        return true;
+    }
+    let p = path.to_string_lossy();
+    !(p.starts_with("/data/") || p.contains("/Android/data/") || p.contains("/Android/obb/"))
 }
 
 /// The device name RomM shows by default (design 02 §2.3): the hardware
@@ -194,6 +219,72 @@ fn android_model() -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn android_installs_into_shared_storage() {
+        let private = Path::new("/data/user/0/dev.rommdeck.app/app_flutter/RommDeck/Library");
+        assert_eq!(
+            default_library_dir(Os::Android, private),
+            Path::new("/storage/emulated/0/RommDeck/Library")
+        );
+        let desktop = Path::new(r"C:\Users\someone\Documents\RommDeck\Library");
+        assert_eq!(default_library_dir(Os::Windows, desktop), desktop);
+        assert_eq!(
+            default_library_dir(Os::Linux, Path::new("/home/someone/RommDeck/Library")),
+            Path::new("/home/someone/RommDeck/Library")
+        );
+    }
+
+    #[test]
+    fn emulators_cannot_read_android_private_folders() {
+        let cases = [
+            (
+                Os::Android,
+                "/storage/emulated/0/RommDeck/Library/snes/Game.zip",
+                true,
+            ),
+            (Os::Android, "/storage/emulated/0/ROMs/snes/Game.sfc", true),
+            (Os::Android, "/storage/1234-ABCD/Games/Game.sfc", true),
+            (
+                Os::Android,
+                "/data/user/0/dev.rommdeck.app/app_flutter/RommDeck/Library/Game.zip",
+                false,
+            ),
+            (
+                Os::Android,
+                "/data/data/dev.rommdeck.app/files/Game.zip",
+                false,
+            ),
+            (
+                Os::Android,
+                "/storage/emulated/0/Android/data/dev.rommdeck.app/files/Game.zip",
+                false,
+            ),
+            (
+                Os::Android,
+                "/storage/emulated/0/Android/obb/dev.rommdeck.app/Game.zip",
+                false,
+            ),
+            (
+                Os::Android,
+                "/storage/emulated/0/Android/media/dev.rommdeck.app/Game.zip",
+                true,
+            ),
+            (
+                Os::Windows,
+                r"C:\Users\someone\AppData\Roaming\Game.zip",
+                true,
+            ),
+            (Os::Linux, "/data/games/Game.zip", true),
+        ];
+        for (os, path, readable) in cases {
+            assert_eq!(
+                readable_by_emulators(os, Path::new(path)),
+                readable,
+                "{os:?} {path}"
+            );
+        }
+    }
 
     #[test]
     fn the_default_device_name_names_the_os() {

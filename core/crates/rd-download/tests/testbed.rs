@@ -149,7 +149,7 @@ async fn setup(server: &ServerUrl, cut: usize) -> Env {
     )
     .unwrap();
     let root_dir = tempfile::tempdir().unwrap();
-    let root = roots::ensure_default(&conn, &root_dir.path().join("Library")).unwrap();
+    let root = roots::ensure_default(&conn, &root_dir.path().join("Library"), &|_| true).unwrap();
     let db: Db = Arc::new(Mutex::new(conn));
     let client = Arc::new(client);
     let media = Arc::new(MediaCache::new(

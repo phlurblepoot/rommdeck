@@ -178,6 +178,7 @@ Later option: RomM pushes a `scan:done` event over Socket.IO, but only to client
   Defaults:
   - Windows: `%USERPROFILE%\RommDeck\Library`.
   - Android: `/storage/emulated/0/RommDeck/Library` (the sideload build has all-files access, see [08](08-platforms.md#android)).
+    The core chooses this itself on Android. A folder other apps cannot read (an app's private storage, or anything under `Android/data` or `Android/obb`) is never used for installs, because emulators could not open the games: RetroArch starts with a black screen. A game an earlier build installed in such a folder does not launch; RommDeck asks the user to download it again.
   - macOS: `~/RommDeck/Library`.
 - **Install record:** game, root, relative path, the list of files (file id, path, size, SHA-1, verified flag), installed date, size, and last played on this device.
   - Paths are relative to the root (absolute for linked installs).

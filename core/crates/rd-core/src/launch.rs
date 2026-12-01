@@ -65,6 +65,20 @@ pub async fn play(s: &Arc<Shared>, game: GameId, skip_sync: bool) -> Result<Play
     let Some(files) = files else {
         return Ok(PlayResult::NeedsDownload);
     };
+    // Builds before the Android fix installed into RommDeck's private folder,
+    // which emulators cannot read: RetroArch then starts with a black screen.
+    if !crate::platform::readable_by_emulators(s.os, &files.rom) {
+        tracing::warn!(
+            game = game.0,
+            "install is in a folder emulators cannot read"
+        );
+        return Ok(PlayResult::Error {
+            message: "Emulators can't open this copy: an earlier RommDeck build saved it in \
+                      RommDeck's private storage. Uninstall it on this page, then download it \
+                      again."
+                .into(),
+        });
+    }
     // 3. BIOS: Milestone 1 does not check (design 04 §4.8 comes later).
     // 4. The plan.
     let Some(emulator) = s.env.emulator(&chosen.player.emulator) else {
