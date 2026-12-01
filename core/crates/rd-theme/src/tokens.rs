@@ -796,7 +796,16 @@ mod tests {
             ("frost", Some("Sora"), Some("Atkinson Hyperlegible"), 600),
             ("daybreak", Some("Fredoka"), Some("Figtree"), 600),
             ("sherbet", Some("Unbounded"), Some("Plus Jakarta Sans"), 700),
-            ("mochi", None, None, 400),
+            ("beacon", Some("Lexend"), Some("Inclusive Sans"), 700),
+            ("folio", Some("Fraunces"), Some("Instrument Sans"), 600),
+            ("marquee", Some("Bungee"), Some("Chivo"), 400),
+            ("amber", Some("VT323"), Some("IBM Plex Sans"), 400),
+            ("moss", Some("Young Serif"), Some("Karla"), 400),
+            ("afterglow", Some("Orbitron"), Some("Exo 2"), 700),
+            ("lagoon", Some("Baloo 2"), Some("Mulish"), 700),
+            ("mochi", Some("Coiny"), Some("Quicksand"), 400),
+            ("graphite", Some("Space Grotesk"), Some("Geist"), 600),
+            ("gumball", Some("Lilita One"), Some("Rubik"), 400),
         ];
         for (id, display, body, weight) in table {
             let t = light(id);
@@ -811,6 +820,14 @@ mod tests {
         }
         assert_eq!(light("sherbet").typography.display_tight, 0.84);
         assert_eq!(light("frost").typography.display_tight, 1.0);
+        // A family RommDeck does not bundle draws with the platform's font.
+        let mut t = theme("frost").clone();
+        t.look.typography.display.as_mut().unwrap().family = "Comic Sans".into();
+        let r = resolve(&t, &UiPreferences::default(), Mode::Light, false);
+        let display = r.typography.display.as_ref().unwrap();
+        assert_eq!((display.family.as_deref(), display.files.len()), (None, 0));
+        assert_eq!(display.requested, "Comic Sans");
+        assert_eq!(r.typography.display_tight, 1.0);
     }
 
     #[test]

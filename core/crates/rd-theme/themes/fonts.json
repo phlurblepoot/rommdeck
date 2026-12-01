@@ -33,6 +33,106 @@
       "files": [{ "asset": "assets/fonts/plus-jakarta-sans/PlusJakartaSans[wght].ttf", "weight": null }],
       "axis": [200, 800],
       "tight_scale": 1.0
+    },
+    "Lexend": {
+      "files": [{ "asset": "assets/fonts/lexend/Lexend[wght].ttf", "weight": null }],
+      "axis": [100, 900],
+      "tight_scale": 1.0
+    },
+    "Inclusive Sans": {
+      "files": [{ "asset": "assets/fonts/inclusive-sans/InclusiveSans[wght].ttf", "weight": null }],
+      "axis": [300, 700],
+      "tight_scale": 1.0
+    },
+    "Fraunces": {
+      "files": [{ "asset": "assets/fonts/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf", "weight": null }],
+      "axis": [100, 900],
+      "tight_scale": 1.0
+    },
+    "Instrument Sans": {
+      "files": [{ "asset": "assets/fonts/instrument-sans/InstrumentSans[wdth,wght].ttf", "weight": null }],
+      "axis": [400, 700],
+      "tight_scale": 1.0
+    },
+    "Bungee": {
+      "files": [{ "asset": "assets/fonts/bungee/Bungee-Regular.ttf", "weight": 400 }],
+      "axis": null,
+      "tight_scale": 0.88
+    },
+    "Chivo": {
+      "files": [{ "asset": "assets/fonts/chivo/Chivo[wght].ttf", "weight": null }],
+      "axis": [100, 900],
+      "tight_scale": 1.0
+    },
+    "VT323": {
+      "files": [{ "asset": "assets/fonts/vt323/VT323-Regular.ttf", "weight": 400 }],
+      "axis": null,
+      "tight_scale": 1.0
+    },
+    "IBM Plex Sans": {
+      "files": [{ "asset": "assets/fonts/ibm-plex-sans/IBMPlexSans[wdth,wght].ttf", "weight": null }],
+      "axis": [100, 700],
+      "tight_scale": 1.0
+    },
+    "Young Serif": {
+      "files": [{ "asset": "assets/fonts/young-serif/YoungSerif-Regular.ttf", "weight": 400 }],
+      "axis": null,
+      "tight_scale": 1.0
+    },
+    "Karla": {
+      "files": [{ "asset": "assets/fonts/karla/Karla[wght].ttf", "weight": null }],
+      "axis": [200, 800],
+      "tight_scale": 1.0
+    },
+    "Orbitron": {
+      "files": [{ "asset": "assets/fonts/orbitron/Orbitron[wght].ttf", "weight": null }],
+      "axis": [400, 900],
+      "tight_scale": 0.94
+    },
+    "Exo 2": {
+      "files": [{ "asset": "assets/fonts/exo-2/Exo2[wght].ttf", "weight": null }],
+      "axis": [100, 900],
+      "tight_scale": 1.0
+    },
+    "Baloo 2": {
+      "files": [{ "asset": "assets/fonts/baloo-2/Baloo2[wght].ttf", "weight": null }],
+      "axis": [400, 800],
+      "tight_scale": 1.0
+    },
+    "Mulish": {
+      "files": [{ "asset": "assets/fonts/mulish/Mulish[wght].ttf", "weight": null }],
+      "axis": [200, 1000],
+      "tight_scale": 1.0
+    },
+    "Coiny": {
+      "files": [{ "asset": "assets/fonts/coiny/Coiny-Regular.ttf", "weight": 400 }],
+      "axis": null,
+      "tight_scale": 1.0
+    },
+    "Quicksand": {
+      "files": [{ "asset": "assets/fonts/quicksand/Quicksand[wght].ttf", "weight": null }],
+      "axis": [300, 700],
+      "tight_scale": 1.0
+    },
+    "Space Grotesk": {
+      "files": [{ "asset": "assets/fonts/space-grotesk/SpaceGrotesk[wght].ttf", "weight": null }],
+      "axis": [300, 700],
+      "tight_scale": 1.0
+    },
+    "Geist": {
+      "files": [{ "asset": "assets/fonts/geist/Geist[wght].ttf", "weight": null }],
+      "axis": [100, 900],
+      "tight_scale": 1.0
+    },
+    "Lilita One": {
+      "files": [{ "asset": "assets/fonts/lilita-one/LilitaOne-Regular.ttf", "weight": 400 }],
+      "axis": null,
+      "tight_scale": 1.0
+    },
+    "Rubik": {
+      "files": [{ "asset": "assets/fonts/rubik/Rubik[wght].ttf", "weight": null }],
+      "axis": [300, 900],
+      "tight_scale": 1.0
     }
   }
 }

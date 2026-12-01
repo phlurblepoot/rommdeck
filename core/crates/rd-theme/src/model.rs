@@ -372,8 +372,8 @@ pub struct TypeStyle {
     pub height: Option<f64>,
 }
 
-/// The interface icon set (05 §5.7). Only Tabler is bundled so far; the
-/// others are recorded for when their sets are added.
+/// The interface icon set (05 §5.7). The app bundles each built-in look's
+/// set and style (`app/assets/icons/`); one it does not draws with Tabler.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IconSet {

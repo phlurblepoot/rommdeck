@@ -89,7 +89,7 @@ Colours are `#RRGGBB` or `#RRGGBBAA`; gradients are lists of colours at 135°; s
 
 - **Built-in themes ship as data from Milestone 2.** The 13 looks the owner chose ([looks/](looks/README.md), Frost the default) are embedded in `rd-theme` as these files, unchanged (`core/crates/rd-theme/themes/builtin/`, checked against `docs/design/looks/` by a test), and laid over RommDeck's defaults (`themes/defaults.json`) like any theme. Adding a look is adding a file.
 - **Fonts** are SIL OFL families, bundled unmodified with their licences and loaded only for the active look (`themes/fonts.json` lists them). A family RommDeck does not bundle draws with the platform's font, so a look can arrive before its fonts.
-- **Icons** are one vocabulary of interface icons, drawn from each look's set as SVG; an icon a set lacks comes from Tabler, the default look's set.
+- **Icons** are one vocabulary of interface icons, drawn from each look's set and style as SVG (only the active look's files load); an icon a set lacks comes from Tabler, the default look's set. A two-tone style (Phosphor duotone) draws its soft layer under the glyph: in the look's accent at half strength when the icon is in a text colour, otherwise (a status colour, text on the accent) in the icon's own colour at the set's soft opacity, so a status keeps its meaning.
 
 ## 7.3 Mixing and precedence
 

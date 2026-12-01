@@ -109,17 +109,31 @@ mod tests {
 
     #[test]
     fn the_built_in_themes_fonts_are_bundled() {
-        for family in [
-            "Sora",
-            "Atkinson Hyperlegible",
-            "Fredoka",
-            "Figtree",
-            "Unbounded",
-            "Plus Jakarta Sans",
-        ] {
-            assert!(bundled(family).is_some(), "{family}");
+        let mut used = std::collections::BTreeSet::new();
+        for info in crate::builtin::themes() {
+            let ty = &crate::builtin::theme(&info.id).unwrap().look.typography;
+            for spec in [&ty.display, &ty.body, &ty.mono].into_iter().flatten() {
+                let family = spec.family.as_str();
+                let font = bundled(family);
+                assert!(font.is_some(), "{}: {family} is not bundled", info.id);
+                // Every weight the look asks for is one the files draw.
+                let font = font.unwrap();
+                for w in &spec.weights {
+                    assert!(
+                        font.available(&[*w]).contains(w),
+                        "{}: {family} has no weight {w}",
+                        info.id
+                    );
+                }
+                used.insert(family);
+            }
         }
-        assert_eq!(bundled("Unbounded").unwrap().tight_scale, 0.84);
+        // Nothing is bundled that no look uses.
+        assert_eq!(used.into_iter().collect::<Vec<_>>(), bundled_families());
+        // (family, tight_scale): the very wide display families shrink.
+        for (family, tight) in [("Unbounded", 0.84), ("Bungee", 0.88), ("Orbitron", 0.94)] {
+            assert_eq!(bundled(family).unwrap().tight_scale, tight, "{family}");
+        }
         assert!(bundled("Comic Sans").is_none());
         let atkinson = bundled("Atkinson Hyperlegible").unwrap();
         assert!(!atkinson.variable());

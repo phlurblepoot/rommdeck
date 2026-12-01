@@ -18,8 +18,17 @@ abstract final class ThemeFonts {
   /// fails to load draws with the platform's font.
   static Future<void> ensure(ThemeTokens tokens, {AssetBundle? bundle}) {
     final t = tokens.typography;
+    return ensureFonts([t.display, t.body, t.mono], bundle: bundle);
+  }
+
+  /// Loads [fonts]; a missing role or a family that is not bundled (no
+  /// `family`) is skipped.
+  static Future<void> ensureFonts(
+    Iterable<FontToken?> fonts, {
+    AssetBundle? bundle,
+  }) {
     return Future.wait([
-      for (final font in [t.display, t.body, t.mono])
+      for (final font in fonts)
         if (font != null && font.family != null)
           _ensure(font, bundle ?? rootBundle),
     ]);

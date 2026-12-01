@@ -94,7 +94,39 @@ flutter:
     - assets/fonts/figtree/
     - assets/fonts/unbounded/
     - assets/fonts/plus-jakarta-sans/
+    - assets/fonts/lexend/
+    - assets/fonts/inclusive-sans/
+    - assets/fonts/fraunces/
+    - assets/fonts/instrument-sans/
+    - assets/fonts/bungee/
+    - assets/fonts/chivo/
+    - assets/fonts/vt323/
+    - assets/fonts/ibm-plex-sans/
+    - assets/fonts/young-serif/
+    - assets/fonts/karla/
+    - assets/fonts/orbitron/
+    - assets/fonts/exo-2/
+    - assets/fonts/baloo-2/
+    - assets/fonts/mulish/
+    - assets/fonts/coiny/
+    - assets/fonts/quicksand/
+    - assets/fonts/space-grotesk/
+    - assets/fonts/geist/
+    - assets/fonts/lilita-one/
+    - assets/fonts/rubik/
     - assets/icons/tabler/
+    - assets/icons/lucide/
+    - assets/icons/phosphor-duotone/
+    - assets/icons/phosphor-bold/
+    - assets/icons/iconoir/
+    - assets/icons/remix-line/
+    - assets/icons/remix-fill/
+    - assets/icons/pixelarticons/
+    - assets/icons/ionicons/
+    - assets/icons/bootstrap/
+    - assets/icons/mingcute-line/
+    - assets/icons/mingcute-fill/
+    - assets/icons/carbon/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

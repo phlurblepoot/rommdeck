@@ -315,7 +315,12 @@ mod tests {
         let info = themes().into_iter().find(|t| t.id == "daybreak").unwrap();
         assert!(info.display_bundled);
         assert_eq!(info.light.background, Color(0xFFFF_F6EE));
-        let mochi = themes().into_iter().find(|t| t.id == "mochi").unwrap();
-        assert!(!mochi.display_bundled, "Mochiy Pop One is not bundled yet");
+        for info in themes() {
+            assert!(
+                info.display_bundled,
+                "{}: {} is not bundled",
+                info.id, info.display_family
+            );
+        }
     }
 }

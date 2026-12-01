@@ -6,4 +6,4 @@ The owner chose them from a style board of RommDeck-original directions on 2026-
 - **Default:** `frost`.
 - **Included:** `daybreak`, `sherbet`, `beacon`, `folio`, `marquee`, `amber`, `moss`, `afterglow`, `lagoon`, `mochi`, `graphite`, `gumball`.
 
-All fonts are SIL Open Font License 1.1 families from Google Fonts. All icon sets are open-licence (MIT, ISC or Apache-2.0); each file names its package and version. The `contrast` figures are WCAG 2 ratios checked when the looks were made: every text pair is AA or better, and `beacon` is AAA throughout.
+All fonts are SIL Open Font License 1.1 families from Google Fonts. All icon sets are open-licence (MIT, ISC or Apache-2.0); each file names its package and version. Remix Icon (`marquee`, `gumball`) is pinned to 4.8.0, its last Apache-2.0 release: from 4.9.0 it ships under the restrictive "Remix Icon License v1.0" (see `NOTICE.md`). The `contrast` figures are WCAG 2 ratios checked when the looks were made: every text pair is AA or better, and `beacon` is AAA throughout.
