@@ -175,16 +175,17 @@ void main() {
   });
 
   test('vocabulary icons travel as IconData and come back', () {
-    // (key, vocabulary icon): the first, a middle one and the last.
+    // (key, vocabulary icon): the first, two in the middle and the last.
     final table = [
       (RdIcons.home, RdIcon.home),
       (RdIcons.heart, RdIcon.heart),
       (RdIcons.refresh, RdIcon.refresh),
+      (RdIcons.menu, RdIcon.menu),
     ];
     for (final (data, icon) in table) {
       expect(rdIconOf(data), icon);
     }
-    expect(RdIcon.values.last, RdIcon.refresh);
+    expect(RdIcon.values.last, RdIcon.menu);
     expect(rdIconOf(Icons.add), isNull, reason: 'Material icons draw as fonts');
   });
 }

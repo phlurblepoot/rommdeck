@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
 import '../nav/nav_text_field.dart';
+import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
 import '../widgets/dialogs.dart';
@@ -34,7 +35,7 @@ class _SetupPanel extends StatelessWidget {
         type: MaterialType.transparency,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(RdSpace.xxl),
-          child: child,
+          child: NavKeepFocusVisible(child: child),
         ),
       ),
     );

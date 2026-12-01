@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 
-/// The glass edge shader (`shaders/glass.frag`), loaded once at start-up.
-/// Without it (widget tests, or a GPU that refuses it) the rim is a plain
-/// stroke and there is no refraction band.
+/// The glass shader (`shaders/glass.frag`), loaded once at start-up: the
+/// top sheen, the rim highlight and the edge refraction. Without it (widget
+/// tests, or a GPU that refuses it) the sheen is a gradient, the rim a plain
+/// stroke, and there is no refraction band.
 abstract final class GlassShader {
   static ui.FragmentProgram? _program;
 
@@ -57,12 +58,19 @@ class GlassPanel extends StatefulWidget {
   State<GlassPanel> createState() => _GlassPanelState();
 }
 
+/// How far down a panel its sheen fades out, as a share of its height.
+const _sheenFraction = 0.35;
+
 class _GlassPanelState extends State<GlassPanel> {
-  ui.FragmentShader? _shader;
+  // One shader instance per pass, as each holds its own uniforms: the sheen
+  // under the content, the rim and refraction over it.
+  ui.FragmentShader? _sheenShader;
+  ui.FragmentShader? _edgeShader;
 
   @override
   void dispose() {
-    _shader?.dispose();
+    _sheenShader?.dispose();
+    _edgeShader?.dispose();
     super.dispose();
   }
 
@@ -89,7 +97,10 @@ class _GlassPanelState extends State<GlassPanel> {
     // page overlay, for one): solid only turns the backdrop filter, the
     // sheen and the shader off.
     final glass = s.glass;
-    if (glass) _shader ??= GlassShader.program?.fragmentShader();
+    if (glass) {
+      _sheenShader ??= GlassShader.program?.fragmentShader();
+      _edgeShader ??= GlassShader.program?.fragmentShader();
+    }
     final filter = ui.ImageFilter.blur(
       sigmaX: glass ? s.blur : 0,
       sigmaY: glass ? s.blur : 0,
@@ -101,9 +112,10 @@ class _GlassPanelState extends State<GlassPanel> {
             ? c.glassRim.withValues(alpha: c.glassRim.a * s.sheen)
             : Colors.transparent,
         radius: radius,
+        shader: glass ? _sheenShader : null,
       ),
       foregroundPainter: _GlassEdge(
-        shader: glass ? _shader : null,
+        shader: glass ? _edgeShader : null,
         radius: radius,
         rimWidth: s.rimWidth,
         refraction: glass ? s.refraction : 0,
@@ -128,38 +140,95 @@ class _GlassPanelState extends State<GlassPanel> {
   }
 }
 
-/// The tint and the soft sheen across the top.
+/// Sets the glass shader's uniforms, in `glass.frag`'s order.
+void _setGlassUniforms(
+  ui.FragmentShader shader, {
+  required Size size,
+  required double radius,
+  required double rimWidth,
+  required double refraction,
+  required Color rim,
+  required Color shade,
+  required Color sheen,
+  required double sheenHeight,
+}) {
+  var i = 0;
+  void f(double v) => shader.setFloat(i++, v);
+  f(size.width);
+  f(size.height);
+  f(radius);
+  f(rimWidth);
+  f(refraction);
+  for (final c in [rim, shade, sheen]) {
+    f(c.r);
+    f(c.g);
+    f(c.b);
+    f(c.a);
+  }
+  f(sheenHeight);
+}
+
+/// The tint and the soft sheen across the top (the shader's sheen pass, or
+/// a gradient without the shader).
 class _GlassFill extends CustomPainter {
   const _GlassFill({
     required this.fill,
     required this.sheen,
     required this.radius,
+    required this.shader,
   });
 
   final Color fill;
   final Color sheen;
   final double radius;
+  final ui.FragmentShader? shader;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
-    canvas.drawRRect(rrect, Paint()..color = fill);
+    final corner = Radius.circular(radius);
     canvas.drawRRect(
-      rrect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [sheen, sheen.withValues(alpha: 0)],
-          stops: const [0, 0.35],
-        ).createShader(rect),
+      RRect.fromRectAndRadius(rect, corner),
+      Paint()..color = fill,
     );
+    if (sheen.a == 0) return;
+    // Only the band the sheen covers is drawn; the panel's clip rounds it.
+    final height = size.height * _sheenFraction;
+    final band = Rect.fromLTWH(0, 0, size.width, height);
+    final shader = this.shader;
+    if (shader == null) {
+      canvas.drawRect(
+        band,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [sheen, sheen.withValues(alpha: 0)],
+          ).createShader(band),
+      );
+      return;
+    }
+    _setGlassUniforms(
+      shader,
+      size: size,
+      radius: radius,
+      rimWidth: 0,
+      refraction: 0,
+      rim: Colors.transparent,
+      shade: Colors.transparent,
+      sheen: sheen,
+      sheenHeight: height,
+    );
+    canvas.drawRect(band, Paint()..shader = shader);
   }
 
   @override
   bool shouldRepaint(_GlassFill old) =>
-      old.fill != fill || old.sheen != sheen || old.radius != radius;
+      old.shader != shader ||
+      old.fill != fill ||
+      old.sheen != sheen ||
+      old.radius != radius;
 }
 
 /// The rim highlight and edge refraction (the shader), or a plain rim.
@@ -199,19 +268,17 @@ class _GlassEdge extends CustomPainter {
       );
       return;
     }
-    var i = 0;
-    void f(double v) => shader.setFloat(i++, v);
-    f(size.width);
-    f(size.height);
-    f(radius);
-    f(rimWidth);
-    f(refraction);
-    for (final c in [rim, shade]) {
-      f(c.r);
-      f(c.g);
-      f(c.b);
-      f(c.a);
-    }
+    _setGlassUniforms(
+      shader,
+      size: size,
+      radius: radius,
+      rimWidth: rimWidth,
+      refraction: refraction,
+      rim: rim,
+      shade: shade,
+      sheen: Colors.transparent,
+      sheenHeight: 1,
+    );
     canvas.drawRect(rect, Paint()..shader = shader);
   }
 

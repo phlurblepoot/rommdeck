@@ -152,9 +152,24 @@ final quickMenuRegistryProvider = Provider<QuickMenuRegistry>((ref) {
 /// Whether the page on screen has a quick menu (for the Select hint).
 final quickMenuAvailableProvider = Provider<bool>((ref) {
   final registry = ref.watch(quickMenuRegistryProvider);
-  void changed() => ref.invalidateSelf();
+  // Pages register while they build and leave while they unmount, when the
+  // widget tree is locked; the answer follows once the frame is done.
+  var live = true;
+  var pending = false;
+  void changed() {
+    if (pending) return;
+    pending = true;
+    Future.microtask(() {
+      pending = false;
+      if (live) ref.invalidateSelf();
+    });
+  }
+
   registry.addListener(changed);
-  ref.onDispose(() => registry.removeListener(changed));
+  ref.onDispose(() {
+    live = false;
+    registry.removeListener(changed);
+  });
   return registry.available;
 });
 

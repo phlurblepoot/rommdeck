@@ -105,6 +105,31 @@ class _NavScopeMarker extends InheritedWidget {
       layer != oldWidget.layer;
 }
 
+/// Keeps the focused item on screen when [child] changes size. Content that
+/// grows after focus landed (a card that appears once a check finishes) can
+/// push the focused button out of its scroll view while the hints still say
+/// what it does; this scrolls it back into view once the frame is done. Wrap
+/// a scroll view's child with it. Only a size change reveals, so scrolling
+/// away by hand is never undone.
+class NavKeepFocusVisible extends StatelessWidget {
+  const NavKeepFocusVisible({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<SizeChangedLayoutNotification>(
+      onNotification: (_) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) NavRoot.of(context).focusedNode?.reveal();
+        });
+        return true;
+      },
+      child: SizeChangedLayoutNotifier(child: child),
+    );
+  }
+}
+
 /// Registers a root command handler (back, tabs, search) while mounted.
 class NavCommandListener extends StatefulWidget {
   const NavCommandListener({

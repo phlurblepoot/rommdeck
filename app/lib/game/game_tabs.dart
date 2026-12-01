@@ -9,8 +9,8 @@ import '../widgets/rd_icon_view.dart';
 enum GameTab {
   info('Info', RdIcons.info),
   saves('Saves', RdIcons.save),
-  activity('Activity', RdIcons.timer),
-  media('Media', RdIcons.layers);
+  activity('Activity', RdIcons.chart),
+  media('Media', RdIcons.image);
 
   const GameTab(this.label, this.icon);
 

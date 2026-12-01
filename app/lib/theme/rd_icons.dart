@@ -273,6 +273,45 @@ enum RdIcon {
 
   /// Reload.
   refresh,
+
+  /// The carousel layout.
+  carousel,
+
+  /// The rows layout.
+  rows,
+
+  /// An image, a screenshot.
+  image,
+
+  /// A video.
+  video,
+
+  /// A chart, activity.
+  chart,
+
+  /// Add.
+  add,
+
+  /// Undo.
+  undo,
+
+  /// Move.
+  move,
+
+  /// Resize.
+  resize,
+
+  /// A wired network.
+  ethernet,
+
+  /// Mobile data.
+  cellular,
+
+  /// Quit RommDeck.
+  quit,
+
+  /// The main menu.
+  menu,
 }
 
 /// The vocabulary as [IconData], so an icon travels through any
@@ -387,6 +426,19 @@ abstract final class RdIcons {
   static const IconData layers = IconData(0xF0057, fontFamily: fontFamily);
   static const IconData drop = IconData(0xF0058, fontFamily: fontFamily);
   static const IconData refresh = IconData(0xF0059, fontFamily: fontFamily);
+  static const IconData carousel = IconData(0xF005A, fontFamily: fontFamily);
+  static const IconData rows = IconData(0xF005B, fontFamily: fontFamily);
+  static const IconData image = IconData(0xF005C, fontFamily: fontFamily);
+  static const IconData video = IconData(0xF005D, fontFamily: fontFamily);
+  static const IconData chart = IconData(0xF005E, fontFamily: fontFamily);
+  static const IconData add = IconData(0xF005F, fontFamily: fontFamily);
+  static const IconData undo = IconData(0xF0060, fontFamily: fontFamily);
+  static const IconData move = IconData(0xF0061, fontFamily: fontFamily);
+  static const IconData resize = IconData(0xF0062, fontFamily: fontFamily);
+  static const IconData ethernet = IconData(0xF0063, fontFamily: fontFamily);
+  static const IconData cellular = IconData(0xF0064, fontFamily: fontFamily);
+  static const IconData quit = IconData(0xF0065, fontFamily: fontFamily);
+  static const IconData menu = IconData(0xF0066, fontFamily: fontFamily);
 }
 
 /// The bundled subsets (`assets/icons/<subset>/`) by a look's icon
@@ -497,6 +549,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
   'lucide': {
     RdIcon.home,
@@ -589,6 +654,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
   'phosphor-duotone': {
     RdIcon.home,
@@ -681,6 +759,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
   'phosphor-bold': {
     RdIcon.home,
@@ -773,6 +864,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
   'iconoir': {
     RdIcon.home,
@@ -864,6 +968,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
   'remix-line': {
     RdIcon.home,
@@ -956,6 +1073,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
   'remix-fill': {
     RdIcon.home,
@@ -1048,6 +1178,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
   'pixelarticons': {
     RdIcon.home,
@@ -1138,6 +1281,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
   'ionicons': {
     RdIcon.home,
@@ -1229,6 +1385,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
   'bootstrap': {
     RdIcon.home,
@@ -1321,6 +1490,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
   'mingcute-line': {
     RdIcon.home,
@@ -1413,6 +1595,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
   'mingcute-fill': {
     RdIcon.home,
@@ -1505,6 +1700,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
   'carbon': {
     RdIcon.home,
@@ -1597,6 +1805,19 @@ const Map<String, Set<RdIcon>> kIconSubsets = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
 };
 
@@ -1688,6 +1909,19 @@ const Map<String, Set<RdIcon>> kIconSoftLayers = {
     RdIcon.layers,
     RdIcon.drop,
     RdIcon.refresh,
+    RdIcon.carousel,
+    RdIcon.rows,
+    RdIcon.image,
+    RdIcon.video,
+    RdIcon.chart,
+    RdIcon.add,
+    RdIcon.undo,
+    RdIcon.move,
+    RdIcon.resize,
+    RdIcon.ethernet,
+    RdIcon.cellular,
+    RdIcon.quit,
+    RdIcon.menu,
   },
 };
 

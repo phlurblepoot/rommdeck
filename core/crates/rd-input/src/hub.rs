@@ -10,7 +10,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use crate::clock::{Clock, SystemClock};
-use crate::controller::{ActiveController, Controllers, PadInfo};
+use crate::controller::{ActiveController, Controllers, PadInfo, family_of};
 use crate::mapper::Mapper;
 use crate::{ButtonLayout, NavAction, PadEvent};
 
@@ -95,9 +95,21 @@ impl Hub {
 
     /// What a backend knows about a pad (any time, before or after it
     /// connects). A change of the active controller is delivered from the
-    /// hub thread.
+    /// hub thread. Each pad's identity is logged once, so a device's
+    /// built-in pad can be added to the family rules from a log.
     pub fn identify(&self, device: u32, info: PadInfo) {
         let mut state = lock(&self.shared.state);
+        if !state.controllers.knows(device, &info) {
+            tracing::info!(
+                device,
+                vendor = format_args!("{:04x}", info.vendor_id),
+                product = format_args!("{:04x}", info.product_id),
+                name = %info.name,
+                kind = ?info.kind,
+                family = ?family_of(&info),
+                "controller identified"
+            );
+        }
         if let Some(active) = state.controllers.identify(device, info) {
             state.controller_changed = Some(active);
             self.ensure_thread(&mut state);

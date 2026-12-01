@@ -13,6 +13,7 @@ import '../onboarding/welcome_step.dart';
 import '../shell/background.dart';
 import '../shell/bottom_bar.dart';
 import '../shell/toasts.dart';
+import '../theme/frame_times.dart';
 import '../theme/tokens.dart';
 import '../widgets/glass.dart';
 
@@ -67,6 +68,10 @@ class OnboardingPage extends ConsumerWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
+            FramePageLabel(
+              label: 'onboarding/${step.name}',
+              child: const SizedBox.shrink(),
+            ),
             const ShellBackground(),
             SafeArea(
               child: Column(
@@ -75,20 +80,26 @@ class OnboardingPage extends ConsumerWidget {
                     child: Center(
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(RdSpace.xl),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 860),
-                          child: GlassPanel(
-                            padding: const EdgeInsets.all(RdSpace.xxl),
-                            child: AnimatedSwitcher(
-                              duration: context.motion.medium,
-                              layoutBuilder: (current, previous) => Stack(
-                                alignment: Alignment.topCenter,
-                                children: [...previous, ?current],
-                              ),
-                              child: NavScope(
-                                key: ValueKey('${step.name}/${state.useToken}'),
-                                scopeId: 'onboarding/${step.name}',
-                                child: content,
+                        // A step that grows (the RetroArch card arriving)
+                        // must not push the focused action off screen.
+                        child: NavKeepFocusVisible(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 860),
+                            child: GlassPanel(
+                              padding: const EdgeInsets.all(RdSpace.xxl),
+                              child: AnimatedSwitcher(
+                                duration: context.motion.medium,
+                                layoutBuilder: (current, previous) => Stack(
+                                  alignment: Alignment.topCenter,
+                                  children: [...previous, ?current],
+                                ),
+                                child: NavScope(
+                                  key: ValueKey(
+                                    '${step.name}/${state.useToken}',
+                                  ),
+                                  scopeId: 'onboarding/${step.name}',
+                                  child: content,
+                                ),
                               ),
                             ),
                           ),

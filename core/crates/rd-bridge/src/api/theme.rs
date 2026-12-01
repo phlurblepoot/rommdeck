@@ -6,8 +6,11 @@
 //! Colours are `0xAARRGGBB` (Flutter's `Color(int)`); durations are
 //! milliseconds with the global motion speed already applied.
 
+use std::sync::{LazyLock, Mutex, PoisonError};
+
 use anyhow::Result;
 use rd_core::appearance::{Appearance, BenchmarkRecord, PerformanceStatus as CoreStatus};
+use rd_theme::frames::{Frame, FrameSummary, PageMeter, PageReport};
 use rd_theme::model::{
     ButtonHints, FocusStyle, HeroStyle, Material, Mode, Spring, TabBarPosition, TileShape,
 };
@@ -441,6 +444,109 @@ pub fn builtin_themes() -> Vec<ThemeInfo> {
 #[flutter_rust_bridge::frb(sync)]
 pub fn frame_window_size() -> u32 {
     rd_theme::perf::WINDOW_FRAMES as u32
+}
+
+// ---------- Frame-time measurement (09 §9.6 item 12) ----------
+
+/// Frames Flutter drew on one page (its `FrameTiming`s), while frame-time
+/// measurement is on. The lists are parallel: one entry per frame.
+#[derive(Debug, Clone)]
+pub struct PageFrames {
+    /// The page, as the UI names it: its kind and layout (`home`,
+    /// `games/carousel`), never an address or a game's name.
+    pub page: String,
+    pub build_us: Vec<u32>,
+    pub raster_us: Vec<u32>,
+    /// When each frame's vsync started, in the engine's clock (µs).
+    pub vsync_us: Vec<i64>,
+    pub refresh_hz: f64,
+}
+
+/// A stretch of frames on one page (`rd_theme::frames::FrameSummary`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FrameTimesSummary {
+    pub frames: u32,
+    /// One refresh interval of the display.
+    pub budget_us: u32,
+    pub p50_us: u32,
+    pub p90_us: u32,
+    pub p99_us: u32,
+    pub worst_us: u32,
+    pub build_p99_us: u32,
+    pub raster_p99_us: u32,
+    /// Frames over the display's budget, in percent.
+    pub over_budget_percent: f64,
+    /// The 99th percentile is at 60 fps or better (the M2 acceptance target).
+    pub meets_target: bool,
+}
+
+/// The frame-time overlay's numbers: the page's latest frames and its
+/// whole visit.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LiveFrameTimes {
+    pub page: String,
+    pub refresh_hz: f64,
+    pub now: FrameTimesSummary,
+    pub visit: FrameTimesSummary,
+}
+
+static FRAME_METER: LazyLock<Mutex<PageMeter>> = LazyLock::new(Mutex::default);
+
+fn log_frame_report(report: &PageReport) {
+    tracing::info!("frame times: {}", report.log_line());
+}
+
+/// Records frames drawn on a page and returns the overlay's numbers.
+/// Leaving a page, or 10 s of frames on one, logs a line at info level
+/// (`rd_theme::frames`). Pure bookkeeping: cheap enough for every batch.
+#[flutter_rust_bridge::frb(sync)]
+pub fn record_page_frames(frames: PageFrames) -> Option<LiveFrameTimes> {
+    let batch: Vec<Frame> = frames
+        .build_us
+        .iter()
+        .zip(&frames.raster_us)
+        .zip(&frames.vsync_us)
+        .map(|((&build_us, &raster_us), &vsync)| Frame {
+            build_us,
+            raster_us,
+            vsync_us: u64::try_from(vsync).unwrap_or(0),
+        })
+        .collect();
+    let mut meter = FRAME_METER.lock().unwrap_or_else(PoisonError::into_inner);
+    for report in meter.add(&frames.page, &batch, frames.refresh_hz) {
+        log_frame_report(&report);
+    }
+    meter.live().map(|l| LiveFrameTimes {
+        page: l.page,
+        refresh_hz: l.refresh_hz,
+        now: frame_summary_dto(&l.now),
+        visit: frame_summary_dto(&l.visit),
+    })
+}
+
+/// The page was left with no frames after it (the app went to the
+/// background, or measurement was turned off): log its visit now.
+#[flutter_rust_bridge::frb(sync)]
+pub fn end_page_frames() {
+    let mut meter = FRAME_METER.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(report) = meter.leave() {
+        log_frame_report(&report);
+    }
+}
+
+fn frame_summary_dto(s: &FrameSummary) -> FrameTimesSummary {
+    FrameTimesSummary {
+        frames: s.frames,
+        budget_us: s.budget_us,
+        p50_us: s.p50_us,
+        p90_us: s.p90_us,
+        p99_us: s.p99_us,
+        worst_us: s.worst_us,
+        build_p99_us: s.build_p99_us,
+        raster_p99_us: s.raster_p99_us,
+        over_budget_percent: s.over_budget_percent(),
+        meets_target: s.meets_target(),
+    }
 }
 
 // ---------- Functions ----------

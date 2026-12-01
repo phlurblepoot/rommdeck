@@ -22,7 +22,7 @@ enum MainMenuItem {
   search('Search', RdIcons.search),
   help('Help and about', RdIcons.help),
   signOut('Sign out', RdIcons.logout),
-  quit('Quit RommDeck', RdIcons.close);
+  quit('Quit RommDeck', RdIcons.quit);
 
   const MainMenuItem(this.label, this.icon);
 
@@ -42,7 +42,7 @@ Future<Object?> showMainMenu(BuildContext context, {bool? quit}) =>
       scopeId: 'panel/main-menu',
       side: PanelSide.center,
       title: 'RommDeck',
-      icon: RdIcons.apps,
+      icon: RdIcons.menu,
       maxWidth: 420,
       builder: (context, close) =>
           MainMenu(onChoose: close, showQuit: quit ?? canQuit),

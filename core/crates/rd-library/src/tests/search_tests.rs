@@ -410,8 +410,9 @@ fn synthetic(conn: &mut Connection, n: i64) {
 }
 
 /// Design 05 §5.9: search stays instant on a 30,000-game mirror. The
-/// budget is generous because tests run unoptimised (SQLite included);
-/// the timings print with `--nocapture`.
+/// budget is generous because tests run RommDeck's code unoptimised (SQLite
+/// itself is optimised in debug builds too: `core/Cargo.toml`); the timings
+/// print with `--nocapture`.
 #[test]
 fn search_is_instant_on_thirty_thousand_games() {
     let db = db();

@@ -443,42 +443,21 @@ class NetworkIcon extends StatelessWidget {
         size: 18,
         color: c.danger,
       ),
-      NetworkKind.cellular => CustomPaint(
-        size: const Size.square(18),
-        painter: _SignalBars(c.text),
+      NetworkKind.cellular => RdIconView(
+        RdIcons.cellular,
+        size: 18,
+        color: c.text,
       ),
-      NetworkKind.ethernet ||
+      NetworkKind.ethernet => RdIconView(
+        RdIcons.ethernet,
+        size: 18,
+        color: c.text,
+      ),
       NetworkKind.other ||
       NetworkKind.unknown => RdIconView(RdIcons.link, size: 18, color: c.text),
     };
     return Semantics(label: label, child: icon);
   }
-}
-
-/// Mobile data: four rising bars (RommDeck's own drawing).
-class _SignalBars extends CustomPainter {
-  const _SignalBars(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    final w = size.width / 7;
-    for (var i = 0; i < 4; i++) {
-      final h = size.height * (0.35 + 0.65 * i / 3);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(i * w * 1.9, size.height - h, w, h),
-          Radius.circular(w / 2),
-        ),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SignalBars old) => old.color != color;
 }
 
 /// The battery's level, and whether it charges.

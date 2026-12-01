@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1671821533;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -988880539;
 
 // Section: executor
 
@@ -647,6 +647,37 @@ fn wire__crate__api__app__downloads_impl(
                     .await,
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__theme__end_page_frames_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "end_page_frames",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::theme::end_page_frames();
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -2052,6 +2083,36 @@ fn wire__crate__api__theme__record_benchmark_impl(
                     .await,
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__theme__record_page_frames_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "record_page_frames",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_frames = <crate::api::theme::PageFrames>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::theme::record_page_frames(api_frames))?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -3661,6 +3722,34 @@ impl SseDecode for crate::api::theme::FrameSample {
     }
 }
 
+impl SseDecode for crate::api::theme::FrameTimesSummary {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_frames = <u32>::sse_decode(deserializer);
+        let mut var_budgetUs = <u32>::sse_decode(deserializer);
+        let mut var_p50Us = <u32>::sse_decode(deserializer);
+        let mut var_p90Us = <u32>::sse_decode(deserializer);
+        let mut var_p99Us = <u32>::sse_decode(deserializer);
+        let mut var_worstUs = <u32>::sse_decode(deserializer);
+        let mut var_buildP99Us = <u32>::sse_decode(deserializer);
+        let mut var_rasterP99Us = <u32>::sse_decode(deserializer);
+        let mut var_overBudgetPercent = <f64>::sse_decode(deserializer);
+        let mut var_meetsTarget = <bool>::sse_decode(deserializer);
+        return crate::api::theme::FrameTimesSummary {
+            frames: var_frames,
+            budget_us: var_budgetUs,
+            p50_us: var_p50Us,
+            p90_us: var_p90Us,
+            p99_us: var_p99Us,
+            worst_us: var_worstUs,
+            build_p99_us: var_buildP99Us,
+            raster_p99_us: var_rasterP99Us,
+            over_budget_percent: var_overBudgetPercent,
+            meets_target: var_meetsTarget,
+        };
+    }
+}
+
 impl SseDecode for crate::api::game::GameActivity {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5053,6 +5142,22 @@ impl SseDecode for Vec<crate::api::game::WeekPlaytime> {
     }
 }
 
+impl SseDecode for crate::api::theme::LiveFrameTimes {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_page = <String>::sse_decode(deserializer);
+        let mut var_refreshHz = <f64>::sse_decode(deserializer);
+        let mut var_now = <crate::api::theme::FrameTimesSummary>::sse_decode(deserializer);
+        let mut var_visit = <crate::api::theme::FrameTimesSummary>::sse_decode(deserializer);
+        return crate::api::theme::LiveFrameTimes {
+            page: var_page,
+            refresh_hz: var_refreshHz,
+            now: var_now,
+            visit: var_visit,
+        };
+    }
+}
+
 impl SseDecode for crate::api::theme::MotionTokens {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5322,6 +5427,19 @@ impl SseDecode for Option<crate::api::library::LibraryJump> {
     }
 }
 
+impl SseDecode for Option<crate::api::theme::LiveFrameTimes> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::theme::LiveFrameTimes>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::setup::OnboardingStep> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5400,6 +5518,24 @@ impl SseDecode for Option<u64> {
         } else {
             return None;
         }
+    }
+}
+
+impl SseDecode for crate::api::theme::PageFrames {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_page = <String>::sse_decode(deserializer);
+        let mut var_buildUs = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_rasterUs = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_vsyncUs = <Vec<i64>>::sse_decode(deserializer);
+        let mut var_refreshHz = <f64>::sse_decode(deserializer);
+        return crate::api::theme::PageFrames {
+            page: var_page,
+            build_us: var_buildUs,
+            raster_us: var_rasterUs,
+            vsync_us: var_vsyncUs,
+            refresh_hz: var_refreshHz,
+        };
     }
 }
 
@@ -6625,82 +6761,82 @@ fn pde_ffi_dispatcher_primary_impl(
         15 => wire__crate__api__app__download_pause_impl(port, ptr, rust_vec_len, data_len),
         16 => wire__crate__api__app__download_resume_impl(port, ptr, rust_vec_len, data_len),
         17 => wire__crate__api__app__downloads_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__app__export_diagnostics_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__game__export_save_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__setup__first_sync_status_impl(port, ptr, rust_vec_len, data_len),
-        22 => {
+        19 => wire__crate__api__app__export_diagnostics_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__game__export_save_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__setup__first_sync_status_impl(port, ptr, rust_vec_len, data_len),
+        23 => {
             wire__crate__api__downloads__free_up_candidates_impl(port, ptr, rust_vec_len, data_len)
         }
-        23 => wire__crate__api__game__game_activity_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__app__game_detail_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__game__game_facts_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__library__game_summary_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__home__home_add_options_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__home__home_edit_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__home__home_layout_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__home__home_reset_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__home__home_set_scroll_mode_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__home__home_set_zoom_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__home__home_undo_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__app__init_app_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__library__library_folders_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__library__library_jump_index_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__app__library_page_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__app__library_refresh_impl(port, ptr, rust_vec_len, data_len),
-        41 => {
+        24 => wire__crate__api__game__game_activity_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__app__game_detail_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__game__game_facts_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__library__game_summary_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__home__home_add_options_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__home__home_edit_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__home__home_layout_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__home__home_reset_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__home__home_set_scroll_mode_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__home__home_set_zoom_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__home__home_undo_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__app__init_app_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__library__library_folders_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__library__library_jump_index_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__app__library_page_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__app__library_refresh_impl(port, ptr, rust_vec_len, data_len),
+        42 => {
             wire__crate__api__setup__library_root_proposal_impl(port, ptr, rust_vec_len, data_len)
         }
-        42 => wire__crate__api__library__library_rows_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__setup__onboarding_finish_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__setup__onboarding_status_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__setup__pair_cancel_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__app__pair_check_server_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__app__pair_poll_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__app__pair_start_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__app__pair_with_token_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__app__pending_conflicts_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__theme__performance_status_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__game__pin_save_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__app__platforms_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__app__play_game_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__theme__record_benchmark_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__setup__rename_device_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__theme__report_frame_times_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__app__rescan_emulators_impl(port, ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__app__resolve_conflict_impl(port, ptr, rust_vec_len, data_len),
-        61 => {
+        43 => wire__crate__api__library__library_rows_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__setup__onboarding_finish_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__setup__onboarding_status_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__setup__pair_cancel_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__app__pair_check_server_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__app__pair_poll_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__app__pair_start_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__app__pair_with_token_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__app__pending_conflicts_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__theme__performance_status_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__game__pin_save_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__app__platforms_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__app__play_game_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__theme__record_benchmark_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__setup__rename_device_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__theme__report_frame_times_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__app__rescan_emulators_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__app__resolve_conflict_impl(port, ptr, rust_vec_len, data_len),
+        63 => {
             wire__crate__api__shell__resolve_sync_conflict_impl(port, ptr, rust_vec_len, data_len)
         }
-        62 => wire__crate__api__game__restore_save_impl(port, ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__setup__retroarch_check_impl(port, ptr, rust_vec_len, data_len),
-        64 => {
+        64 => wire__crate__api__game__restore_save_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__setup__retroarch_check_impl(port, ptr, rust_vec_len, data_len),
+        66 => {
             wire__crate__api__setup__retroarch_confirm_saves_impl(port, ptr, rust_vec_len, data_len)
         }
-        65 => wire__crate__api__game__save_history_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__search__search_impl(port, ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__search__search_clear_recent_impl(port, ptr, rust_vec_len, data_len),
-        68 => wire__crate__api__search__search_recent_impl(port, ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__search__search_remember_impl(port, ptr, rust_vec_len, data_len),
-        70 => wire__crate__api__setup__set_default_library_root_impl(
+        67 => wire__crate__api__game__save_history_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__search__search_impl(port, ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__search__search_clear_recent_impl(port, ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__search__search_recent_impl(port, ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__search__search_remember_impl(port, ptr, rust_vec_len, data_len),
+        72 => wire__crate__api__setup__set_default_library_root_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        71 => wire__crate__api__app__set_emulator_location_impl(port, ptr, rust_vec_len, data_len),
-        72 => wire__crate__api__app__set_favorite_impl(port, ptr, rust_vec_len, data_len),
-        73 => wire__crate__api__theme__set_page_layout_impl(port, ptr, rust_vec_len, data_len),
-        74 => wire__crate__api__theme__set_ui_preferences_impl(port, ptr, rust_vec_len, data_len),
-        75 => wire__crate__api__app__settings_impl(port, ptr, rust_vec_len, data_len),
-        76 => wire__crate__api__app__sign_out_impl(port, ptr, rust_vec_len, data_len),
-        77 => wire__crate__api__downloads__storage_overview_impl(port, ptr, rust_vec_len, data_len),
-        78 => wire__crate__api__shell__sync_now_impl(port, ptr, rust_vec_len, data_len),
-        79 => wire__crate__api__shell__sync_overview_impl(port, ptr, rust_vec_len, data_len),
-        80 => wire__crate__api__theme__theme_tokens_impl(port, ptr, rust_vec_len, data_len),
-        81 => wire__crate__api__theme__ui_preferences_impl(port, ptr, rust_vec_len, data_len),
-        82 => wire__crate__api__app__uninstall_game_impl(port, ptr, rust_vec_len, data_len),
-        83 => wire__crate__api__downloads__uninstall_games_impl(port, ptr, rust_vec_len, data_len),
-        84 => wire__crate__api__setup__use_library_root_impl(port, ptr, rust_vec_len, data_len),
+        73 => wire__crate__api__app__set_emulator_location_impl(port, ptr, rust_vec_len, data_len),
+        74 => wire__crate__api__app__set_favorite_impl(port, ptr, rust_vec_len, data_len),
+        75 => wire__crate__api__theme__set_page_layout_impl(port, ptr, rust_vec_len, data_len),
+        76 => wire__crate__api__theme__set_ui_preferences_impl(port, ptr, rust_vec_len, data_len),
+        77 => wire__crate__api__app__settings_impl(port, ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__app__sign_out_impl(port, ptr, rust_vec_len, data_len),
+        79 => wire__crate__api__downloads__storage_overview_impl(port, ptr, rust_vec_len, data_len),
+        80 => wire__crate__api__shell__sync_now_impl(port, ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__shell__sync_overview_impl(port, ptr, rust_vec_len, data_len),
+        82 => wire__crate__api__theme__theme_tokens_impl(port, ptr, rust_vec_len, data_len),
+        83 => wire__crate__api__theme__ui_preferences_impl(port, ptr, rust_vec_len, data_len),
+        84 => wire__crate__api__app__uninstall_game_impl(port, ptr, rust_vec_len, data_len),
+        85 => wire__crate__api__downloads__uninstall_games_impl(port, ptr, rust_vec_len, data_len),
+        86 => wire__crate__api__setup__use_library_root_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6716,11 +6852,13 @@ fn pde_ffi_dispatcher_sync_impl(
         6 => wire__crate__api__theme__builtin_themes_impl(ptr, rust_vec_len, data_len),
         7 => wire__crate__api__shell__button_glyphs_impl(ptr, rust_vec_len, data_len),
         9 => wire__crate__api__shell__controller_status_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__theme__frame_window_size_impl(ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__home__home_size_class_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__library__library_jump_from_impl(ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__setup__onboarding_steps_impl(ptr, rust_vec_len, data_len),
-        85 => wire__crate__api__shell__visible_hints_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__theme__end_page_frames_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__theme__frame_window_size_impl(ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__home__home_size_class_impl(ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__library__library_jump_from_impl(ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__setup__onboarding_steps_impl(ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__theme__record_page_frames_impl(ptr, rust_vec_len, data_len),
+        87 => wire__crate__api__shell__visible_hints_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -7344,6 +7482,35 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::FrameSample>
     for crate::api::theme::FrameSample
 {
     fn into_into_dart(self) -> crate::api::theme::FrameSample {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::FrameTimesSummary {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.frames.into_into_dart().into_dart(),
+            self.budget_us.into_into_dart().into_dart(),
+            self.p50_us.into_into_dart().into_dart(),
+            self.p90_us.into_into_dart().into_dart(),
+            self.p99_us.into_into_dart().into_dart(),
+            self.worst_us.into_into_dart().into_dart(),
+            self.build_p99_us.into_into_dart().into_dart(),
+            self.raster_p99_us.into_into_dart().into_dart(),
+            self.over_budget_percent.into_into_dart().into_dart(),
+            self.meets_target.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::FrameTimesSummary
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::FrameTimesSummary>
+    for crate::api::theme::FrameTimesSummary
+{
+    fn into_into_dart(self) -> crate::api::theme::FrameTimesSummary {
         self
     }
 }
@@ -8433,6 +8600,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::LibrarySort>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::LiveFrameTimes {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.page.into_into_dart().into_dart(),
+            self.refresh_hz.into_into_dart().into_dart(),
+            self.now.into_into_dart().into_dart(),
+            self.visit.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::theme::LiveFrameTimes
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::LiveFrameTimes>
+    for crate::api::theme::LiveFrameTimes
+{
+    fn into_into_dart(self) -> crate::api::theme::LiveFrameTimes {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::theme::MotionTokens {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -8585,6 +8775,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::setup::OnboardingStep>
     for crate::api::setup::OnboardingStep
 {
     fn into_into_dart(self) -> crate::api::setup::OnboardingStep {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::theme::PageFrames {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.page.into_into_dart().into_dart(),
+            self.build_us.into_into_dart().into_dart(),
+            self.raster_us.into_into_dart().into_dart(),
+            self.vsync_us.into_into_dart().into_dart(),
+            self.refresh_hz.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::theme::PageFrames {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::theme::PageFrames>
+    for crate::api::theme::PageFrames
+{
+    fn into_into_dart(self) -> crate::api::theme::PageFrames {
         self
     }
 }
@@ -10431,6 +10642,22 @@ impl SseEncode for crate::api::theme::FrameSample {
     }
 }
 
+impl SseEncode for crate::api::theme::FrameTimesSummary {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.frames, serializer);
+        <u32>::sse_encode(self.budget_us, serializer);
+        <u32>::sse_encode(self.p50_us, serializer);
+        <u32>::sse_encode(self.p90_us, serializer);
+        <u32>::sse_encode(self.p99_us, serializer);
+        <u32>::sse_encode(self.worst_us, serializer);
+        <u32>::sse_encode(self.build_p99_us, serializer);
+        <u32>::sse_encode(self.raster_p99_us, serializer);
+        <f64>::sse_encode(self.over_budget_percent, serializer);
+        <bool>::sse_encode(self.meets_target, serializer);
+    }
+}
+
 impl SseEncode for crate::api::game::GameActivity {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -11537,6 +11764,16 @@ impl SseEncode for Vec<crate::api::game::WeekPlaytime> {
     }
 }
 
+impl SseEncode for crate::api::theme::LiveFrameTimes {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.page, serializer);
+        <f64>::sse_encode(self.refresh_hz, serializer);
+        <crate::api::theme::FrameTimesSummary>::sse_encode(self.now, serializer);
+        <crate::api::theme::FrameTimesSummary>::sse_encode(self.visit, serializer);
+    }
+}
+
 impl SseEncode for crate::api::theme::MotionTokens {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -11790,6 +12027,16 @@ impl SseEncode for Option<crate::api::library::LibraryJump> {
     }
 }
 
+impl SseEncode for Option<crate::api::theme::LiveFrameTimes> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::theme::LiveFrameTimes>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::setup::OnboardingStep> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -11857,6 +12104,17 @@ impl SseEncode for Option<u64> {
         if let Some(value) = self {
             <u64>::sse_encode(value, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::api::theme::PageFrames {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.page, serializer);
+        <Vec<u32>>::sse_encode(self.build_us, serializer);
+        <Vec<u32>>::sse_encode(self.raster_us, serializer);
+        <Vec<i64>>::sse_encode(self.vsync_us, serializer);
+        <f64>::sse_encode(self.refresh_hz, serializer);
     }
 }
 

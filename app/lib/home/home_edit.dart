@@ -57,14 +57,14 @@ class HomeEditBar extends ConsumerWidget {
             id: 'home-edit:add',
             group: homeEditGroup,
             label: 'Add tile',
-            icon: Icons.add_rounded,
+            icon: RdIcons.add,
             onPressed: () => showHomeAddPicker(context, near: near?.call()),
           ),
           RdButton(
             id: 'home-edit:undo',
             group: homeEditGroup,
             label: 'Undo',
-            icon: Icons.undo_rounded,
+            icon: RdIcons.undo,
             onPressed: layout.canUndo ? home.undo : null,
           ),
           RdButton(
@@ -221,12 +221,12 @@ Future<void> showHomeTileEditMenu(
     context,
     title: tileName(tile.tile, tile.content),
     items: [
-      ('move', 'Move', Icons.open_with_rounded, () => home.grab(tile.id)),
+      ('move', 'Move', RdIcons.move, () => home.grab(tile.id)),
       if (next != null)
         (
           'resize',
           'Make it ${sizeLabel(next)}',
-          Icons.aspect_ratio_rounded,
+          RdIcons.resize,
           () => home.resize(tile),
         ),
       (
@@ -238,7 +238,7 @@ Future<void> showHomeTileEditMenu(
       (
         'add-here',
         'Add a tile here',
-        Icons.add_rounded,
+        RdIcons.add,
         () => showHomeAddPicker(
           context,
           near: HomeCell(col: tile.col, row: tile.row),
@@ -353,7 +353,7 @@ class _AddPickerState extends ConsumerState<_AddPicker> {
   Widget build(BuildContext context) {
     return RdDialogBody(
       title: 'Add to Home',
-      icon: Icons.add_rounded,
+      icon: RdIcons.add,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

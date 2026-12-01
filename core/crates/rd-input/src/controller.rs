@@ -70,6 +70,17 @@ const VALVE: u16 = 0x28de;
 
 /// Name fragments (lower case), checked in this order after the type and
 /// the vendor: third-party pads usually say whose layout they copy.
+///
+/// TODO(thor): the AYN Thor's built-in pad is not recognised yet, so its
+/// hints show button positions (Generic). Neither its Android input-device
+/// name nor its vendor and product ids could be verified from public
+/// sources (AYN publishes none; ROCKNIX's Thor page describes the face
+/// buttons by position only, with A on the east, which is not a verified
+/// statement of the printed labels). On the device round, read the
+/// "controller identified" log line (`adb logcat -s RommDeckCore`), check
+/// the printed labels and their positions on the unit, and add the name or
+/// the vendor id here with the matching family, plus a row in
+/// `families_from_type_vendor_and_name`.
 const NAME_HINTS: &[(&str, ControllerFamily)] = &[
     ("xbox", ControllerFamily::Xbox),
     ("x-box", ControllerFamily::Xbox),
@@ -151,6 +162,11 @@ impl Controllers {
                 }
             }
         }
+    }
+
+    /// Whether `device` is already recorded with exactly `info`.
+    pub fn knows(&self, device: u32, info: &PadInfo) -> bool {
+        self.infos.get(&device) == Some(info)
     }
 
     /// Records what a backend knows about `device`. Returns the new active
@@ -349,6 +365,21 @@ mod tests {
         );
         // Unknown devices leaving change nothing.
         assert_eq!(c.event(&PadEvent::Disconnected { device: 9 }), None);
+    }
+
+    #[test]
+    fn a_pad_is_known_once_identified_with_the_same_description() {
+        let mut c = Controllers::default();
+        let ds = pad(0x054c, 0x0ce6, "DualSense", PadKind::Ps5);
+        // (description given, known before identify)
+        let table = [(ds.clone(), false), (ds.clone(), true)];
+        for (info, known) in table {
+            assert_eq!(c.knows(1, &info), known);
+            c.identify(1, info);
+        }
+        let renamed = pad(0x054c, 0x0ce6, "DualSense Edge", PadKind::Ps5);
+        assert!(!c.knows(1, &renamed));
+        assert!(!c.knows(2, &ds));
     }
 
     #[test]

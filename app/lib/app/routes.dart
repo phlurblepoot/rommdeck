@@ -52,10 +52,7 @@ class GamesRoute extends ShellRoute {
     this.installedOnly = false,
     this.played,
     this.sort = LibrarySort.name,
-    this.search = false,
   });
-
-  const GamesRoute.search() : this(title: 'Search', search: true);
 
   /// The Library page a Home folder opens (the core decides its query).
   factory GamesRoute.forQuery(
@@ -88,21 +85,17 @@ class GamesRoute extends ShellRoute {
   /// The order the page starts in.
   final LibrarySort sort;
 
-  /// Opened from Y: the search field takes focus first.
-  final bool search;
-
   @override
-  String get scopeId => search
-      ? 'library/search'
-      : 'library/games/${platformId ?? 'all'}'
-            '${collectionId == null ? '' : '/collection$collectionId'}'
-            '${favoritesOnly ? '/fav' : ''}${installedOnly ? '/inst' : ''}'
-            '${switch (played) {
-              true => '/played',
-              false => '/unplayed',
-              null => '',
-            }}'
-            '${sort == LibrarySort.name ? '' : '/${sort.name}'}';
+  String get scopeId =>
+      'library/games/${platformId ?? 'all'}'
+      '${collectionId == null ? '' : '/collection$collectionId'}'
+      '${favoritesOnly ? '/fav' : ''}${installedOnly ? '/inst' : ''}'
+      '${switch (played) {
+        true => '/played',
+        false => '/unplayed',
+        null => '',
+      }}'
+      '${sort == LibrarySort.name ? '' : '/${sort.name}'}';
 
   @override
   bool operator ==(Object other) =>

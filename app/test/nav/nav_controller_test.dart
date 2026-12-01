@@ -228,6 +228,129 @@ void main() {
     },
   );
 
+  testWidgets('the raised copy stays over its item when something else moves '
+      'it, in the very next frame', (tester) async {
+    // A tall window and a centred dialog. The focused button moves without
+    // being laid out again (its own constraints never change): content
+    // grows above it, its list scrolls, or a translation moves it at paint.
+    tester.view.physicalSize = const Size(600, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const key = ValueKey('button-face');
+
+    // The item is drawn twice while focused: hidden in place, and raised
+    // (grown on the focus spring, about its centre) in the overlay.
+    void expectRaisedOverItem(String reason) {
+      final copies = find.byKey(key);
+      expect(copies, findsNWidgets(2), reason: reason);
+      final rects = [tester.getRect(copies.first), tester.getRect(copies.last)]
+        ..sort((a, b) => a.width.compareTo(b.width));
+      final [inPlace, raised] = rects;
+      expect(raised.width, greaterThan(inPlace.width), reason: reason);
+      expect(
+        raised.center.dx,
+        moreOrLessEquals(inPlace.center.dx),
+        reason: reason,
+      );
+      expect(
+        raised.center.dy,
+        moreOrLessEquals(inPlace.center.dy),
+        reason: reason,
+      );
+    }
+
+    // (what moves the button, how far down it moves at least)
+    final table = <(String, double)>[
+      ('content grows above it', 200),
+      ('its list scrolls', 100),
+      ('a translation at paint', 150),
+    ];
+    for (final (mover, distance) in table) {
+      final nav = NavController();
+      final moved = ValueNotifier(false);
+      final scroll = ScrollController();
+      await tester.pumpWidget(
+        _app(
+          nav,
+          NavScope(
+            scopeId: 'dialog',
+            child: Center(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: moved,
+                builder: (context, moved, _) => Transform.translate(
+                  offset: Offset(
+                    0,
+                    moved && mover.startsWith('a tr') ? 150 : 0,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 200,
+                        height: moved && mover.startsWith('content')
+                            ? 600
+                            : 100,
+                      ),
+                      SizedBox(
+                        width: 200,
+                        height: 300,
+                        child: ListView(
+                          controller: scroll,
+                          children: const [
+                            SizedBox(height: 200),
+                            Center(
+                              child: NavFocusable(
+                                id: 'ok',
+                                label: 'OK',
+                                autofocus: true,
+                                child: SizedBox(
+                                  key: key,
+                                  width: 120,
+                                  height: 48,
+                                  child: ColoredBox(color: Colors.teal),
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: 600),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (mover.startsWith('its list')) {
+        scroll.jumpTo(150);
+        await tester.pumpAndSettle();
+      }
+      expect(nav.focusedNode?.id, 'ok', reason: mover);
+      expectRaisedOverItem('$mover: before');
+
+      final before = tester.getRect(find.byKey(key).first).center;
+      if (mover.startsWith('its list')) {
+        scroll.jumpTo(0);
+      } else {
+        moved.value = true;
+      }
+      await tester.pump();
+      final after = tester.getRect(find.byKey(key).first).center;
+      expect(
+        (after.dy - before.dy).abs(),
+        greaterThanOrEqualTo(distance),
+        reason: '$mover: it moved',
+      );
+      expectRaisedOverItem(mover);
+      await tester.pumpWidget(const SizedBox());
+      moved.dispose();
+      scroll.dispose();
+    }
+  });
+
   testWidgets(
     'text fields: Enter starts typing, Escape leaves, Down moves on',
     (tester) async {

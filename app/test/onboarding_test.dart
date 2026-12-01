@@ -4,6 +4,7 @@ import 'package:rommdeck/core/providers.dart';
 import 'package:rommdeck/keyboard/keyboard_layout.dart';
 import 'package:rommdeck/keyboard/on_screen_keyboard.dart';
 import 'package:rommdeck/nav/input_mode.dart';
+import 'package:rommdeck/nav/nav_widgets.dart';
 
 import 'fakes/fake_bridge.dart';
 import 'helpers.dart';
@@ -170,6 +171,47 @@ void main() {
       find.text('RetroArch saves to /storage/emulated/0/RetroArch/saves'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the focused Continue stays on screen when the RetroArch steps '
+      'appear above it on a short screen', (tester) async {
+    final bridge = FakeBridge()
+      ..onboardingDone = false
+      ..retroarchStatus = const RetroArchSaveStatus.unknown()
+      ..emulators = const [
+        EmulatorInfo(
+          id: 'retroarch',
+          name: 'RetroArch',
+          installed: true,
+          location: 'com.retroarch.aarch64',
+          platforms: ['Super Nintendo'],
+          issues: [],
+        ),
+      ];
+    const screen = Size(1280, 720);
+    final container = await pumpApp(
+      tester,
+      bridge,
+      size: screen,
+      platform: FakePlatformServices(access: true, folderPicker: false),
+    );
+    final nav = container.read(navControllerProvider);
+    await tapText(tester, 'Use this folder');
+    expect(find.text('Where does RetroArch keep saves?'), findsOneWidget);
+    // Continue has focus (the hint says "Continue")...
+    expect(nav.focusedNode?.id, 'emulators-done');
+    expect(nav.focusInfo.value.confirmLabel, 'Continue');
+    // ...and is on screen, above the hints row, not pushed below the fold
+    // by the card that arrived after it took focus.
+    final button = tester.getRect(
+      find
+          .byWidgetPredicate(
+            (w) => w is NavFocusable && w.id == 'emulators-done',
+          )
+          .first,
+    );
+    expect(button.bottom, lessThanOrEqualTo(screen.height - 48));
+    expect(button.top, greaterThanOrEqualTo(0));
   });
 
   testWidgets('signing out starts the wizard again', (tester) async {

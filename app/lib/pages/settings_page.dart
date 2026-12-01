@@ -9,6 +9,7 @@ import '../core/providers.dart';
 import '../nav/nav_widgets.dart';
 import '../onboarding/emulators_step.dart';
 import '../onboarding/setup_dialogs.dart';
+import '../theme/frame_times.dart';
 import '../sound/sound_settings.dart';
 import '../widgets/page_states.dart';
 import '../theme/tokens.dart';
@@ -212,7 +213,16 @@ class SettingsPage extends ConsumerWidget {
               label: 'About RommDeck',
               child: Column(
                 children: [
-                  const _Fact('Version', kAppVersion, icon: RdIcons.tag),
+                  // A long press on the version shows frame times too.
+                  GestureDetector(
+                    onLongPress: () =>
+                        ref.read(frameTimesOnProvider.notifier).toggle(),
+                    child: const _Fact(
+                      'Version',
+                      kAppVersion,
+                      icon: RdIcons.tag,
+                    ),
+                  ),
                   _Fact(
                     'Mode',
                     status.demoMode || kDemoMode
@@ -242,6 +252,25 @@ class SettingsPage extends ConsumerWidget {
             Text(
               'Saves a zip of RommDeck\'s logs and setup for a bug report. '
               'It holds no tokens and no server address.',
+              style: context.text.bodySmall?.copyWith(
+                color: context.rd.textMuted,
+              ),
+            ),
+            const SizedBox(height: RdSpace.lg),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: RdToggleChip(
+                id: 'frame-times',
+                label: 'Show frame times',
+                icon: RdIcons.chart,
+                selected: ref.watch(frameTimesOnProvider),
+                onChanged: ref.read(frameTimesOnProvider.notifier).set,
+              ),
+            ),
+            const SizedBox(height: RdSpace.sm),
+            Text(
+              'For measuring smoothness: each page\'s frame times on screen, '
+              'and a line per page in the log. Until RommDeck restarts.',
               style: context.text.bodySmall?.copyWith(
                 color: context.rd.textMuted,
               ),

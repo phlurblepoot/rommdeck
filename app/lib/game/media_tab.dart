@@ -27,7 +27,7 @@ class GameMediaTab extends StatelessWidget {
     final video = facts?.youtubeVideoId;
     if (shots.isEmpty && video == null) {
       return const EmptyState(
-        icon: RdIcons.layers,
+        icon: RdIcons.image,
         title: 'No media on RomM yet',
         message:
             'Screenshots and trailers appear here when RomM\'s metadata has them. '
@@ -144,10 +144,7 @@ class _Shot extends StatelessWidget {
                     : null,
                 gaplessPlayback: true,
                 errorBuilder: (_, _, _) => Center(
-                  child: RdIconView(
-                    RdIcons.layers,
-                    color: context.rd.textFaint,
-                  ),
+                  child: RdIconView(RdIcons.image, color: context.rd.textFaint),
                 ),
               ),
             ),
@@ -199,7 +196,7 @@ class _ViewerState extends State<_Viewer> {
     final n = widget.paths.length;
     return RdDialogBody(
       title: 'Screenshot ${_index + 1} of $n',
-      icon: RdIcons.layers,
+      icon: RdIcons.image,
       content: AnimatedSwitcher(
         duration: context.motion.medium,
         child: ClipRRect(
@@ -265,7 +262,7 @@ class _VideoCard extends ConsumerWidget {
               shape: BoxShape.circle,
               gradient: c.accent,
             ),
-            child: RdIconView(RdIcons.play, color: c.onAccent, size: 28),
+            child: RdIconView(RdIcons.video, color: c.onAccent, size: 28),
           ),
           const SizedBox(width: RdSpace.lg),
           Expanded(
@@ -287,7 +284,7 @@ class _VideoCard extends ConsumerWidget {
           RdButton(
             id: 'media:video',
             label: 'Watch',
-            icon: RdIcons.link,
+            icon: RdIcons.play,
             kind: RdButtonKind.primary,
             navLabel: 'Watch the trailer of $name',
             onPressed: () async {

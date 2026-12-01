@@ -11,7 +11,6 @@ import '../library/games_list.dart';
 import '../library/games_rows.dart';
 import '../library/library_view.dart';
 import '../library/library_widgets.dart';
-import '../nav/nav_text_field.dart';
 import '../nav/nav_widgets.dart';
 import '../shell/quick_menu.dart';
 import '../theme/tokens.dart';
@@ -45,14 +44,12 @@ class GamesPage extends ConsumerStatefulWidget {
 }
 
 class _GamesPageState extends ConsumerState<GamesPage> {
-  late final TextEditingController _search;
   final ValueNotifier<GameTile?> _focused = ValueNotifier(null);
   final ValueNotifier<String?> _jumpLabel = ValueNotifier(null);
   final JumpSlot _jumps = JumpSlot();
 
   /// Jump indexes asked for on this page, until the library changes.
   final Map<LibraryQuery, Future<LibraryJumpIndex>> _indexes = {};
-  Timer? _debounce;
   Timer? _jumpHide;
 
   GamesRoute get route => widget.route;
@@ -61,38 +58,21 @@ class _GamesPageState extends ConsumerState<GamesPage> {
   void initState() {
     super.initState();
     ensureLibraryImageCache();
-    _search = TextEditingController(
-      text: ref.read(gamesViewProvider(widget.route)).search,
-    );
   }
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _jumpHide?.cancel();
-    _search.dispose();
     _focused.dispose();
     _jumpLabel.dispose();
     super.dispose();
-  }
-
-  void _onSearch(String text) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 220), () {
-      if (mounted) {
-        ref
-            .read(gamesViewProvider(route).notifier)
-            .update((v) => v.copyWith(search: text));
-      }
-    });
   }
 
   /// The carousel shows platform pills on a platform's page.
   bool _pills(GamesLayout layout) =>
       layout == GamesLayout.carousel &&
       route.platformId != null &&
-      route.collectionId == null &&
-      !route.search;
+      route.collectionId == null;
 
   bool _onCommand(NavCommand command) {
     switch (command) {
@@ -298,17 +278,14 @@ class _GamesPageState extends ConsumerState<GamesPage> {
     } else if (total == 0) {
       body = Center(
         child: EmptyState(
-          icon: view.search.isNotEmpty ? RdIcons.searchOff : RdIcons.library,
-          title: view.search.isNotEmpty
-              ? 'No games match "${view.search}"'
-              : 'No games here',
-          message: view.filtered && !route.search
+          icon: RdIcons.library,
+          title: 'No games here',
+          message: view.filtered
               ? 'Try turning off a filter in Sort & view.'
               : null,
         ),
       );
     } else {
-      final autofocus = !route.search;
       body = switch (layout) {
         GamesLayout.grid => GamesGrid(
           query: query,
@@ -316,7 +293,6 @@ class _GamesPageState extends ConsumerState<GamesPage> {
           zoom: gridZoomOf(context, ref),
           focused: _focused,
           storageId: storageId,
-          autofocus: autofocus,
           jumpSlot: _jumps,
         ),
         GamesLayout.carousel => GamesCarousel(
@@ -325,14 +301,12 @@ class _GamesPageState extends ConsumerState<GamesPage> {
           focused: _focused,
           storageId: storageId,
           discSpin: discSpinOf(context, ref),
-          autofocus: autofocus,
           jumpSlot: _jumps,
         ),
         GamesLayout.rows => GamesRows(
           query: query,
           focused: _focused,
           storageId: storageId,
-          autofocus: autofocus,
           jumpSlot: _jumps,
         ),
         GamesLayout.list => GamesList(
@@ -340,7 +314,6 @@ class _GamesPageState extends ConsumerState<GamesPage> {
           total: total,
           focused: _focused,
           storageId: storageId,
-          autofocus: autofocus,
           jumpSlot: _jumps,
         ),
       };
@@ -371,19 +344,7 @@ class _GamesPageState extends ConsumerState<GamesPage> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Header(
-                  route: route,
-                  view: view,
-                  total: total,
-                  search: route.search ? _search : null,
-                  onSearch: _onSearch,
-                  onSubmitSearch: (text) {
-                    _debounce?.cancel();
-                    ref
-                        .read(gamesViewProvider(route).notifier)
-                        .update((v) => v.copyWith(search: text));
-                  },
-                ),
+                _Header(route: route, view: view, total: total),
                 if (pills)
                   _PlatformPills(
                     current: route.platformId,
@@ -409,23 +370,11 @@ class _GamesPageState extends ConsumerState<GamesPage> {
 }
 
 class _Header extends ConsumerWidget {
-  const _Header({
-    required this.route,
-    required this.view,
-    required this.total,
-    required this.search,
-    required this.onSearch,
-    required this.onSubmitSearch,
-  });
+  const _Header({required this.route, required this.view, required this.total});
 
   final GamesRoute route;
   final GamesView view;
   final int? total;
-
-  /// The search field's text, on the search page.
-  final TextEditingController? search;
-  final ValueChanged<String> onSearch;
-  final ValueChanged<String> onSubmitSearch;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -439,7 +388,6 @@ class _Header extends ConsumerWidget {
       if (view.played != null && route.played == null)
         view.played! ? 'played' : 'never played',
     ].join(' · ');
-    final field = search;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         RdSpace.xl,
@@ -479,24 +427,6 @@ class _Header extends ConsumerWidget {
               ],
             ),
           ),
-          if (field != null) ...[
-            const SizedBox(width: RdSpace.lg),
-            SizedBox(
-              width: 320,
-              child: NavTextField(
-                id: 'search-field',
-                group: _headerGroup,
-                controller: field,
-                hint: 'Search your library',
-                label: 'Search',
-                icon: RdIcons.search,
-                autofocus: true,
-                editOnStart: true,
-                onChanged: onSearch,
-                onSubmitted: onSubmitSearch,
-              ),
-            ),
-          ],
           const SizedBox(width: RdSpace.md),
           RdButton(
             id: 'sort-view',

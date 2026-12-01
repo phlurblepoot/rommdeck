@@ -11,7 +11,9 @@ import '../pages/games_page.dart';
 import '../pages/home_page.dart';
 import '../pages/platforms_page.dart';
 import '../pages/settings_page.dart';
+import '../library/library_view.dart';
 import '../search/search_page.dart';
+import '../theme/frame_times.dart';
 import '../theme/tokens.dart';
 import '../widgets/game_actions.dart';
 import '../widgets/glass.dart';
@@ -94,6 +96,7 @@ class _ShellState extends ConsumerState<Shell> {
         child: Stack(
           fit: StackFit.expand,
           children: [
+            _FrameLabel(route: route),
             ShellBackground(
               overrideColor: route is GameRoute ? heroColor : null,
             ),
@@ -188,4 +191,28 @@ class _PageHost extends ConsumerWidget {
     SettingsRoute() => const SettingsPage(),
     SearchRoute() => SearchPage(route: route),
   };
+}
+
+/// Names the page on screen for frame-time measurement: its kind and, for
+/// library pages, its layout (the acceptance numbers are per layout).
+class _FrameLabel extends ConsumerWidget {
+  const _FrameLabel({required this.route});
+
+  final ShellRoute route;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final label = switch (route) {
+      HomeRoute() => 'home',
+      PlatformsRoute() => 'library/${platformsLayoutOf(context, ref).name}',
+      final GamesRoute r =>
+        'games/${gamesLayoutOf(context, ref, gamesPageId(r)).name}',
+      GameRoute() => 'game',
+      SearchRoute() => 'search',
+      DownloadsRoute() => 'downloads',
+      FreeSpaceRoute() => 'downloads/free-space',
+      SettingsRoute() => 'settings',
+    };
+    return FramePageLabel(label: label, child: const SizedBox.shrink());
+  }
 }

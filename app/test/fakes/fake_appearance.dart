@@ -112,6 +112,39 @@ mixin FakeAppearance {
 
   int frameWindowSize() => 120;
 
+  /// Frame-time measurement: each batch as "page frames", and "end".
+  final List<String> pageFrameCalls = [];
+
+  LiveFrameTimes? recordPageFrames(PageFrames frames) {
+    pageFrameCalls.add('${frames.page} ${frames.buildUs.length}');
+    final worst = [
+      for (var i = 0; i < frames.buildUs.length; i++)
+        frames.buildUs[i] > frames.rasterUs[i]
+            ? frames.buildUs[i]
+            : frames.rasterUs[i],
+    ].fold<int>(0, (a, b) => a > b ? a : b);
+    final summary = FrameTimesSummary(
+      frames: frames.buildUs.length,
+      budgetUs: 16667,
+      p50Us: worst,
+      p90Us: worst,
+      p99Us: worst,
+      worstUs: worst,
+      buildP99Us: frames.buildUs.isEmpty ? 0 : frames.buildUs.first,
+      rasterP99Us: frames.rasterUs.isEmpty ? 0 : frames.rasterUs.first,
+      overBudgetPercent: worst > 16667 ? 100 : 0,
+      meetsTarget: worst <= 16667,
+    );
+    return LiveFrameTimes(
+      page: frames.page,
+      refreshHz: frames.refreshHz,
+      now: summary,
+      visit: summary,
+    );
+  }
+
+  void endPageFrames() => pageFrameCalls.add('end');
+
   List<ThemeInfo> builtinThemes() => [
     for (final (id, name, accent) in [
       ('frost', 'Frost', 0xFF09827A),

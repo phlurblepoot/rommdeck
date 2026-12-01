@@ -17,6 +17,8 @@
 //! - [`tokens`]: one mode of a theme with the preferences and performance
 //!   mode applied, which is what the UI draws with.
 //! - [`perf`]: the frame-time rules for performance mode.
+//! - [`frames`]: frame-time measurement per page, for the acceptance
+//!   numbers (a log line per page and the frame-time overlay).
 
 use std::sync::OnceLock;
 
@@ -25,6 +27,7 @@ use serde_json::Value;
 pub mod builtin;
 pub mod color;
 pub mod fonts;
+pub mod frames;
 pub mod merge;
 pub mod model;
 pub mod perf;

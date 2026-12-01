@@ -132,7 +132,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LibraryQuery dco_decode_box_autoadd_library_query(dynamic raw);
 
   @protected
+  LiveFrameTimes dco_decode_box_autoadd_live_frame_times(dynamic raw);
+
+  @protected
   OnboardingStep dco_decode_box_autoadd_onboarding_step(dynamic raw);
+
+  @protected
+  PageFrames dco_decode_box_autoadd_page_frames(dynamic raw);
 
   @protected
   PlayOptions dco_decode_box_autoadd_play_options(dynamic raw);
@@ -229,6 +235,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FrameSample dco_decode_frame_sample(dynamic raw);
+
+  @protected
+  FrameTimesSummary dco_decode_frame_times_summary(dynamic raw);
 
   @protected
   GameActivity dco_decode_game_activity(dynamic raw);
@@ -468,6 +477,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WeekPlaytime> dco_decode_list_week_playtime(dynamic raw);
 
   @protected
+  LiveFrameTimes dco_decode_live_frame_times(dynamic raw);
+
+  @protected
   MotionTokens dco_decode_motion_tokens(dynamic raw);
 
   @protected
@@ -528,6 +540,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LibraryJump? dco_decode_opt_box_autoadd_library_jump(dynamic raw);
 
   @protected
+  LiveFrameTimes? dco_decode_opt_box_autoadd_live_frame_times(dynamic raw);
+
+  @protected
   OnboardingStep? dco_decode_opt_box_autoadd_onboarding_step(dynamic raw);
 
   @protected
@@ -547,6 +562,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  PageFrames dco_decode_page_frames(dynamic raw);
 
   @protected
   PageLayout dco_decode_page_layout(dynamic raw);
@@ -859,9 +877,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  LiveFrameTimes sse_decode_box_autoadd_live_frame_times(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   OnboardingStep sse_decode_box_autoadd_onboarding_step(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PageFrames sse_decode_box_autoadd_page_frames(SseDeserializer deserializer);
 
   @protected
   PlayOptions sse_decode_box_autoadd_play_options(SseDeserializer deserializer);
@@ -972,6 +998,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FrameSample sse_decode_frame_sample(SseDeserializer deserializer);
+
+  @protected
+  FrameTimesSummary sse_decode_frame_times_summary(
+    SseDeserializer deserializer,
+  );
 
   @protected
   GameActivity sse_decode_game_activity(SseDeserializer deserializer);
@@ -1245,6 +1276,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  LiveFrameTimes sse_decode_live_frame_times(SseDeserializer deserializer);
+
+  @protected
   MotionTokens sse_decode_motion_tokens(SseDeserializer deserializer);
 
   @protected
@@ -1319,6 +1353,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  LiveFrameTimes? sse_decode_opt_box_autoadd_live_frame_times(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   OnboardingStep? sse_decode_opt_box_autoadd_onboarding_step(
     SseDeserializer deserializer,
   );
@@ -1346,6 +1385,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
+  PageFrames sse_decode_page_frames(SseDeserializer deserializer);
 
   @protected
   PageLayout sse_decode_page_layout(SseDeserializer deserializer);
@@ -1719,8 +1761,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_live_frame_times(
+    LiveFrameTimes self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_onboarding_step(
     OnboardingStep self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_page_frames(
+    PageFrames self,
     SseSerializer serializer,
   );
 
@@ -1861,6 +1915,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_frame_sample(FrameSample self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_frame_times_summary(
+    FrameTimesSummary self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_game_activity(GameActivity self, SseSerializer serializer);
@@ -2238,6 +2298,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_live_frame_times(
+    LiveFrameTimes self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_motion_tokens(MotionTokens self, SseSerializer serializer);
 
   @protected
@@ -2334,6 +2400,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_live_frame_times(
+    LiveFrameTimes? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_onboarding_step(
     OnboardingStep? self,
     SseSerializer serializer,
@@ -2365,6 +2437,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_page_frames(PageFrames self, SseSerializer serializer);
 
   @protected
   void sse_encode_page_layout(PageLayout self, SseSerializer serializer);

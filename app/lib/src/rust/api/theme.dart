@@ -7,8 +7,8 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `apply_button_layout`, `argb`, `benchmark_dto`, `font`, `gradient`, `hints_dto`, `perf_dto`, `perf_mode_dto`, `prefs_core`, `prefs_dto`, `spring`, `swatch`, `tile_shape`, `tokens_dto`, `type_style`, `with_appearance`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `apply_button_layout`, `argb`, `benchmark_dto`, `font`, `frame_summary_dto`, `gradient`, `hints_dto`, `log_frame_report`, `perf_dto`, `perf_mode_dto`, `prefs_core`, `prefs_dto`, `spring`, `swatch`, `tile_shape`, `tokens_dto`, `type_style`, `with_appearance`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// RommDeck's built-in themes: the default (Frost) first, then by name.
 List<ThemeInfo> builtinThemes() =>
@@ -16,6 +16,16 @@ List<ThemeInfo> builtinThemes() =>
 
 /// Frames the UI collects before calling [`report_frame_times`].
 int frameWindowSize() => RustLib.instance.api.crateApiThemeFrameWindowSize();
+
+/// Records frames drawn on a page and returns the overlay's numbers.
+/// Leaving a page, or 10 s of frames on one, logs a line at info level
+/// (`rd_theme::frames`). Pure bookkeeping: cheap enough for every batch.
+LiveFrameTimes? recordPageFrames({required PageFrames frames}) =>
+    RustLib.instance.api.crateApiThemeRecordPageFrames(frames: frames);
+
+/// The page was left with no frames after it (the app went to the
+/// background, or measurement was turned off): log its visit now.
+void endPageFrames() => RustLib.instance.api.crateApiThemeEndPageFrames();
 
 /// The stored preferences. Also applies the button layout to the input hub,
 /// so the first call at start-up restores it.
@@ -353,6 +363,68 @@ class FrameSample {
           refreshHz == other.refreshHz;
 }
 
+/// A stretch of frames on one page (`rd_theme::frames::FrameSummary`).
+class FrameTimesSummary {
+  final int frames;
+
+  /// One refresh interval of the display.
+  final int budgetUs;
+  final int p50Us;
+  final int p90Us;
+  final int p99Us;
+  final int worstUs;
+  final int buildP99Us;
+  final int rasterP99Us;
+
+  /// Frames over the display's budget, in percent.
+  final double overBudgetPercent;
+
+  /// The 99th percentile is at 60 fps or better (the M2 acceptance target).
+  final bool meetsTarget;
+
+  const FrameTimesSummary({
+    required this.frames,
+    required this.budgetUs,
+    required this.p50Us,
+    required this.p90Us,
+    required this.p99Us,
+    required this.worstUs,
+    required this.buildP99Us,
+    required this.rasterP99Us,
+    required this.overBudgetPercent,
+    required this.meetsTarget,
+  });
+
+  @override
+  int get hashCode =>
+      frames.hashCode ^
+      budgetUs.hashCode ^
+      p50Us.hashCode ^
+      p90Us.hashCode ^
+      p99Us.hashCode ^
+      worstUs.hashCode ^
+      buildP99Us.hashCode ^
+      rasterP99Us.hashCode ^
+      overBudgetPercent.hashCode ^
+      meetsTarget.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FrameTimesSummary &&
+          runtimeType == other.runtimeType &&
+          frames == other.frames &&
+          budgetUs == other.budgetUs &&
+          p50Us == other.p50Us &&
+          p90Us == other.p90Us &&
+          p99Us == other.p99Us &&
+          worstUs == other.worstUs &&
+          buildP99Us == other.buildP99Us &&
+          rasterP99Us == other.rasterP99Us &&
+          overBudgetPercent == other.overBudgetPercent &&
+          meetsTarget == other.meetsTarget;
+}
+
 enum HeroStyleToken { background, split, none }
 
 /// The interface icon set. Only Tabler is bundled so far.
@@ -458,6 +530,36 @@ class LayoutTokens {
           hints == other.hints;
 }
 
+/// The frame-time overlay's numbers: the page's latest frames and its
+/// whole visit.
+class LiveFrameTimes {
+  final String page;
+  final double refreshHz;
+  final FrameTimesSummary now;
+  final FrameTimesSummary visit;
+
+  const LiveFrameTimes({
+    required this.page,
+    required this.refreshHz,
+    required this.now,
+    required this.visit,
+  });
+
+  @override
+  int get hashCode =>
+      page.hashCode ^ refreshHz.hashCode ^ now.hashCode ^ visit.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LiveFrameTimes &&
+          runtimeType == other.runtimeType &&
+          page == other.page &&
+          refreshHz == other.refreshHz &&
+          now == other.now &&
+          visit == other.visit;
+}
+
 /// 05 §5.8 with the theme's preset and the global speed applied.
 class MotionTokens {
   final int fastMs;
@@ -516,6 +618,47 @@ class MotionTokens {
           calm == other.calm &&
           speed == other.speed &&
           reduceMotion == other.reduceMotion;
+}
+
+/// Frames Flutter drew on one page (its `FrameTiming`s), while frame-time
+/// measurement is on. The lists are parallel: one entry per frame.
+class PageFrames {
+  /// The page, as the UI names it: its kind and layout (`home`,
+  /// `games/carousel`), never an address or a game's name.
+  final String page;
+  final Uint32List buildUs;
+  final Uint32List rasterUs;
+
+  /// When each frame's vsync started, in the engine's clock (µs).
+  final Int64List vsyncUs;
+  final double refreshHz;
+
+  const PageFrames({
+    required this.page,
+    required this.buildUs,
+    required this.rasterUs,
+    required this.vsyncUs,
+    required this.refreshHz,
+  });
+
+  @override
+  int get hashCode =>
+      page.hashCode ^
+      buildUs.hashCode ^
+      rasterUs.hashCode ^
+      vsyncUs.hashCode ^
+      refreshHz.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PageFrames &&
+          runtimeType == other.runtimeType &&
+          page == other.page &&
+          buildUs == other.buildUs &&
+          rasterUs == other.rasterUs &&
+          vsyncUs == other.vsyncUs &&
+          refreshHz == other.refreshHz;
 }
 
 /// The layout chosen on one library page.

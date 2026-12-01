@@ -89,7 +89,7 @@ class HomePage extends ConsumerWidget {
         QuickMenuAction(
           id: 'add-tile',
           label: 'Add a tile',
-          icon: RdIcons.apps,
+          icon: RdIcons.add,
           onSelected: () {
             home.startEditing();
             showHomeAddPicker(context);
@@ -220,7 +220,7 @@ class _HomeBody extends ConsumerWidget {
                 RdButton(
                   id: 'home:add-first',
                   label: 'Add tiles',
-                  icon: Icons.add_rounded,
+                  icon: RdIcons.add,
                   kind: RdButtonKind.primary,
                   autofocus: true,
                   onPressed: () {

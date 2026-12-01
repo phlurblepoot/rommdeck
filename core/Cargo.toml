@@ -69,3 +69,14 @@ windows = "0.62"
 [profile.release]
 lto = "thin"
 codegen-units = 4
+
+# SQLite is C code built with `libsqlite3-sys`; unoptimised, it made search
+# over a 30,000-game mirror several times slower in debug builds and tests
+# than in release (rd-library's `search_is_instant_on_thirty_thousand_games`).
+# Optimising it and its thin wrapper keeps debug builds' library and search
+# close to release speed while RommDeck's own crates stay debuggable.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 3
+
+[profile.dev.package.rusqlite]
+opt-level = 3

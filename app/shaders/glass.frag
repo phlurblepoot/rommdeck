@@ -1,9 +1,12 @@
-// RommDeck's glass edge (design 05 §5.7): the rim highlight and edge
-// refraction, drawn over a panel's backdrop blur and tint. RommDeck's own.
+// RommDeck's glass (design 05 §5.7): the top sheen, the rim highlight and
+// the edge refraction, drawn over a panel's backdrop blur and tint.
+// RommDeck's own.
 //
 // The panel is a rounded rectangle; a signed distance to its outline gives,
 // for each pixel, how far inside the edge it is and which way the edge
 // faces. Light comes from the top left:
+// - the sheen is a soft light across the top that fades out linearly
+//   (`uSheenHeight` down);
 // - the rim is a thin line on the edge, brightest where it faces the light;
 // - refraction: thick glass bends light at its edge, so a lens band inside
 //   the edge shows a bright caustic on the lit side and a soft refracted
@@ -11,18 +14,27 @@
 // The backdrop itself is not displaced: this draws with a paint, which works
 // the same on Skia and Impeller.
 //
+// A panel draws this twice: under its content with only the sheen (rim and
+// shade transparent), and over it with only the rim and refraction (sheen
+// transparent). The sheen is computed here rather than with a gradient
+// paint so it depends on nothing but the panel's own size: Impeller's
+// OpenGL ES renderer has been seen to stretch gradients wrongly, which drew
+// the gradient's end as a hard light band across tall panels.
+//
 // Coordinates are the panel's local logical pixels (FlutterFragCoord).
 
 #version 460 core
 
 #include <flutter/runtime_effect.glsl>
 
-uniform vec2 uSize;        // panel size
-uniform float uRadius;     // corner radius
-uniform float uRimWidth;   // rim width
-uniform float uRefraction; // 0-1: lens band width and strength
-uniform vec4 uRim;         // rim colour, straight alpha
-uniform vec4 uShade;       // refracted-shadow colour, straight alpha
+uniform vec2 uSize;         // panel size
+uniform float uRadius;      // corner radius
+uniform float uRimWidth;    // rim width
+uniform float uRefraction;  // 0-1: lens band width and strength
+uniform vec4 uRim;          // rim colour, straight alpha
+uniform vec4 uShade;        // refracted-shadow colour, straight alpha
+uniform vec4 uSheen;        // sheen colour, straight alpha
+uniform float uSheenHeight; // where the sheen has faded out
 
 out vec4 fragColor;
 
@@ -32,8 +44,9 @@ float sdRoundBox(vec2 p, vec2 halfSize, float r) {
 }
 
 void main() {
+  vec2 local = FlutterFragCoord().xy;
   vec2 halfSize = uSize * 0.5;
-  vec2 p = FlutterFragCoord().xy - halfSize;
+  vec2 p = local - halfSize;
   float r = min(uRadius, min(halfSize.x, halfSize.y));
   float inside = -sdRoundBox(p, halfSize, r);
   if (inside < -1.0) {
@@ -52,8 +65,8 @@ void main() {
 
   // Rim, anti-aliased on both sides.
   float aa = 0.75;
-  float rim = smoothstep(-aa, aa * 0.5, inside) *
-              (1.0 - smoothstep(uRimWidth - aa, uRimWidth + aa, inside));
+  float edge = smoothstep(-aa, aa * 0.5, inside);
+  float rim = edge * (1.0 - smoothstep(uRimWidth - aa, uRimWidth + aa, inside));
   rim *= 0.5 + 0.5 * max(facing, 0.0) + 0.2 * max(-facing, 0.0);
 
   // Edge refraction.
@@ -63,8 +76,13 @@ void main() {
   float caustic = lens * max(facing, 0.0);
   float shade = lens * max(-facing, 0.0);
 
+  // The sheen, inside the outline only.
+  float fade = clamp(local.y / max(uSheenHeight, 1.0), 0.0, 1.0);
+  float sheen = edge * uSheen.a * (1.0 - fade);
+
   float hi = clamp(rim * uRim.a + caustic * uRim.a * 0.9, 0.0, 1.0);
   float lo = clamp(shade * uShade.a * 2.5, 0.0, 1.0) * (1.0 - hi);
+  float sh = clamp(sheen, 0.0, 1.0) * (1.0 - hi - lo);
   // Premultiplied.
-  fragColor = vec4(uRim.rgb * hi + uShade.rgb * lo, hi + lo);
+  fragColor = vec4(uRim.rgb * hi + uShade.rgb * lo + uSheen.rgb * sh, hi + lo + sh);
 }

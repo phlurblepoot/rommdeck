@@ -11,6 +11,7 @@ import '../sound/ui_sounds.dart';
 import '../theme/appearance.dart';
 import '../theme/benchmark.dart';
 import '../theme/frame_monitor.dart';
+import '../theme/frame_times.dart';
 import '../theme/theme.dart';
 
 /// The app root: theme, navigation root, keyboard input and the paired gate.
@@ -45,9 +46,20 @@ class RommDeckApp extends ConsumerWidget {
           data: forcedReduce == null
               ? media
               : media.copyWith(disableAnimations: forcedReduce),
-          child: NavRoot(
-            controller: nav,
-            child: NavKeyboardListener(child: child ?? const SizedBox.shrink()),
+          // The frame-time overlay (09 §9.6 item 12) draws over every page,
+          // onboarding included, when it is on.
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: NavRoot(
+                  controller: nav,
+                  child: NavKeyboardListener(
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+              const Positioned.fill(child: FrameTimesOverlay()),
+            ],
           ),
         );
       },

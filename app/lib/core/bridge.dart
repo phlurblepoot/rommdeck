@@ -218,6 +218,14 @@ abstract interface class RommBridge {
   /// Frames the monitor collects before it reports.
   int frameWindowSize();
 
+  /// Frame-time measurement (09 §9.6 item 12): frames drawn on one page.
+  /// The core logs a line when a page is left and every 10 s of frames on
+  /// one; returns the overlay's numbers (synchronous: pure bookkeeping).
+  LiveFrameTimes? recordPageFrames(PageFrames frames);
+
+  /// The page was left with no frames after it: log its visit now.
+  void endPageFrames();
+
   /// RommDeck's built-in themes, the default first.
   List<ThemeInfo> builtinThemes();
 
@@ -543,6 +551,13 @@ class RustBridge implements RommBridge {
 
   @override
   int frameWindowSize() => theme.frameWindowSize();
+
+  @override
+  LiveFrameTimes? recordPageFrames(PageFrames frames) =>
+      theme.recordPageFrames(frames: frames);
+
+  @override
+  void endPageFrames() => theme.endPageFrames();
 
   @override
   List<ThemeInfo> builtinThemes() => theme.builtinThemes();

@@ -96,62 +96,67 @@ class RdDialogBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
+    // The padding is inside the scroll view, so a focused action's ring and
+    // glow are not clipped at the scroll view's edge.
     return GlassPanel(
       strong: true,
       radius: context.radii.xl,
-      padding: const EdgeInsets.all(RdSpace.xl),
       child: Material(
         type: MaterialType.transparency,
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  if (icon != null) ...[
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: (iconColor ?? context.rd.accentColor).withValues(
-                          alpha: 0.15,
+          padding: const EdgeInsets.all(RdSpace.xl),
+          // Content that arrives later must not push the focused action
+          // out of view on a short screen.
+          child: NavKeepFocusVisible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (icon != null) ...[
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: (iconColor ?? context.rd.accentColor)
+                              .withValues(alpha: 0.15),
+                        ),
+                        child: RdIconView(
+                          icon,
+                          color: iconColor ?? context.rd.accentColor,
                         ),
                       ),
-                      child: RdIconView(
-                        icon,
-                        color: iconColor ?? context.rd.accentColor,
-                      ),
+                      const SizedBox(width: RdSpace.md),
+                    ],
+                    Expanded(
+                      child: Text(title, style: context.text.headlineSmall),
                     ),
-                    const SizedBox(width: RdSpace.md),
                   ],
-                  Expanded(
-                    child: Text(title, style: context.text.headlineSmall),
+                ),
+                if (message != null) ...[
+                  const SizedBox(height: RdSpace.md),
+                  Text(
+                    message!,
+                    style: context.text.bodyLarge?.copyWith(color: c.textMuted),
                   ),
                 ],
-              ),
-              if (message != null) ...[
-                const SizedBox(height: RdSpace.md),
-                Text(
-                  message!,
-                  style: context.text.bodyLarge?.copyWith(color: c.textMuted),
-                ),
+                if (content != null) ...[
+                  const SizedBox(height: RdSpace.lg),
+                  content!,
+                ],
+                if (actions.isNotEmpty) ...[
+                  const SizedBox(height: RdSpace.xl),
+                  Wrap(
+                    spacing: RdSpace.md,
+                    runSpacing: RdSpace.md,
+                    alignment: WrapAlignment.end,
+                    children: actions,
+                  ),
+                ],
               ],
-              if (content != null) ...[
-                const SizedBox(height: RdSpace.lg),
-                content!,
-              ],
-              if (actions.isNotEmpty) ...[
-                const SizedBox(height: RdSpace.xl),
-                Wrap(
-                  spacing: RdSpace.md,
-                  runSpacing: RdSpace.md,
-                  alignment: WrapAlignment.end,
-                  children: actions,
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

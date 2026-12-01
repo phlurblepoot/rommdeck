@@ -9,13 +9,16 @@ import '../theme/tokens.dart';
 import '../widgets/glass.dart';
 import '../widgets/rd_icon_view.dart';
 import 'glyphs.dart';
+import 'quick_menu.dart';
 import 'shell_state.dart';
 
 /// The bottom row: button hints in the corners and the tab bar in the middle
 /// (design 05 §5.1).
 ///
 /// Hints follow the focused item (Back, Options, Search and what Confirm
-/// does), plus any a page adds ([ShellHintScope]). The core decides which
+/// does), plus any a page adds ([ShellHintScope]), and Select when the page
+/// on screen offers a quick menu (unless the page names its own Select
+/// hint, as search's "Filters" does). The core decides which
 /// show (`visible_hints`): all of them, only the non-obvious ones
 /// (contextual), or none; and which glyph each draws, for the controller in
 /// use with the Nintendo layout applied.
@@ -27,6 +30,10 @@ class BottomBar extends ConsumerWidget {
     final nav = NavRoot.of(context);
     final canPop = ref.watch(shellProvider.select((s) => s.canPop));
     final extra = ref.watch(shellHintsProvider);
+    final quickMenu = ref.watch(quickMenuAvailableProvider);
+    final pageNamesSelect = extra.values.any(
+      (hints) => hints.any((h) => h.command == NavCommand.select),
+    );
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 1100;
     final mode = context.tokens.layout.hints;
@@ -46,8 +53,11 @@ class BottomBar extends ConsumerWidget {
                 ButtonHint(NavCommand.back, info.modal ? 'Close' : 'Back'),
               if (info.hasOptions)
                 const ButtonHint(NavCommand.options, 'Options'),
-              if (!info.modal)
+              if (!info.modal) ...[
                 for (final hints in extra.values) ...hints.map(_fromShell),
+                if (quickMenu && !pageNamesSelect)
+                  const ButtonHint(NavCommand.select, 'Quick menu'),
+              ],
             ];
             final right = [
               if (!info.modal) const ButtonHint(NavCommand.search, 'Search'),

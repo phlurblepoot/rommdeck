@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rommdeck/app/routes.dart';
 import 'package:rommdeck/core/providers.dart';
@@ -59,6 +60,52 @@ void main() {
       );
     },
   );
+
+  testWidgets('a Select hint shows while the page offers a quick menu', (
+    tester,
+  ) async {
+    Finder hint(String label) =>
+        find.descendant(of: find.byType(BottomBar), matching: find.text(label));
+    // (hints mode, Select hint on Home)
+    const table = [
+      (ButtonHintsPref.always, true),
+      (ButtonHintsPref.contextual, true),
+      (ButtonHintsPref.off, false),
+    ];
+    for (final (mode, shown) in table) {
+      final container = await pumpApp(
+        tester,
+        FakeBridge()
+          ..recentSearches = []
+          ..prefs = FakeAppearance.defaultPrefs().copyWith(
+            buttonHints: () => mode,
+          ),
+      );
+      // Home has a quick menu.
+      expect(hint('Quick menu'), shown ? findsOneWidget : findsNothing);
+      if (!shown) {
+        await tester.pumpWidget(const SizedBox());
+        continue;
+      }
+      // Settings has none.
+      await press(tester, LogicalKeyboardKey.keyQ);
+      expect(container.read(shellProvider).tab, ShellTab.settings);
+      expect(hint('Quick menu'), findsNothing);
+      // Tapping the hint opens the menu, like Select.
+      await press(tester, LogicalKeyboardKey.keyE);
+      await tester.tap(hint('Quick menu'));
+      await settle(tester);
+      expect(find.text('Edit Home'), findsWidgets);
+      await press(tester, LogicalKeyboardKey.keyV);
+      // Search names its own Select hint (Filters), so there is one only.
+      await press(tester, LogicalKeyboardKey.keyY);
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(container.read(shellProvider).current, isA<SearchRoute>());
+      expect(hint('Filters'), findsOneWidget);
+      expect(hint('Quick menu'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
 
   testWidgets('LB/RB (Q/E) cycle the tabs and wrap; taps select a tab', (
     tester,

@@ -13,10 +13,10 @@ enum GamesLayout {
   grid('Grid', RdIcons.grid),
 
   /// A big focused card with tilt, smaller neighbours, platform pills.
-  carousel('Carousel', RdIcons.layers),
+  carousel('Carousel', RdIcons.carousel),
 
   /// Horizontal rows: Continue playing, Installed, genres, Recently added.
-  rows('Rows', RdIcons.apps),
+  rows('Rows', RdIcons.rows),
 
   /// A text list with a details pane.
   list('List', RdIcons.list);
@@ -36,7 +36,7 @@ enum PlatformsLayout {
   grid('Grid', RdIcons.grid),
 
   /// One big card at a time, its art filling the background.
-  showcase('Showcase', RdIcons.layers),
+  showcase('Showcase', RdIcons.carousel),
 
   /// A vertical list; the focused platform's icon grows beside its stats.
   xmb('List', RdIcons.list);
@@ -81,7 +81,6 @@ double gridTileWidth(int zoom) => switch (zoom) {
 /// The id a games page's layout is remembered under: per platform
 /// (`games/platform/2`), per collection, or per smart folder.
 String gamesPageId(GamesRoute r) {
-  if (r.search) return '$kGamesPage/search';
   if (r.platformId != null && r.collectionId == null) {
     return '$kGamesPage/platform/${r.platformId}';
   }
@@ -169,7 +168,6 @@ class GamesView {
     this.installedOnly = false,
     this.favoritesOnly = false,
     this.played,
-    this.search = '',
   });
 
   final LibrarySort sort;
@@ -181,7 +179,6 @@ class GamesView {
 
   /// Only played games (true) or never played ones (false).
   final bool? played;
-  final String search;
 
   GamesView copyWith({
     LibrarySort? sort,
@@ -189,14 +186,12 @@ class GamesView {
     bool? installedOnly,
     bool? favoritesOnly,
     bool? Function()? played,
-    String? search,
   }) => GamesView(
     sort: sort ?? this.sort,
     reverse: reverse ?? this.reverse,
     installedOnly: installedOnly ?? this.installedOnly,
     favoritesOnly: favoritesOnly ?? this.favoritesOnly,
     played: played == null ? this.played : played(),
-    search: search ?? this.search,
   );
 
   /// Filters the user turned on beyond what the page itself is.
@@ -232,7 +227,6 @@ final gamesViewProvider =
 LibraryQuery queryFor(GamesRoute route, GamesView view) => LibraryQuery(
   platformId: route.platformId,
   collectionId: route.collectionId,
-  search: view.search.trim().isEmpty ? null : view.search.trim(),
   installedOnly: view.installedOnly,
   favoritesOnly: view.favoritesOnly,
   played: view.played,
