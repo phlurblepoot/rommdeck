@@ -146,8 +146,9 @@ Per-OS application data directory:
 
 ## 1.8 Logging and diagnostics
 
-- `tracing` everywhere, with a rotating file log and per-module levels.
-- Settings → About → **Export diagnostics** writes a zip of logs plus a redacted config summary (no tokens, no server URLs unless the user opts in) for bug reports.
+- `tracing` everywhere, with a rotating file log and per-module levels (`rd_core::logging`): `logs/rommdeck.log`, rotated by size (2 MB, four older files kept); `info` for RommDeck's crates and `warn` for dependencies, which `ROMMDECK_LOG` overrides; on Android also logcat, tag `RommDeckCore`.
+- Settings → About → **Export diagnostics** writes a zip of logs plus a redacted config summary (no tokens, no server URLs) for bug reports (`rd_core::diagnostics`). Desktop asks for a folder. Android has no folder picker, so the zip goes to `Download` with all-files access, else to the app's own folder in shared storage.
+- The home folder becomes `~` and server hosts become `<server>` (scheme, port and path stay) in the summary and in the logs. There is no opt-in to keep server addresses yet: testers post these zips in public issues, and the address is rarely what a bug needs; the summary still says whether the host is a name, an IP address or this device.
 
 ## 1.9 Testability
 

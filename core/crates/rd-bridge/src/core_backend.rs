@@ -11,7 +11,6 @@ use rd_core::{
     GameTileView, PairPoll, PlayResult,
 };
 use rd_model::{ConflictContext, GameId, InstallState, SaveSource};
-use rd_platform::AppPaths;
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::api::app::emit;
@@ -294,10 +293,7 @@ fn forward_events(core: &Arc<Core>) {
 
 impl CoreBackend {
     pub fn start(config: &StartConfig) -> Result<Self> {
-        let options = CoreOptions::new(AppPaths {
-            data_dir: config.data_dir.clone().into(),
-            default_library_dir: config.default_library_dir.clone().into(),
-        });
+        let options = CoreOptions::new(crate::backend::paths(config));
         let core = Arc::new(Core::new(options)?);
         forward_events(&core);
         Ok(Self { core })
@@ -530,6 +526,16 @@ impl CoreBackend {
             .map(emulator_info)
             .collect())
     }
+
+    // ---------- Diagnostics ----------
+
+    pub async fn export_diagnostics(&self, dest_dir: &str) -> Result<String> {
+        let path = self
+            .core
+            .export_diagnostics(PathBuf::from(dest_dir))
+            .await?;
+        Ok(path.to_string_lossy().into_owned())
+    }
 }
 
 #[cfg(test)]
@@ -570,6 +576,13 @@ mod tests {
             .block_on(backend.set_emulator_location("nope", "/x"))
             .is_err());
         assert!(dir.path().join("data/rommdeck.db").is_file());
+        // Export diagnostics works before pairing.
+        let out = dir.path().join("out");
+        let zip = rt
+            .block_on(backend.export_diagnostics(out.to_str().unwrap()))
+            .unwrap();
+        assert!(std::path::Path::new(&zip).is_file(), "{zip}");
+        assert!(zip.starts_with(out.to_str().unwrap()), "{zip}");
         drop(backend);
         drop(rt);
     }

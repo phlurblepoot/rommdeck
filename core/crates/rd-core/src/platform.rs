@@ -73,6 +73,75 @@ pub fn default_device_name() -> String {
     }
 }
 
+/// The OS, its version and the CPU, for diagnostics: "Windows 11
+/// (10.0.22631.4460), x86_64", "Android 14 (API 34), AYN Thor, aarch64",
+/// "Ubuntu 24.04.1 LTS, x86_64". Falls back to the OS family.
+pub fn os_description() -> String {
+    let os = match Os::current() {
+        Os::Android => android_version(),
+        Os::Windows => windows_version(),
+        Os::Linux => std::fs::read_to_string("/etc/os-release")
+            .ok()
+            .and_then(|t| os_release_name(&t)),
+        Os::Macos => command_output("sw_vers", &["-productVersion"]).map(|v| format!("macOS {v}")),
+        Os::Ios => None,
+    };
+    format!(
+        "{}, {}",
+        os.unwrap_or_else(|| std::env::consts::OS.to_owned()),
+        std::env::consts::ARCH
+    )
+}
+
+fn command_output(program: &str, args: &[&str]) -> Option<String> {
+    let mut command = std::process::Command::new(program);
+    command.args(args);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // CREATE_NO_WINDOW: no console window flashes up from the GUI app.
+        command.creation_flags(0x0800_0000);
+    }
+    let out = command.output().ok()?;
+    clean(&String::from_utf8_lossy(&out.stdout))
+}
+
+fn windows_version() -> Option<String> {
+    windows_name(&command_output("cmd", &["/c", "ver"])?)
+}
+
+/// `ver`'s "Microsoft Windows [Version 10.0.22631.4460]" (the word is
+/// localised) as "Windows 11 (10.0.22631.4460)": Windows 11 still reports
+/// 10.0, with builds from 22000.
+fn windows_name(ver: &str) -> Option<String> {
+    let inner = ver.split_once('[')?.1.split_once(']')?.0;
+    let version = inner.split_whitespace().last()?;
+    let build: u32 = version.split('.').nth(2)?.parse().ok()?;
+    let name = if build >= 22000 { "11" } else { "10" };
+    Some(format!("Windows {name} ({version})"))
+}
+
+/// `PRETTY_NAME` from `/etc/os-release`.
+fn os_release_name(text: &str) -> Option<String> {
+    text.lines()
+        .find_map(|l| l.strip_prefix("PRETTY_NAME="))
+        .map(|v| v.trim().trim_matches('"').to_owned())
+        .filter(|v| !v.is_empty())
+}
+
+fn android_version() -> Option<String> {
+    let release = command_output("getprop", &["ro.build.version.release"])?;
+    let sdk = command_output("getprop", &["ro.build.version.sdk"]);
+    let mut out = format!("Android {release}");
+    if let Some(sdk) = sdk {
+        out.push_str(&format!(" (API {sdk})"));
+    }
+    if let Some(model) = android_model() {
+        out.push_str(&format!(", {model}"));
+    }
+    Some(out)
+}
+
 fn clean(s: &str) -> Option<String> {
     let s = s.trim();
     (!s.is_empty()).then(|| s.to_owned())
@@ -133,6 +202,37 @@ mod tests {
         if Os::current() == Os::Linux {
             assert!(name.ends_with("(Linux)"), "{name}");
         }
+    }
+
+    #[test]
+    fn os_versions_are_read_from_the_system_text() {
+        // (`ver` output, name)
+        let table = [
+            (
+                "\r\nMicrosoft Windows [Version 10.0.22631.4460]\r\n",
+                Some("Windows 11 (10.0.22631.4460)"),
+            ),
+            (
+                "Microsoft Windows [Version 10.0.19045.3803]",
+                Some("Windows 10 (10.0.19045.3803)"),
+            ),
+            (
+                "Microsoft Windows [Versión 10.0.26100.1]",
+                Some("Windows 11 (10.0.26100.1)"),
+            ),
+            ("Microsoft Windows", None),
+        ];
+        for (ver, name) in table {
+            assert_eq!(windows_name(ver).as_deref(), name, "{ver}");
+        }
+        let release = "NAME=\"Ubuntu\"\nPRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\nID=ubuntu\n";
+        assert_eq!(
+            os_release_name(release).as_deref(),
+            Some("Ubuntu 24.04.1 LTS")
+        );
+        assert_eq!(os_release_name("ID=arch\n"), None);
+        let here = os_description();
+        assert!(here.ends_with(std::env::consts::ARCH), "{here}");
     }
 
     #[test]

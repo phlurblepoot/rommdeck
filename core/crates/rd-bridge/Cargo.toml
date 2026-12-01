@@ -19,9 +19,11 @@ rd-input.workspace = true
 anyhow.workspace = true
 chrono.workspace = true
 tokio.workspace = true
+tracing.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+zip.workspace = true
 
 # Android platform glue in src/android.rs: JNI entry points called from Kotlin.
 [target.'cfg(target_os = "android")'.dependencies]

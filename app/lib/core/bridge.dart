@@ -43,6 +43,18 @@ abstract interface class RommBridge {
 
   /// Point RommDeck at an emulator by hand: an executable path on desktop.
   Future<void> setEmulatorLocation(String emulatorId, String location);
+
+  /// Writes `RommDeck-diagnostics-<UTC time>.zip` (logs and a summary, with
+  /// tokens, server addresses and the home folder hidden) into [destDir];
+  /// returns its path.
+  Future<String> exportDiagnostics(String destDir);
+
+  /// Android, which has no folder picker: where [exportDiagnostics] writes.
+  /// Null when there is nowhere the user can reach.
+  Future<String?> androidExportFolder({
+    required bool allFilesAccess,
+    String? appFilesDir,
+  });
 }
 
 /// The real bridge: forwards to the generated flutter_rust_bridge functions.
@@ -144,4 +156,17 @@ class RustBridge implements RommBridge {
   @override
   Future<void> setEmulatorLocation(String emulatorId, String location) =>
       core.setEmulatorLocation(emulatorId: emulatorId, location: location);
+
+  @override
+  Future<String> exportDiagnostics(String destDir) =>
+      core.exportDiagnostics(destDir: destDir);
+
+  @override
+  Future<String?> androidExportFolder({
+    required bool allFilesAccess,
+    String? appFilesDir,
+  }) => core.androidExportFolder(
+    allFilesAccess: allFilesAccess,
+    appFilesDir: appFilesDir,
+  );
 }

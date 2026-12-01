@@ -303,14 +303,59 @@ class FakeBridge implements RommBridge {
   Future<void> setEmulatorLocation(String emulatorId, String location) async {
     calls.add('setEmulatorLocation $emulatorId $location');
   }
+
+  /// When set, exportDiagnostics fails with it.
+  Object? exportError;
+
+  @override
+  Future<String> exportDiagnostics(String destDir) async {
+    calls.add('exportDiagnostics $destDir');
+    final error = exportError;
+    if (error != null) throw error;
+    return '$destDir/RommDeck-diagnostics-20261130T101500Z.zip';
+  }
+
+  /// Like the core: Download with all-files access, else the app's folder.
+  @override
+  Future<String?> androidExportFolder({
+    required bool allFilesAccess,
+    String? appFilesDir,
+  }) async => allFilesAccess ? '/storage/emulated/0/Download' : appFilesDir;
 }
 
-/// Desktop-like platform services: no all-files permission to ask for.
+/// Desktop-like platform services by default: no all-files permission to
+/// ask for, and a folder picker that answers [pickedFolder].
 class FakePlatformServices implements PlatformServices {
-  FakePlatformServices({this.access});
+  FakePlatformServices({
+    this.access,
+    this.folderPicker = true,
+    this.pickedFolder,
+    this.appFiles,
+  });
 
   bool? access;
   int requests = 0;
+
+  final bool folderPicker;
+
+  /// What the folder picker answers; null is a cancelled dialog.
+  String? pickedFolder;
+  int picks = 0;
+
+  /// Android's app folder in shared storage.
+  String? appFiles;
+
+  @override
+  bool get hasFolderPicker => folderPicker;
+
+  @override
+  Future<String?> pickFolder({required String confirmButtonText}) async {
+    picks++;
+    return pickedFolder;
+  }
+
+  @override
+  Future<String?> appFilesFolder() async => appFiles;
 
   @override
   Future<bool?> hasAllFilesAccess() async => access;

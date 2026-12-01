@@ -190,10 +190,72 @@ class SettingsPage extends ConsumerWidget {
                 ],
               ),
             ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: RdButton(
+                id: 'export-diagnostics',
+                label: 'Export diagnostics',
+                icon: Icons.bug_report_rounded,
+                onPressed: () => _exportDiagnostics(context, ref),
+              ),
+            ),
+            const SizedBox(height: RdSpace.sm),
+            Text(
+              'Saves a zip of RommDeck\'s logs and setup for a bug report. '
+              'It holds no tokens and no server address.',
+              style: context.text.bodySmall?.copyWith(
+                color: context.rd.textMuted,
+              ),
+            ),
           ],
         ),
       ),
     );
+  }
+
+  /// Settings → About → Export diagnostics (design 01 §1.8). Desktop asks
+  /// for a folder; Android, which has no picker, saves to Download (with
+  /// all-files access) or the app's own shared folder, as the core decides.
+  Future<void> _exportDiagnostics(BuildContext context, WidgetRef ref) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final bridge = container.read(bridgeProvider);
+    final platform = container.read(platformServicesProvider);
+    final toast = container.read(toastProvider.notifier);
+    try {
+      final String? folder;
+      if (platform.hasFolderPicker) {
+        folder = await platform.pickFolder(confirmButtonText: 'Save here');
+        if (folder == null) return; // Cancelled.
+      } else {
+        folder = await bridge.androidExportFolder(
+          allFilesAccess: await platform.hasAllFilesAccess() ?? false,
+          appFilesDir: await platform.appFilesFolder(),
+        );
+      }
+      if (folder == null) {
+        toast.show(
+          NoticeLevel.error,
+          'Could not export diagnostics: shared storage is not available',
+        );
+        return;
+      }
+      final path = await bridge.exportDiagnostics(folder);
+      if (!context.mounted) {
+        toast.show(NoticeLevel.success, 'Diagnostics saved to $path');
+        return;
+      }
+      await infoDialog(
+        context,
+        scopeId: 'dialog/diagnostics',
+        title: 'Diagnostics saved',
+        icon: Icons.bug_report_rounded,
+        message:
+            'Attach this file to your bug report. It holds RommDeck\'s logs '
+            'and setup, without tokens or your server\'s address.\n\n$path',
+      );
+    } catch (e) {
+      toast.show(NoticeLevel.error, 'Could not export diagnostics: $e');
+    }
   }
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {

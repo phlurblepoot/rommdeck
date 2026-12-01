@@ -1,6 +1,7 @@
 //! Every function Flutter can call. Each one dispatches to the active backend:
 //! the built-in demo data (`StartConfig.demo_mode`) or the real core.
 
+use std::path::Path;
 use std::sync::{Arc, Mutex, RwLock};
 
 use anyhow::{anyhow, Result};
@@ -31,18 +32,30 @@ pub(crate) fn emit(event: AppEvent) {
 // ---------- App ----------
 
 /// Start (or re-attach to) the core. Safe to call from every surface: the first
-/// call creates the backend, later calls return the current status.
+/// call starts the log and creates the backend, later calls return the
+/// current status.
 pub async fn app_start(config: StartConfig) -> Result<AppStatus> {
+    start_logging(&config);
     crate::input::start();
     {
         let mut guard = BACKEND
             .write()
             .map_err(|_| anyhow!("backend lock poisoned"))?;
         if guard.is_none() {
+            tracing::info!(demo = config.demo_mode, "starting the backend");
             *guard = Some(Arc::new(Backend::start(config)?));
         }
     }
     app_status().await
+}
+
+/// The log file in `<data_dir>/logs` (design 01 §1.8). Only the first call
+/// in a process starts it; a failure never stops the app.
+fn start_logging(config: &StartConfig) {
+    let logs = crate::backend::paths(config).logs_dir();
+    if let Err(e) = rd_core::logging::init(&logs) {
+        eprintln!("rd_bridge: no log file in {}: {e}", logs.display());
+    }
 }
 
 pub async fn app_status() -> Result<AppStatus> {
@@ -166,13 +179,41 @@ pub async fn rescan_emulators() -> Result<Vec<EmulatorInfo>> {
     backend()?.rescan_emulators().await
 }
 
+// ---------- Diagnostics ----------
+
+/// Settings → About → Export diagnostics (design 01 §1.8): writes
+/// `RommDeck-diagnostics-<UTC time>.zip`, the log files and a summary of this
+/// install with tokens, server addresses and the home folder hidden, into
+/// `dest_dir` (created when missing). Returns the zip's path.
+pub async fn export_diagnostics(dest_dir: String) -> Result<String> {
+    backend()?.export_diagnostics(&dest_dir).await
+}
+
+/// Where Export diagnostics writes on Android, which has no folder picker:
+/// the public Download folder with all-files access, else the app's own
+/// folder in shared storage (`app_files_dir`, path_provider's
+/// `getExternalStorageDirectory`). None when neither is known.
+pub fn android_export_folder(
+    all_files_access: bool,
+    app_files_dir: Option<String>,
+) -> Option<String> {
+    rd_core::diagnostics::android_export_folder(
+        all_files_access,
+        app_files_dir.as_deref().map(Path::new),
+    )
+    .map(|p| p.to_string_lossy().into_owned())
+}
+
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {
-    flutter_rust_bridge::setup_default_user_utils();
+    // `setup_default_user_utils` without its `log` console logger: the
+    // `log` crate's records go to RommDeck's log instead (rd_core::logging,
+    // started by app_start), which also writes logcat on Android.
+    flutter_rust_bridge::setup_backtrace();
     disable_backtraces_on_linux();
 }
 
-/// `setup_default_user_utils` turns `RUST_BACKTRACE` on, so every `anyhow`
+/// `setup_backtrace` turns `RUST_BACKTRACE` on, so every `anyhow`
 /// error captures a backtrace. In the Linux app, `libflutter_linux_gtk.so`
 /// exports the `_Unwind_*` functions of its own bundled unwinder: a capture
 /// then mixes them with libgcc's `_Unwind_Backtrace` and crashes the

@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -471434604;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2097377609;
 
 // Section: executor
 
@@ -79,6 +79,43 @@ fn wire__crate__api__app__add_library_root_impl(
                     })()
                     .await,
                 )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__android_export_folder_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "android_export_folder",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_all_files_access = <bool>::sse_decode(&mut deserializer);
+            let api_app_files_dir = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::app::android_export_folder(
+                        api_all_files_access,
+                        api_app_files_dir,
+                    ))?;
+                    std::result::Result::Ok(output_ok)
+                })())
             }
         },
     )
@@ -366,6 +403,42 @@ fn wire__crate__api__app__downloads_impl(
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || async move {
                         let output_ok = crate::api::app::downloads().await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__export_diagnostics_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "export_diagnostics",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dest_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::app::export_diagnostics(api_dest_dir).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -2028,33 +2101,35 @@ fn pde_ffi_dispatcher_primary_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         1 => wire__crate__api__app__add_library_root_impl(port, ptr, rust_vec_len, data_len),
-        2 => wire__crate__api__app__app_events_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__app__app_start_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__app__app_status_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__app__download_cancel_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__app__download_game_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__app__download_pause_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__app__download_resume_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__app__downloads_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__app__game_detail_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__app__home_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__app__init_app_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__app__library_page_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__app__library_refresh_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__app__pair_check_server_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__app__pair_poll_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__app__pair_start_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__app__pair_with_token_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__app__pending_conflicts_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__app__platforms_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__app__play_game_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__app__rescan_emulators_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__app__resolve_conflict_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__app__set_emulator_location_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__app__set_favorite_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__app__settings_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__app__sign_out_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__app__uninstall_game_impl(port, ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__app__android_export_folder_impl(port, ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__app__app_events_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__app__app_start_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__app__app_status_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__app__download_cancel_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__app__download_game_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__app__download_pause_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__app__download_resume_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__app__downloads_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__app__export_diagnostics_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__app__game_detail_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__app__home_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__app__init_app_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__app__library_page_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__app__library_refresh_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__app__pair_check_server_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__app__pair_poll_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__app__pair_start_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__app__pair_with_token_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__app__pending_conflicts_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__app__platforms_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__app__play_game_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__app__rescan_emulators_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__app__resolve_conflict_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__app__set_emulator_location_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__app__set_favorite_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__app__settings_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__app__sign_out_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__app__uninstall_game_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

@@ -5,7 +5,7 @@ Run this on real hardware before tagging `v0.1.0`: a Windows PC, the AYN Thor (a
 Mark each line ✅ / ❌ and add a note for anything odd. On Android, keep a log running:
 
 ```bash
-adb logcat -s RommDeckNative RommDeckLauncher RommDeckSecrets rustls-platform-verifier-android flutter
+adb logcat -s RommDeckCore RommDeckNative RommDeckLauncher RommDeckSecrets rustls-platform-verifier-android flutter
 ```
 
 ## Before you start
@@ -54,4 +54,11 @@ adb logcat -s RommDeckNative RommDeckLauncher RommDeckSecrets rustls-platform-ve
 
 ## Reporting
 
-For each ❌, note the device, the step, what happened, and the log lines around it if on Android. In Settings → About → **Export diagnostics**, send the zip, which contains no tokens.
+For each ❌, note the device, the step and what happened, then export diagnostics right away (Settings → About → **Export diagnostics**) and attach the zip, `RommDeck-diagnostics-<UTC time>.zip`.
+
+- **Windows:** a folder dialog opens in your Downloads folder; the zip goes where you choose.
+- **Android:** there is no dialog. With all-files access the zip goes to `Download` (`/storage/emulated/0/Download`); without it, to RommDeck's own folder, `Android/data/dev.rommdeck.app/files`, which you can reach from a computer over USB or with `adb pull`. The dialog after the export shows the full path.
+
+The zip holds RommDeck's log (the last 10 MB or so: `rommdeck.log` plus up to four older files) and `summary.txt`: app and OS versions, RomM version and capabilities, whether it is paired, library folders, emulators with their paths and config file, and download, sync and conflict counts. Tokens are removed, the server's address is replaced by `<server>` and your home folder by `~`. Game and folder names stay.
+
+On Windows the live log is `%APPDATA%\dev.rommdeck\RommDeck\logs\rommdeck.log`. On Android it is private to the app, but the same lines appear in `adb logcat` under the tag `RommDeckCore`.

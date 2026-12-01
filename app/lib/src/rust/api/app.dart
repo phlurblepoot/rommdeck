@@ -9,10 +9,11 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'types.dart';
 
-// These functions are ignored because they are not marked as `pub`: `emit`, `with_backend`
+// These functions are ignored because they are not marked as `pub`: `backend`, `disable_backtraces_on_linux`, `emit`, `start_logging`
 
 /// Start (or re-attach to) the core. Safe to call from every surface: the first
-/// call creates the backend, later calls return the current status.
+/// call starts the log and creates the backend, later calls return the
+/// current status.
 Future<AppStatus> appStart({required StartConfig config}) =>
     RustLib.instance.api.crateApiAppAppStart(config: config);
 
@@ -118,3 +119,22 @@ Future<void> setEmulatorLocation({
 
 Future<List<EmulatorInfo>> rescanEmulators() =>
     RustLib.instance.api.crateApiAppRescanEmulators();
+
+/// Settings → About → Export diagnostics (design 01 §1.8): writes
+/// `RommDeck-diagnostics-<UTC time>.zip`, the log files and a summary of this
+/// install with tokens, server addresses and the home folder hidden, into
+/// `dest_dir` (created when missing). Returns the zip's path.
+Future<String> exportDiagnostics({required String destDir}) =>
+    RustLib.instance.api.crateApiAppExportDiagnostics(destDir: destDir);
+
+/// Where Export diagnostics writes on Android, which has no folder picker:
+/// the public Download folder with all-files access, else the app's own
+/// folder in shared storage (`app_files_dir`, path_provider's
+/// `getExternalStorageDirectory`). None when neither is known.
+Future<String?> androidExportFolder({
+  required bool allFilesAccess,
+  String? appFilesDir,
+}) => RustLib.instance.api.crateApiAppAndroidExportFolder(
+  allFilesAccess: allFilesAccess,
+  appFilesDir: appFilesDir,
+);

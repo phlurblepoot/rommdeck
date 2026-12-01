@@ -36,6 +36,10 @@ uuid = { version = "1", features = ["v4", "v7", "serde"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util"] }
 futures = "0.3"
 tracing = "0.1"
+# The log file and logcat output (rd-core::logging): formatting and per-target
+# levels only. `tracing-log` forwards dependencies' `log` records (rustls, keyring).
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "tracing-log"] }
+tracing-log = { version = "0.2", default-features = false, features = ["log-tracer", "std"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2", "json", "query", "form", "stream", "multipart", "gzip"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 url = "2"

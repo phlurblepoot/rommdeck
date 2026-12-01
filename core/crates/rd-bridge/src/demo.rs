@@ -9,11 +9,14 @@
 //!   for a real game.
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
 use anyhow::{anyhow, Result};
+use rd_core::diagnostics::{self, Facts};
+use rd_platform::AppPaths;
 
 use crate::api::app::emit;
 use crate::api::types::*;
@@ -93,7 +96,12 @@ struct DemoState {
 
 pub struct DemoBackend {
     state: Arc<Mutex<DemoState>>,
+    /// The host's folders: the log is real in demo mode too.
+    paths: AppPaths,
 }
+
+/// The demo's pretend server.
+const DEMO_SERVER: &str = "https://romm.example";
 
 fn color_for(name: &str) -> u32 {
     // Stable pleasant colour from the name: hue from a hash, fixed saturation/lightness.
@@ -149,7 +157,7 @@ fn simulate_session(id: i64) {
 }
 
 impl DemoBackend {
-    pub fn new() -> Self {
+    pub fn new(paths: AppPaths) -> Self {
         let mut games = Vec::new();
         for (i, (slug, name)) in GAMES.iter().enumerate() {
             let (pid, _, pname, _) = PLATFORMS.iter().find(|p| p.1 == *slug).copied().unwrap();
@@ -216,6 +224,7 @@ impl DemoBackend {
                 downloads,
                 conflicts: Vec::new(),
             })),
+            paths,
         };
         backend.run_download(downloading_id, false);
         backend
@@ -315,7 +324,7 @@ impl DemoBackend {
         let s = self.lock()?;
         Ok(AppStatus {
             paired: s.paired,
-            server_url: s.paired.then(|| "https://romm.example".to_owned()),
+            server_url: s.paired.then(|| DEMO_SERVER.to_owned()),
             username: s.paired.then(|| "player1".to_owned()),
             server_version: Some("5.4.1".to_owned()),
             online: true,
@@ -697,7 +706,7 @@ impl DemoBackend {
 
     pub fn settings(&self) -> Result<SettingsModel> {
         Ok(SettingsModel {
-            server_url: Some("https://romm.example".into()),
+            server_url: Some(DEMO_SERVER.into()),
             username: Some("player1".into()),
             device_name: Some("Demo device".into()),
             library_roots: vec![LibraryRootInfo {
@@ -722,11 +731,66 @@ impl DemoBackend {
     pub fn rescan_emulators(&self) -> Result<Vec<EmulatorInfo>> {
         Ok(self.emulators())
     }
+
+    // ---------- Diagnostics ----------
+
+    /// A real export: the log files, and a summary that says demo mode.
+    pub fn export_diagnostics(&self, dest_dir: &str) -> Result<String> {
+        let mut facts = Facts::basic(true);
+        facts.data_dir = Some(self.paths.data_dir.clone());
+        let path = diagnostics::export_facts(
+            &facts,
+            &[DEMO_SERVER.to_owned()],
+            &self.paths.logs_dir(),
+            Path::new(dest_dir),
+        )?;
+        Ok(path.to_string_lossy().into_owned())
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::io::Read;
+
     use super::*;
+
+    #[test]
+    fn demo_mode_exports_its_log_and_says_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = AppPaths {
+            data_dir: dir.path().join("data"),
+            default_library_dir: dir.path().join("library"),
+        };
+        std::fs::create_dir_all(paths.logs_dir()).unwrap();
+        std::fs::write(
+            paths.logs_dir().join("rommdeck.log"),
+            "INFO rd_bridge: demo line from https://romm.example/api\n",
+        )
+        .unwrap();
+        let demo = DemoBackend::new(paths);
+        let out = dir.path().join("out");
+        let path = demo.export_diagnostics(out.to_str().unwrap()).unwrap();
+        assert!(path.starts_with(out.to_str().unwrap()), "{path}");
+        let mut zip = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
+        let mut read = |name: &str| {
+            let mut text = String::new();
+            zip.by_name(name)
+                .unwrap()
+                .read_to_string(&mut text)
+                .unwrap();
+            text
+        };
+        let summary = read("summary.txt");
+        assert!(
+            summary.contains("Mode: demo (built-in sample library, no server)"),
+            "{summary}"
+        );
+        assert!(summary.contains("Paired: no"), "{summary}");
+        assert_eq!(
+            read("logs/rommdeck.log"),
+            "INFO rd_bridge: demo line from https://<server>/api\n"
+        );
+    }
 
     /// The only test that touches the process-wide input hub in this crate.
     #[test]

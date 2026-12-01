@@ -6,10 +6,19 @@
 //! run on rd-core's own runtime; the demo backend answers at once.
 
 use anyhow::Result;
+use rd_platform::AppPaths;
 
 use crate::api::types::*;
 use crate::core_backend::CoreBackend;
 use crate::demo::DemoBackend;
+
+/// The app's folders from the host's start-up config.
+pub fn paths(config: &StartConfig) -> AppPaths {
+    AppPaths {
+        data_dir: config.data_dir.clone().into(),
+        default_library_dir: config.default_library_dir.clone().into(),
+    }
+}
 
 pub enum Backend {
     Demo(DemoBackend),
@@ -28,7 +37,7 @@ macro_rules! dispatch {
 impl Backend {
     pub fn start(config: StartConfig) -> Result<Self> {
         if config.demo_mode {
-            return Ok(Backend::Demo(DemoBackend::new()));
+            return Ok(Backend::Demo(DemoBackend::new(paths(&config))));
         }
         Ok(Backend::Core(CoreBackend::start(&config)?))
     }
@@ -112,5 +121,8 @@ impl Backend {
     }
     pub async fn rescan_emulators(&self) -> Result<Vec<EmulatorInfo>> {
         dispatch!(self, rescan_emulators)
+    }
+    pub async fn export_diagnostics(&self, dest_dir: &str) -> Result<String> {
+        dispatch!(self, export_diagnostics, dest_dir)
     }
 }

@@ -22,18 +22,21 @@
 //! | Playing (04 §4.1) | [`Core::play`], [`Core::resolve_conflict`], [`Core::resolve_and_play`], [`Core::pending_conflicts`] |
 //! | Saves (03) | [`Core::game_saves`], [`Core::sync_now`], [`Core::set_save_slot`] |
 //! | Emulators (04 §4.3) | [`Core::emulators`], [`Core::rescan_emulators`], [`Core::set_emulator_location`], [`Core::game_player`] |
+//! | Diagnostics (01 §1.8) | [`Core::export_diagnostics`]; the log itself is [`logging`] |
 
 pub mod account;
 pub mod adapters;
 pub mod art;
 mod background;
 mod browse;
+pub mod diagnostics;
 mod downloads;
 pub mod emulators;
 pub mod error;
 pub mod events;
 mod launch;
 pub mod library;
+pub mod logging;
 mod pairing;
 pub mod platform;
 mod queries;
@@ -725,6 +728,20 @@ impl Core {
             *n = name.to_owned();
         }
         Ok(())
+    }
+
+    // ------------------------------------------------------- diagnostics
+
+    /// Settings → About → Export diagnostics (design 01 §1.8): writes
+    /// `RommDeck-diagnostics-<UTC time>.zip`, the logs and a redacted
+    /// summary ([`diagnostics`]), into `dest_dir`; returns its path.
+    pub async fn export_diagnostics(&self, dest_dir: PathBuf) -> Result<PathBuf> {
+        self.run(move |s| async move {
+            tokio::task::spawn_blocking(move || diagnostics::export_core(&s, &dest_dir))
+                .await
+                .map_err(|e| CoreError::Internal(e.to_string()))?
+        })
+        .await
     }
 }
 
