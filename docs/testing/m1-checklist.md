@@ -2,6 +2,8 @@
 
 Run this on real hardware before tagging `v0.1.0`: a Windows PC, the AYN Thor (as a single screen for now), a single-screen Android handheld and an Android phone. Builds come from the CI artifacts of the `m1-core-slice` branch: **rommdeck-android** (APK) and **rommdeck-windows** (zip).
 
+Android APKs are signed with the release key held in the repository's Actions secrets, so each one installs over the last as an update. Builds made before that (until 2026-12-01) were signed with throwaway keys: uninstall such a build once before installing a signed one. Its downloaded games then need downloading again, and RommDeck must be paired again.
+
 Mark each line ✅ / ❌ and add a note for anything odd. On Android, keep a log running:
 
 ```bash
