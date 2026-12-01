@@ -106,7 +106,7 @@
     },
     "typography": {
       "display": {
-        "family": "Mochiy Pop One",
+        "family": "Coiny",
         "weights": [
           400
         ],
@@ -115,7 +115,7 @@
         "license": "OFL-1.1"
       },
       "body": {
-        "family": "Zen Maru Gothic",
+        "family": "Quicksand",
         "weights": [
           500,
           700
