@@ -11,17 +11,15 @@ import '../pages/home_page.dart';
 import '../pages/platforms_page.dart';
 import '../pages/settings_page.dart';
 import '../theme/tokens.dart';
-import '../widgets/appearance_controls.dart';
-import '../widgets/buttons.dart';
-import '../widgets/dialogs.dart';
 import '../widgets/game_actions.dart';
 import '../widgets/glass.dart';
 import 'background.dart';
 import 'bottom_bar.dart';
 import 'now_playing.dart';
+import 'quick_menu.dart';
+import 'shell_panels.dart';
 import 'status_bar.dart';
 import 'toasts.dart';
-import '../theme/rd_icons.dart';
 
 /// The frame every page sits in (design 05 §5.1): status bar, a glass page
 /// panel over the crossfading background, and the tab bar with button hints.
@@ -57,46 +55,18 @@ class _ShellState extends ConsumerState<Shell> {
       case NavCommand.search:
         shell.openSearch();
         return true;
-      case NavCommand.panelLeft:
-        shell.selectTab(ShellTab.downloads);
+      // LT, RT and Start open the Activity panel, Quick Settings and the
+      // main menu (05 §5.1); pressed again inside, they close it.
+      case NavCommand.panelLeft || NavCommand.panelRight || NavCommand.start:
+        openShellPanel(context, panelForCommand(command)!);
         return true;
-      case NavCommand.panelRight:
-        _quickSettings();
-        return true;
-      case NavCommand.start:
-        shell.selectTab(ShellTab.settings);
-        return true;
+      // Select: the current page's quick menu (05 §5.3); nothing on a page
+      // that has none.
+      case NavCommand.select:
+        return openQuickMenu(context, ref);
       default:
         return false;
     }
-  }
-
-  Future<void> _quickSettings() async {
-    await showRdDialog<void>(
-      context,
-      scopeId: 'dialog/quick-settings',
-      maxWidth: 440,
-      builder: (context, close) => RdDialogBody(
-        title: 'Quick settings',
-        icon: RdIcons.tune,
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Appearance', style: context.text.titleSmall),
-            const SizedBox(height: RdSpace.sm),
-            const ThemeModePicker(),
-          ],
-        ),
-        actions: [
-          RdButton(
-            id: 'done',
-            label: 'Done',
-            kind: RdButtonKind.primary,
-            onPressed: close,
-          ),
-        ],
-      ),
-    );
   }
 
   @override

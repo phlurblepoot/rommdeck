@@ -10,10 +10,12 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use crate::clock::{Clock, SystemClock};
+use crate::controller::{ActiveController, Controllers, PadInfo};
 use crate::mapper::Mapper;
 use crate::{ButtonLayout, NavAction, PadEvent};
 
 type Sink = Arc<dyn Fn(NavAction) + Send + Sync>;
+type ControllerSink = Arc<dyn Fn(ActiveController) + Send + Sync>;
 
 /// A gamepad hub instance. The process-wide one sits behind [`crate::push`];
 /// tests build their own with a [`crate::ManualClock`].
@@ -26,11 +28,16 @@ struct Shared {
     state: Mutex<State>,
     wake: Condvar,
     sink: Mutex<Option<Sink>>,
+    controller_sink: Mutex<Option<ControllerSink>>,
 }
 
 struct State {
     mapper: Mapper,
     outbox: Vec<NavAction>,
+    /// Which pad is in use (design 05 §5.1: hints follow it).
+    controllers: Controllers,
+    /// A change of active controller not yet delivered.
+    controller_changed: Option<ActiveController>,
     thread_running: bool,
     shutdown: bool,
 }
@@ -43,11 +50,14 @@ impl Hub {
                 state: Mutex::new(State {
                     mapper: Mapper::default(),
                     outbox: Vec::new(),
+                    controllers: Controllers::default(),
+                    controller_changed: None,
                     thread_running: false,
                     shutdown: false,
                 }),
                 wake: Condvar::new(),
                 sink: Mutex::new(None),
+                controller_sink: Mutex::new(None),
             }),
         }
     }
@@ -63,15 +73,41 @@ impl Hub {
         *lock(&self.shared.sink) = Some(Arc::new(sink));
     }
 
+    /// Where changes of the active controller go, from the hub thread.
+    /// Replaces any earlier sink.
+    pub fn set_controller_sink(&self, sink: impl Fn(ActiveController) + Send + Sync + 'static) {
+        *lock(&self.shared.controller_sink) = Some(Arc::new(sink));
+    }
+
     /// Feed one raw event. Returns at once; resulting actions are delivered by
     /// the hub thread.
     pub fn push(&self, event: PadEvent) {
         let now = self.shared.clock.now_ms();
         let mut state = lock(&self.shared.state);
+        if let Some(active) = state.controllers.event(&event) {
+            state.controller_changed = Some(active);
+        }
         let State { mapper, outbox, .. } = &mut *state;
         mapper.handle(event, now, outbox);
         self.ensure_thread(&mut state);
         self.shared.wake.notify_all();
+    }
+
+    /// What a backend knows about a pad (any time, before or after it
+    /// connects). A change of the active controller is delivered from the
+    /// hub thread.
+    pub fn identify(&self, device: u32, info: PadInfo) {
+        let mut state = lock(&self.shared.state);
+        if let Some(active) = state.controllers.identify(device, info) {
+            state.controller_changed = Some(active);
+            self.ensure_thread(&mut state);
+            self.shared.wake.notify_all();
+        }
+    }
+
+    /// The pad in use now.
+    pub fn active_controller(&self) -> ActiveController {
+        lock(&self.shared.state).controllers.active()
     }
 
     /// Re-check timers now. Only needed after moving a manual clock.
@@ -150,9 +186,13 @@ fn run(shared: &Shared) {
         let now = shared.clock.now_ms();
         let State { mapper, outbox, .. } = &mut *state;
         mapper.tick(now, outbox);
-        if !state.outbox.is_empty() {
+        if !state.outbox.is_empty() || state.controller_changed.is_some() {
             let actions = std::mem::take(&mut state.outbox);
+            let controller = state.controller_changed.take();
             drop(state);
+            if let Some(active) = controller {
+                deliver_controller(shared, active);
+            }
             deliver(shared, &actions);
             state = lock(&shared.state);
             continue;
@@ -183,6 +223,15 @@ fn deliver(shared: &Shared, actions: &[NavAction]) {
         if catch_unwind(AssertUnwindSafe(|| sink(*action))).is_err() {
             tracing::error!(?action, "navigation sink panicked");
         }
+    }
+}
+
+fn deliver_controller(shared: &Shared, active: ActiveController) {
+    let Some(sink) = lock(&shared.controller_sink).clone() else {
+        return;
+    };
+    if catch_unwind(AssertUnwindSafe(|| sink(active))).is_err() {
+        tracing::error!("controller sink panicked");
     }
 }
 
@@ -285,6 +334,48 @@ mod tests {
         assert_eq!(rx.recv_timeout(WAIT), Ok(NavAction::Confirm));
         hub.push(PadEvent::Disconnected { device: 4 });
         assert!(hub.connected_devices().is_empty());
+    }
+
+    #[test]
+    fn controller_changes_are_delivered_from_the_hub_thread() {
+        use crate::controller::{ControllerFamily, PadKind};
+        let (hub, _clock, _rx) = rig();
+        let (tx, rx) = channel();
+        let tx = Mutex::new(tx);
+        hub.set_controller_sink(move |c| {
+            let _ = tx.lock().unwrap().send(c);
+        });
+        assert!(!hub.active_controller().connected);
+        hub.push(PadEvent::Connected { device: 3 });
+        let first = rx.recv_timeout(WAIT).unwrap();
+        assert_eq!(
+            (first.connected, first.family),
+            (true, ControllerFamily::Generic)
+        );
+        hub.identify(
+            3,
+            PadInfo {
+                vendor_id: 0x054c,
+                product_id: 0x0ce6,
+                name: "DualSense".into(),
+                kind: PadKind::Ps5,
+            },
+        );
+        assert_eq!(
+            rx.recv_timeout(WAIT).map(|c| c.family),
+            Ok(ControllerFamily::PlayStation)
+        );
+        assert_eq!(hub.active_controller().name.as_deref(), Some("DualSense"));
+        // Presses on the active pad change nothing.
+        hub.push(PadEvent::Button {
+            device: 3,
+            button: PadButton::South,
+            pressed: true,
+            timestamp_ms: 0,
+        });
+        assert_eq!(rx.recv_timeout(Duration::from_millis(100)).ok(), None);
+        hub.push(PadEvent::Disconnected { device: 3 });
+        assert_eq!(rx.recv_timeout(WAIT).map(|c| c.connected), Ok(false));
     }
 
     #[test]

@@ -133,7 +133,7 @@ pub fn games(
 
 /// Minutes of play on this device: all of it, and what the server has not
 /// been sent yet.
-fn local_minutes(c: &Connection, server: ServerId, game: GameId) -> Result<(u32, u32)> {
+pub(crate) fn local_minutes(c: &Connection, server: ServerId, game: GameId) -> Result<(u32, u32)> {
     let (all, unsent): (i64, i64) = c.query_row(
         "SELECT COALESCE(SUM(duration_ms), 0), COALESCE(SUM(CASE WHEN uploaded_at IS NULL THEN duration_ms END), 0)
          FROM play_session

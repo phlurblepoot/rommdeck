@@ -1,11 +1,17 @@
 import '../src/rust/api/app.dart' as core;
 import '../src/rust/api/home.dart' as home;
 import '../src/rust/api/home.dart';
+import '../src/rust/api/library.dart' as shelves;
+import '../src/rust/api/library.dart';
+import '../src/rust/api/shell.dart' as shell;
+import '../src/rust/api/shell.dart';
 import '../src/rust/api/theme.dart' as theme;
 import '../src/rust/api/theme.dart';
 import '../src/rust/api/types.dart';
 
 export '../src/rust/api/home.dart';
+export '../src/rust/api/library.dart';
+export '../src/rust/api/shell.dart';
 export '../src/rust/api/theme.dart';
 export '../src/rust/api/types.dart';
 
@@ -30,6 +36,29 @@ abstract interface class RommBridge {
   Future<LibraryPage> libraryPage(LibraryQuery query, int offset, int limit);
   Future<GameDetail> gameDetail(int gameId);
   Future<void> setFavorite(int gameId, bool favorite);
+
+  // ---------- Library pages (design 05 §5.3) ----------
+
+  /// All games, the smart folders and the collections, with counts.
+  Future<LibraryFolders> libraryFolders();
+
+  /// Where L3/R3 can jump to in the list [query] gives.
+  Future<LibraryJumpIndex> libraryJumpIndex(LibraryQuery query);
+
+  /// Where a jump from list position [position] lands (synchronous: pure
+  /// logic in the core). Null when there is nowhere to go.
+  LibraryJump? libraryJumpFrom(
+    LibraryJumpIndex index,
+    int position, {
+    required bool forward,
+  });
+
+  /// The rows layout's rows for a page whose games [query] lists.
+  Future<List<LibraryRow>> libraryRows(LibraryQuery query);
+
+  /// The list layout's details pane: summary, play time and save status,
+  /// read on this device only.
+  Future<GameSummary> gameSummary(int gameId);
 
   Future<void> downloadGame(int gameId, {required bool playWhenReady});
   Future<List<DownloadItem>> downloads();
@@ -60,6 +89,34 @@ abstract interface class RommBridge {
     required bool allFilesAccess,
     String? appFilesDir,
   });
+
+  // ---------- Shell (design 05 §5.1, §5.5) ----------
+
+  /// Battery and network now. Changes arrive as `AppEvent.deviceStatusChanged`.
+  Future<DeviceStatus> deviceStatus();
+
+  /// The controller in use (synchronous). Changes arrive as
+  /// `AppEvent.controllerChanged`.
+  ControllerStatus controllerStatus();
+
+  /// Every action's glyph on a [family] pad (synchronous: pure logic in the
+  /// core), with the Nintendo layout's A/B and X/Y swap.
+  List<ButtonGlyph> buttonGlyphs(
+    ControllerFamily family, {
+    required bool nintendoLayout,
+  });
+
+  /// The hints to show of those [offered], in order (synchronous).
+  List<NavAction> visibleHints(ButtonHintsPref mode, List<NavAction> offered);
+
+  /// The Sync center: waiting saves, open conflicts, the last sync per game.
+  Future<SyncOverview> syncOverview();
+
+  /// "Sync now"; returns the Sync center afterwards.
+  Future<SyncOverview> syncNow();
+
+  /// Answers a stored conflict without launching the game.
+  Future<void> resolveSyncConflict(int conflictId, ConflictChoiceDto choice);
 
   // ---------- Appearance (design 05 §5.7–5.10, 07 §7.2) ----------
 
@@ -167,6 +224,32 @@ class RustBridge implements RommBridge {
       core.setFavorite(gameId: gameId, favorite: favorite);
 
   @override
+  Future<LibraryFolders> libraryFolders() => shelves.libraryFolders();
+
+  @override
+  Future<LibraryJumpIndex> libraryJumpIndex(LibraryQuery query) =>
+      shelves.libraryJumpIndex(query: query);
+
+  @override
+  LibraryJump? libraryJumpFrom(
+    LibraryJumpIndex index,
+    int position, {
+    required bool forward,
+  }) => shelves.libraryJumpFrom(
+    index: index,
+    position: position,
+    forward: forward,
+  );
+
+  @override
+  Future<List<LibraryRow>> libraryRows(LibraryQuery query) =>
+      shelves.libraryRows(query: query);
+
+  @override
+  Future<GameSummary> gameSummary(int gameId) =>
+      shelves.gameSummary(gameId: gameId);
+
+  @override
   Future<void> downloadGame(int gameId, {required bool playWhenReady}) =>
       core.downloadGame(gameId: gameId, playWhenReady: playWhenReady);
 
@@ -228,6 +311,32 @@ class RustBridge implements RommBridge {
     allFilesAccess: allFilesAccess,
     appFilesDir: appFilesDir,
   );
+
+  @override
+  Future<DeviceStatus> deviceStatus() => shell.deviceStatus();
+
+  @override
+  ControllerStatus controllerStatus() => shell.controllerStatus();
+
+  @override
+  List<ButtonGlyph> buttonGlyphs(
+    ControllerFamily family, {
+    required bool nintendoLayout,
+  }) => shell.buttonGlyphs(family: family, nintendoLayout: nintendoLayout);
+
+  @override
+  List<NavAction> visibleHints(ButtonHintsPref mode, List<NavAction> offered) =>
+      shell.visibleHints(mode: mode, offered: offered);
+
+  @override
+  Future<SyncOverview> syncOverview() => shell.syncOverview();
+
+  @override
+  Future<SyncOverview> syncNow() => shell.syncNow();
+
+  @override
+  Future<void> resolveSyncConflict(int conflictId, ConflictChoiceDto choice) =>
+      shell.resolveSyncConflict(conflictId: conflictId, choice: choice);
 
   @override
   Future<UiPreferences> uiPreferences() => theme.uiPreferences();

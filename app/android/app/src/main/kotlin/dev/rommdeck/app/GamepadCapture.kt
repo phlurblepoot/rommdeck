@@ -100,7 +100,14 @@ class GamepadCapture(context: Context) : InputManager.InputDeviceListener {
     }
 
     private fun report(deviceId: Int, connected: Boolean) {
-        if (RommDeckNative.isReady) RommDeckNative.padConnected(deviceId, connected)
+        if (!RommDeckNative.isReady) return
+        if (connected) {
+            // Before Connected, so the hub knows the family when the pad becomes active.
+            InputDevice.getDevice(deviceId)?.let { device ->
+                RommDeckNative.padInfo(deviceId, device.vendorId, device.productId, device.name ?: "")
+            }
+        }
+        RommDeckNative.padConnected(deviceId, connected)
     }
 
     override fun onInputDeviceAdded(deviceId: Int) {

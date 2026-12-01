@@ -2,8 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../src/rust/api/theme.dart';
 
-export 'legacy_tokens.dart';
-
 /// RommDeck's design tokens (design 05 §5.7–5.8, 07 §7.2), built from what
 /// the Rust core resolved: the chosen theme for one mode, with the user's
 /// preferences and performance mode applied (`api::theme::theme_tokens`).

@@ -21,6 +21,12 @@ pub struct CoreStatus {
     pub online: bool,
     /// The first library sync has finished at least once.
     pub library_ready: bool,
+    /// The status bar's sync indicator (design 05 §5.1).
+    pub sync: crate::sync_center::SyncState,
+    /// Games whose saves wait to upload or to retry.
+    pub sync_waiting: u32,
+    /// Games with an open save conflict.
+    pub sync_conflicts: u32,
 }
 
 /// The answer to "is this a RomM server RommDeck can use?".

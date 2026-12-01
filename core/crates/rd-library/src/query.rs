@@ -133,7 +133,13 @@ pub struct GameQuery {
     /// `Some(true)`: only games played on any device; `Some(false)`: only
     /// games never played (Home's smart folders).
     pub played: Option<bool>,
+    /// Only games RomM lists under this genre (the rows layout's genre rows).
+    pub genre: Option<String>,
     pub sort: Sort,
+    /// Reverse the sort's usual order: Z to A, least recently played first,
+    /// oldest added first, newest release first. Games without a value
+    /// (never played, no release date) stay last either way.
+    pub reverse: bool,
 }
 
 const GAME_COLUMNS: &str = "
@@ -231,14 +237,9 @@ pub fn platforms(conn: &Connection, server: ServerId) -> anyhow::Result<Vec<Plat
     Ok(rows)
 }
 
-/// A page of games and the total that match `q`.
-pub fn games(
-    conn: &Connection,
-    server: ServerId,
-    q: &GameQuery,
-    offset: u32,
-    limit: u32,
-) -> anyhow::Result<(u32, Vec<GameRow>)> {
+/// The `WHERE` clause and arguments that pick the games `q` lists (the
+/// server is `?1`).
+fn filter(server: ServerId, q: &GameQuery) -> (String, Vec<Value>) {
     let mut conds = vec![format!("g.server_id = ?1 AND {VISIBLE}")];
     let mut args: Vec<Value> = vec![Value::Integer(server.0)];
     fn push(args: &mut Vec<Value>, v: Value) -> usize {
@@ -280,15 +281,37 @@ pub fn games(
         Some(false) => conds.push(format!("({LAST_PLAYED}) IS NULL")),
         None => {}
     }
-    let where_clause = sql(&conds.join(" AND "));
+    if let Some(genre) = q.genre.as_deref().filter(|g| !g.is_empty()) {
+        let n = push(&mut args, Value::Text(genre.to_owned()));
+        conds.push(format!(
+            "EXISTS (SELECT 1 FROM json_each(g.genres) WHERE json_each.value = ?{n})"
+        ));
+    }
+    (sql(&conds.join(" AND ")), args)
+}
+
+/// A page of games and the total that match `q`.
+pub fn games(
+    conn: &Connection,
+    server: ServerId,
+    q: &GameQuery,
+    offset: u32,
+    limit: u32,
+) -> anyhow::Result<(u32, Vec<GameRow>)> {
+    let (where_clause, mut args) = filter(server, q);
     let total: u32 = conn.query_row(
         &format!("SELECT COUNT(*) {GAME_FROM} WHERE {where_clause}"),
         params_from_iter(args.iter()),
         |r| r.get(0),
     )?;
-    let order = order_by(q.sort);
-    let n_limit = push(&mut args, Value::Integer(i64::from(limit)));
-    let n_offset = push(&mut args, Value::Integer(i64::from(offset)));
+    if limit == 0 {
+        return Ok((total, Vec::new()));
+    }
+    let order = order_by(q.sort, q.reverse);
+    args.push(Value::Integer(i64::from(limit)));
+    let n_limit = args.len();
+    args.push(Value::Integer(i64::from(offset)));
+    let n_offset = args.len();
     let mut stmt = conn.prepare(&sql(&format!(
         "SELECT {GAME_COLUMNS} {GAME_FROM} WHERE {where_clause} ORDER BY {order} LIMIT ?{n_limit} OFFSET ?{n_offset}"
     )))?;
@@ -298,17 +321,143 @@ pub fn games(
     Ok((total, rows))
 }
 
-fn order_by(sort: Sort) -> String {
+fn order_by(sort: Sort, reverse: bool) -> String {
+    // The sort's own direction, and its opposite when reversed.
+    let (asc, desc) = if reverse {
+        ("DESC", "ASC")
+    } else {
+        ("ASC", "DESC")
+    };
     match sort {
-        Sort::Name => "g.sort_name COLLATE NOCASE, g.id".into(),
+        Sort::Name => format!("g.sort_name COLLATE NOCASE {asc}, g.id {asc}"),
         Sort::LastPlayed => format!(
-            "({LAST_PLAYED}) IS NULL, ({LAST_PLAYED}) DESC, g.sort_name COLLATE NOCASE, g.id"
+            "({LAST_PLAYED}) IS NULL, ({LAST_PLAYED}) {desc}, g.sort_name COLLATE NOCASE, g.id"
         ),
-        Sort::RecentlyAdded => "g.created_at IS NULL, g.created_at DESC, g.id DESC".into(),
-        Sort::ReleaseDate => {
-            "g.release_date IS NULL, g.release_date, g.sort_name COLLATE NOCASE, g.id".into()
+        Sort::RecentlyAdded => {
+            format!("g.created_at IS NULL, g.created_at {desc}, g.id {desc}")
         }
+        Sort::ReleaseDate => format!(
+            "g.release_date IS NULL, g.release_date {asc}, g.sort_name COLLATE NOCASE, g.id"
+        ),
     }
+}
+
+/// What the jumps of a list (L3/R3, design 05 §5.1) step through: the
+/// sort's own groups.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum JumpKind {
+    /// By name: the first letter (`A`–`Z`, `#` for digits and symbols).
+    Letter,
+    /// By release date: the year (`1994`), empty when there is none.
+    Year,
+    /// By last played or date added: the month (`2026-11`), empty when
+    /// never played.
+    Month,
+}
+
+/// The kind of jumps a sort has.
+pub fn jump_kind(sort: Sort) -> JumpKind {
+    match sort {
+        Sort::Name => JumpKind::Letter,
+        Sort::ReleaseDate => JumpKind::Year,
+        Sort::LastPlayed | Sort::RecentlyAdded => JumpKind::Month,
+    }
+}
+
+/// The letter a sort name files under: its first character upper-cased
+/// when it is a letter, `#` for digits, symbols and empty names. Letters
+/// outside A–Z keep their own (`É`), as the sort puts them after Z.
+pub fn letter_of(sort_name: &str) -> String {
+    match sort_name.trim_start().chars().next() {
+        Some(c) if c.is_alphabetic() => c.to_uppercase().collect(),
+        _ => "#".to_owned(),
+    }
+}
+
+/// Each game's jump key for `q`, in list order: what [`jump_kind`] groups
+/// by. The UI's jump index is built from these (`rd_core`).
+pub fn jump_keys(
+    conn: &Connection,
+    server: ServerId,
+    q: &GameQuery,
+) -> anyhow::Result<Vec<String>> {
+    let (where_clause, args) = filter(server, q);
+    let key = match q.sort {
+        Sort::Name => "g.sort_name".to_owned(),
+        Sort::ReleaseDate => {
+            "COALESCE(strftime('%Y', g.release_date / 1000, 'unixepoch'), '')".to_owned()
+        }
+        Sort::LastPlayed => format!("COALESCE(substr(({LAST_PLAYED}), 1, 7), '')"),
+        Sort::RecentlyAdded => "COALESCE(substr(g.created_at, 1, 7), '')".to_owned(),
+    };
+    let order = order_by(q.sort, q.reverse);
+    let mut stmt = conn.prepare(&sql(&format!(
+        "SELECT {key} {GAME_FROM} WHERE {where_clause} ORDER BY {order}"
+    )))?;
+    let keys = stmt
+        .query_map(params_from_iter(args.iter()), |r| {
+            r.get::<_, Option<String>>(0)
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let letters = q.sort == Sort::Name;
+    Ok(keys
+        .into_iter()
+        .map(|k| {
+            let k = k.unwrap_or_default();
+            if letters { letter_of(&k) } else { k }
+        })
+        .collect())
+}
+
+/// The genres of the games `q` lists, with how many games each has: the
+/// most games first, then by name. At most `limit`.
+pub fn genre_counts(
+    conn: &Connection,
+    server: ServerId,
+    q: &GameQuery,
+    limit: u32,
+) -> anyhow::Result<Vec<(String, u32)>> {
+    let (where_clause, mut args) = filter(server, q);
+    args.push(Value::Integer(i64::from(limit)));
+    let n_limit = args.len();
+    let mut stmt = conn.prepare(&sql(&format!(
+        "SELECT j.value, COUNT(*) {GAME_FROM}, json_each(g.genres) j
+         WHERE {where_clause} AND j.type = 'text' AND trim(j.value) != ''
+         GROUP BY j.value ORDER BY COUNT(*) DESC, j.value COLLATE NOCASE LIMIT ?{n_limit}"
+    )))?;
+    let rows = stmt
+        .query_map(params_from_iter(args.iter()), |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, u32>(1)?))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(rows)
+}
+
+/// What the mirror knows to describe a game without asking the server:
+/// its summary and genres.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+pub struct GameText {
+    pub summary: Option<String>,
+    pub genres: Vec<String>,
+}
+
+/// A game's summary and genres from the mirror, if it has the game.
+pub fn game_text(
+    conn: &Connection,
+    server: ServerId,
+    game: GameId,
+) -> anyhow::Result<Option<GameText>> {
+    let row: Option<(Option<String>, String)> = conn
+        .query_row(
+            "SELECT summary, genres FROM game WHERE server_id = ?1 AND id = ?2",
+            params![server.0, game.0],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    Ok(row.map(|(summary, genres)| GameText {
+        summary: summary.filter(|s| !s.trim().is_empty()),
+        genres: serde_json::from_str(&genres).unwrap_or_default(),
+    }))
 }
 
 /// Turn what the user typed into an FTS5 query: every word must match as a
@@ -426,7 +575,7 @@ pub fn recently_added(
         "SELECT {GAME_COLUMNS} {GAME_FROM}
          WHERE g.server_id = ?1 AND {VISIBLE}
          ORDER BY {} LIMIT ?2",
-        order_by(Sort::RecentlyAdded)
+        order_by(Sort::RecentlyAdded, false)
     )))?;
     Ok(stmt
         .query_map(params![server.0, limit], game_row)?

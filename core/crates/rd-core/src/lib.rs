@@ -18,10 +18,11 @@
 //! |---|---|
 //! | Home (05 §5.2) | [`Core::home_layout`], [`Core::home_edit`], [`Core::home_undo`], [`Core::home_set_zoom`], [`Core::home_set_scroll_mode`], [`Core::home_reset`], [`Core::home_add_options`] |
 //! | Library (02 §2.4–2.8) | [`Core::refresh_library`], [`Core::platforms`], [`Core::games`], [`Core::game`], [`Core::game_detail`], [`Core::set_favorite`] |
+//! | Library pages (05 §5.3) | [`Core::library_folders`], [`Core::library_jump_index`], [`Core::library_rows`], [`Core::game_summary`] |
 //! | Installs (02 §2.5–2.6) | [`Core::download_game`], [`Core::downloads`], [`Core::pause_download`], [`Core::resume_download`], [`Core::cancel_download`], [`Core::uninstall_game`], [`Core::library_roots`], [`Core::add_library_root`] |
 //! | Pairing (02 §2.3) | [`Core::check_server`], [`Core::pair_start`], [`Core::pair_poll`], [`Core::pair_with_token`], [`Core::sign_out`] |
 //! | Playing (04 §4.1) | [`Core::play`], [`Core::resolve_conflict`], [`Core::resolve_and_play`], [`Core::pending_conflicts`] |
-//! | Saves (03) | [`Core::game_saves`], [`Core::sync_now`], [`Core::set_save_slot`] |
+//! | Saves (03) | [`Core::game_saves`], [`Core::sync_now`], [`Core::sync_overview`], [`Core::set_save_slot`] |
 //! | Emulators (04 §4.3) | [`Core::emulators`], [`Core::rescan_emulators`], [`Core::set_emulator_location`], [`Core::game_player`] |
 //! | Diagnostics (01 §1.8) | [`Core::export_diagnostics`]; the log itself is [`logging`] |
 
@@ -39,6 +40,7 @@ pub mod events;
 pub mod home;
 mod launch;
 pub mod library;
+pub mod library_pages;
 pub mod logging;
 mod pairing;
 pub mod platform;
@@ -46,12 +48,13 @@ mod queries;
 pub mod server_record;
 mod sessions;
 pub mod settings;
+pub mod sync_center;
 pub mod views;
 
 use std::collections::HashMap;
 use std::future::Future;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
@@ -181,7 +184,24 @@ pub(crate) struct Shared {
     pub recovering: Mutex<Vec<rd_emu::session::SessionId>>,
     /// The first library sync's progress, for Home.
     library_progress: Mutex<Option<SyncProgress>>,
+    /// Library syncs and save reconciles running now ([`SyncActivity`]).
+    sync_activity: AtomicUsize,
+    /// When the last save reconcile finished.
+    last_reconcile: Mutex<Option<chrono::DateTime<chrono::Utc>>>,
     shutdown: AtomicBool,
+}
+
+/// Marks a library sync or save reconcile as running while it lives; the
+/// status bar shows "syncing" (`StatusChanged` when the first starts and
+/// the last ends).
+pub(crate) struct SyncActivity<'a>(&'a Shared);
+
+impl Drop for SyncActivity<'_> {
+    fn drop(&mut self) {
+        if self.0.sync_activity.fetch_sub(1, Ordering::SeqCst) == 1 {
+            self.0.events.emit(CoreEvent::StatusChanged);
+        }
+    }
 }
 
 impl Shared {
@@ -241,6 +261,28 @@ impl Shared {
     pub fn set_library_progress(&self, progress: Option<SyncProgress>) {
         if let Ok(mut p) = self.library_progress.lock() {
             *p = progress;
+        }
+    }
+
+    /// Marks sync work as running until the guard drops.
+    pub fn sync_activity(&self) -> SyncActivity<'_> {
+        if self.sync_activity.fetch_add(1, Ordering::SeqCst) == 0 {
+            self.events.emit(CoreEvent::StatusChanged);
+        }
+        SyncActivity(self)
+    }
+
+    pub fn is_syncing(&self) -> bool {
+        self.sync_activity.load(Ordering::SeqCst) > 0
+    }
+
+    pub fn last_reconcile(&self) -> Option<chrono::DateTime<chrono::Utc>> {
+        self.last_reconcile.lock().ok().and_then(|t| *t)
+    }
+
+    pub fn set_last_reconcile(&self, at: chrono::DateTime<chrono::Utc>) {
+        if let Ok(mut t) = self.last_reconcile.lock() {
+            *t = Some(at);
         }
     }
 
@@ -367,6 +409,8 @@ impl Core {
             started,
             recovering: Mutex::new(pending.iter().map(|s| s.id).collect()),
             library_progress: Mutex::new(None),
+            sync_activity: AtomicUsize::new(0),
+            last_reconcile: Mutex::new(None),
             shutdown: AtomicBool::new(false),
         });
 
@@ -666,6 +710,12 @@ impl Core {
     pub async fn sync_now(&self) -> Result<Vec<rd_sync::GameReport>> {
         self.run(|s| async move { background::reconcile(&s).await })
             .await
+    }
+
+    /// The Sync center (design 05 §5.5): what waits and why, open
+    /// conflicts, the last sync per game, and whether "Sync now" can run.
+    pub fn sync_overview(&self) -> Result<sync_center::SyncOverview> {
+        sync_center::overview(&self.shared)
     }
 
     /// Play a game on a named save line ("playthrough") instead of `autosave`.

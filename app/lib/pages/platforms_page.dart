@@ -3,190 +3,221 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
 import '../core/providers.dart';
+import '../library/library_view.dart';
+import '../library/platform_layouts.dart';
 import '../nav/nav_widgets.dart';
-import '../widgets/page_states.dart';
+import '../shell/quick_menu.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
-import '../widgets/folder_tile.dart';
+import '../widgets/page_states.dart';
+import '../widgets/rd_icon_view.dart';
 import '../widgets/section.dart';
-import 'home_page.dart';
-import '../theme/rd_icons.dart';
 
-/// The Library tab's root (design 05 §5.3): smart folders above a grid of
-/// platform cards.
-class PlatformsPage extends ConsumerWidget {
+/// The nav group of the page header's buttons.
+const _headerGroup = 'header';
+
+/// The Library tab's root (design 05 §5.3): the folders (All games, smart
+/// folders, RomM collections) and the platforms, in one of three layouts
+/// the user picks from the Select quick menu: a grid of cards, a showcase
+/// carousel, or an XMB-style list.
+class PlatformsPage extends ConsumerStatefulWidget {
   const PlatformsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PlatformsPage> createState() => _PlatformsPageState();
+}
+
+class _PlatformsPageState extends ConsumerState<PlatformsPage> {
+  final ValueNotifier<LibraryEntry?> _focused = ValueNotifier(null);
+
+  @override
+  void initState() {
+    super.initState();
+    ensureLibraryImageCache();
+  }
+
+  @override
+  void dispose() {
+    _focused.dispose();
+    super.dispose();
+  }
+
+  List<QuickMenuSection> _menu(BuildContext context, WidgetRef ref) {
+    final layout = platformsLayoutOf(context, ref);
+    final choices = ref.read(pageLayoutChoicesProvider.notifier);
+    return [
+      QuickMenuSection('Layout', [
+        QuickMenuChoice<PlatformsLayout>(
+          id: 'layout',
+          label: 'Layout',
+          options: [
+            for (final l in PlatformsLayout.values)
+              QuickMenuOption(l, l.label, icon: l.icon),
+          ],
+          selected: layout,
+          onSelected: (l) => choices.choose(kPlatformsPage, l.name),
+        ),
+      ]),
+      QuickMenuSection('Library', [
+        QuickMenuAction(
+          id: 'search',
+          label: 'Search',
+          icon: RdIcons.search,
+          onSelected: ref.read(shellProvider.notifier).openSearch,
+        ),
+        QuickMenuAction(
+          id: 'refresh',
+          label: 'Refresh from RomM',
+          icon: RdIcons.refresh,
+          onSelected: () => ref.read(bridgeProvider).libraryRefresh(),
+        ),
+      ]),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final platforms = ref.watch(platformsProvider);
+    final folders = ref.watch(libraryFoldersProvider);
+    final layout = platformsLayoutOf(context, ref);
     final shell = ref.read(shellProvider.notifier);
+    final c = context.rd;
+
+    Widget content;
+    if (platforms.hasError && !platforms.hasValue) {
+      content = PageError(
+        error: platforms.error!,
+        onRetry: () => ref.invalidate(platformsProvider),
+      );
+    } else if (!platforms.hasValue) {
+      content = const PageLoading();
+    } else {
+      final list = platforms.value!;
+      final games = list.fold<int>(0, (n, p) => n + p.gameCount);
+      final installed = list.fold<int>(0, (n, p) => n + p.installedCount);
+      final data = PlatformsData(
+        // Folders that failed to load leave the platforms usable.
+        folders: folders.value == null
+            ? const []
+            : folderEntries(c, folders.value!),
+        platforms: [for (final p in list) platformEntry(p)],
+        open: (e) => shell.push(e.route),
+        focused: _focused,
+      );
+      final header = _Header(
+        games: games,
+        platforms: list.length,
+        installed: installed,
+        compact: layout != PlatformsLayout.grid,
+      );
+      content = list.isEmpty && data.folders.isEmpty
+          ? Column(
+              children: [
+                header,
+                const Expanded(
+                  child: Center(
+                    child: EmptyState(
+                      icon: RdIcons.library,
+                      title: 'Your library is empty',
+                      message: 'Games appear here once RomM has them and the first sync has finished.',
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : switch (layout) {
+              PlatformsLayout.grid => PlatformsGrid(data: data, header: header),
+              PlatformsLayout.showcase => PlatformsShowcase(
+                data: data,
+                header: header,
+              ),
+              PlatformsLayout.xmb => PlatformsXmb(data: data, header: header),
+            };
+    }
+
     return NavScope(
       scopeId: const PlatformsRoute().scopeId,
-      groups: const {'smart': NavGroupRules(), 'platforms': NavGroupRules()},
-      child: platforms.when(
-        skipLoadingOnRefresh: true,
-        loading: () => const PageLoading(),
-        error: (e, _) => PageError(
-          error: e,
-          onRetry: () => ref.invalidate(platformsProvider),
+      groups: const {
+        _headerGroup: NavGroupRules(),
+        foldersGroup: NavGroupRules.row(),
+        platformsGroup: NavGroupRules(),
+      },
+      child: QuickMenuSource(
+        title: 'Library',
+        builder: _menu,
+        child: AnimatedSwitcher(
+          duration: context.motion.medium,
+          child: KeyedSubtree(key: ValueKey(layout), child: content),
         ),
-        data: (list) {
-          final games = list.fold<int>(0, (n, p) => n + p.gameCount);
-          final installed = list.fold<int>(0, (n, p) => n + p.installedCount);
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              const pad = RdSpace.xl;
-              const gap = RdSpace.lg + 4;
-              final width = constraints.maxWidth - pad * 2;
-              final columns = (width / 230).floor().clamp(2, 8);
-              final cell = (width - gap * (columns - 1)) / columns;
-              return CustomScrollView(
-                key: const PageStorageKey('library/scroll'),
-                slivers: [
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(pad, pad, pad, 0),
-                    sliver: SliverToBoxAdapter(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Library',
-                                  style: context.text.headlineMedium,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '$games games on ${list.length} platforms · $installed on this device',
-                                  style: context.text.bodyMedium?.copyWith(
-                                    color: context.rd.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          RdButton(
-                            id: 'search',
-                            label: 'Search',
-                            icon: RdIcons.search,
-                            onPressed: shell.openSearch,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(pad, gap, pad, 0),
-                    sliver: SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: (cell * 0.5).clamp(96.0, 140.0),
-                        child: Row(
-                          children: [
-                            for (final (i, f) in _smartFolders(
-                              games,
-                              installed,
-                            ).indexed) ...[
-                              if (i > 0) const SizedBox(width: gap),
-                              Expanded(
-                                child: FolderTile(
-                                  autofocus: i == 0,
-                                  navId: 'smart:${f.$1}',
-                                  group: 'smart',
-                                  title: f.$2,
-                                  subtitle: f.$3,
-                                  color: f.$4,
-                                  icon: f.$5,
-                                  onOpen: () => shell.push(f.$6),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SliverPadding(
-                    padding: EdgeInsets.fromLTRB(pad, gap + 8, pad, 0),
-                    sliver: SliverToBoxAdapter(
-                      child: SectionHeader('Platforms'),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(pad, 0, pad, pad),
-                    sliver: SliverGrid.builder(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        mainAxisSpacing: gap,
-                        crossAxisSpacing: gap,
-                        childAspectRatio: 1.25,
-                      ),
-                      itemCount: list.length,
-                      itemBuilder: (context, i) {
-                        final p = list[i];
-                        return FolderTile(
-                          navId: 'platform:${p.id}',
-                          group: 'platforms',
-                          title: p.name,
-                          subtitle:
-                              '${p.gameCount} games · ${p.installedCount} installed',
-                          color: Color(p.color),
-                          slug: p.slug,
-                          logoPath: p.logoPath,
-                          onOpen: () => shell.push(
-                            GamesRoute(
-                              title: p.name,
-                              platformId: p.id,
-                              color: Color(p.color),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              );
-            },
-          );
-        },
       ),
     );
   }
+}
 
-  static List<(String, String, String, Color, IconData, GamesRoute)>
-  _smartFolders(int games, int installed) => [
-    (
-      'all',
-      'All games',
-      '$games games',
-      kAllGamesColor,
-      RdIcons.apps,
-      const GamesRoute(title: 'All games', color: kAllGamesColor),
-    ),
-    (
-      'favorites',
-      'Favourites',
-      'Smart folder',
-      kFavoritesColor,
-      RdIcons.heart,
-      const GamesRoute(
-        title: 'Favourites',
-        favoritesOnly: true,
-        color: kFavoritesColor,
+class _Header extends ConsumerWidget {
+  const _Header({
+    required this.games,
+    required this.platforms,
+    required this.installed,
+    this.compact = false,
+  });
+
+  final int games;
+  final int platforms;
+  final int installed;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shell = ref.read(shellProvider.notifier);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        RdSpace.xl,
+        compact ? RdSpace.lg : RdSpace.xl,
+        RdSpace.xl,
+        compact ? RdSpace.xs : 0,
       ),
-    ),
-    (
-      'installed',
-      'Installed',
-      '$installed on this device',
-      kInstalledColor,
-      RdIcons.installed,
-      const GamesRoute(
-        title: 'Installed',
-        installedOnly: true,
-        color: kInstalledColor,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Library',
+                  style: compact
+                      ? context.text.headlineSmall
+                      : context.text.headlineMedium,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$games games on $platforms platforms · $installed on this device',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.rd.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          RdButton(
+            id: 'search',
+            group: _headerGroup,
+            label: 'Search',
+            icon: RdIcons.search,
+            onPressed: shell.openSearch,
+          ),
+          const SizedBox(width: RdSpace.sm),
+          RdButton(
+            id: 'view',
+            group: _headerGroup,
+            label: 'View',
+            icon: RdIcons.tune,
+            onPressed: () => openQuickMenu(context, ref),
+          ),
+        ],
       ),
-    ),
-  ];
+    );
+  }
 }

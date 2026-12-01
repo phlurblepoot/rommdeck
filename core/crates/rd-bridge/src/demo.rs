@@ -75,15 +75,25 @@ const GAMES: &[(&str, &str)] = &[
     ("psx", "Saltwater Requiem"),
 ];
 
+/// A demo game's id: 100 plus its place in the sample list.
+pub(crate) fn demo_game_id(name: &str) -> Option<i64> {
+    GAMES
+        .iter()
+        .position(|(_, n)| *n == name)
+        .map(|i| 100 + i as i64)
+}
+
 const CONFLICT_GAME: &str = "Harbor Lights";
 const DOWNLOADING_GAME: &str = "Starfall Tactics";
 
 #[derive(Clone)]
-struct DemoGame {
-    tile: GameTile,
-    year: i32,
-    added_rank: usize,
-    size: u64,
+pub(crate) struct DemoGame {
+    pub(crate) tile: GameTile,
+    pub(crate) year: i32,
+    /// 0 is the newest on the pretend server.
+    pub(crate) added_rank: usize,
+    pub(crate) size: u64,
+    pub(crate) genres: &'static [&'static str],
 }
 
 struct DemoState {
@@ -214,6 +224,7 @@ impl DemoBackend {
                 year: 1988 + (i as i32 * 7) % 15,
                 added_rank: (i * 17) % GAMES.len(),
                 size: 512 * 1024 * (1 + (i as u64 * 13) % 40),
+                genres: crate::library_backend::demo_genres(name),
             });
         }
         let downloading_id = games
@@ -259,7 +270,7 @@ impl DemoBackend {
             .map_err(|_| anyhow!("demo state poisoned"))
     }
 
-    fn game(&self, id: i64) -> Result<DemoGame> {
+    pub(crate) fn game(&self, id: i64) -> Result<DemoGame> {
         self.lock()?
             .games
             .iter()
@@ -335,6 +346,8 @@ impl DemoBackend {
 
     pub fn status(&self) -> Result<AppStatus> {
         let s = self.lock()?;
+        let (sync, sync_waiting, sync_conflicts) =
+            crate::shell_backend::demo_status_sync(s.conflicts.len() as u32);
         Ok(AppStatus {
             paired: s.paired,
             server_url: s.paired.then(|| DEMO_SERVER.to_owned()),
@@ -343,6 +356,9 @@ impl DemoBackend {
             online: true,
             library_ready: true,
             demo_mode: true,
+            sync,
+            sync_waiting,
+            sync_conflicts,
         })
     }
 
@@ -425,10 +441,11 @@ impl DemoBackend {
             .collect())
     }
 
-    pub fn library_page(&self, q: &LibraryQuery, offset: u32, limit: u32) -> Result<LibraryPage> {
+    /// The games `q` lists, in its order.
+    pub(crate) fn select(&self, q: &LibraryQuery) -> Result<Vec<DemoGame>> {
         let s = self.lock()?;
         let needle = q.search.as_ref().map(|t| t.to_lowercase());
-        let mut items: Vec<&DemoGame> = s
+        let mut items: Vec<DemoGame> = s
             .games
             .iter()
             .filter(|g| q.platform_id.is_none_or(|p| g.tile.platform_id == p))
@@ -437,28 +454,52 @@ impl DemoBackend {
             .filter(|g| q.played.is_none_or(|p| g.tile.last_played.is_some() == p))
             .filter(|g| {
                 q.collection_id
-                    .is_none_or(|c| crate::home_backend::demo_collection_has(c, &g.tile.name))
+                    .is_none_or(|c| crate::library_backend::demo_in_collection(c, &g.tile))
+            })
+            .filter(|g| {
+                q.genre
+                    .as_deref()
+                    .filter(|genre| !genre.is_empty())
+                    .is_none_or(|genre| g.genres.contains(&genre))
             })
             .filter(|g| {
                 needle
                     .as_ref()
                     .is_none_or(|n| g.tile.name.to_lowercase().contains(n))
             })
+            .cloned()
             .collect();
+        let reverse = q.reverse;
+        let ordered = |o: std::cmp::Ordering| if reverse { o.reverse() } else { o };
         match q.sort {
-            LibrarySort::Name => items.sort_by(|a, b| a.tile.name.cmp(&b.tile.name)),
+            LibrarySort::Name => items.sort_by(|a, b| ordered(a.tile.name.cmp(&b.tile.name))),
+            // Never-played games stay last, by name, either way.
             LibrarySort::LastPlayed => {
-                items.sort_by(|a, b| b.tile.last_played.cmp(&a.tile.last_played))
+                items.sort_by(|a, b| match (&a.tile.last_played, &b.tile.last_played) {
+                    (Some(x), Some(y)) => ordered(y.cmp(x)),
+                    (Some(_), None) => std::cmp::Ordering::Less,
+                    (None, Some(_)) => std::cmp::Ordering::Greater,
+                    (None, None) => a.tile.name.cmp(&b.tile.name),
+                })
             }
-            LibrarySort::RecentlyAdded => items.sort_by_key(|g| g.added_rank),
-            LibrarySort::ReleaseDate => items.sort_by_key(|g| g.year),
+            LibrarySort::RecentlyAdded => {
+                items.sort_by(|a, b| ordered(a.added_rank.cmp(&b.added_rank)))
+            }
+            LibrarySort::ReleaseDate => items.sort_by(|a, b| {
+                ordered(a.year.cmp(&b.year)).then_with(|| a.tile.name.cmp(&b.tile.name))
+            }),
         }
+        Ok(items)
+    }
+
+    pub fn library_page(&self, q: &LibraryQuery, offset: u32, limit: u32) -> Result<LibraryPage> {
+        let items = self.select(q)?;
         let total = items.len() as u32;
         let items = items
             .into_iter()
             .skip(offset as usize)
             .take(limit as usize)
-            .map(|g| g.tile.clone())
+            .map(|g| g.tile)
             .collect();
         Ok(LibraryPage {
             total,
@@ -508,7 +549,7 @@ impl DemoBackend {
                 g.tile.name
             )),
             release_year: Some(g.year),
-            genres: vec!["Adventure".into(), "Puzzle".into()],
+            genres: g.genres.iter().map(|g| (*g).to_owned()).collect(),
             companies: vec!["Demo Studio".into()],
             regions: vec!["USA".into()],
             size_bytes: g.size,

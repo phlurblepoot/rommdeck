@@ -76,4 +76,18 @@ object RommDeckNative {
     /** A controller was connected or disconnected. */
     @JvmStatic
     external fun padConnected(deviceId: Int, connected: Boolean)
+
+    /**
+     * What Android knows about a controller ([android.view.InputDevice]'s vendor and product ids
+     * and name), so the button hints can draw its family's glyphs (design 05 §5.1).
+     */
+    @JvmStatic
+    external fun padInfo(deviceId: Int, vendorId: Int, productId: Int, name: String)
+
+    /**
+     * The status bar's battery and network (design 05 §5.1): [batteryLevel] 0..100 or -1 when
+     * unknown, [network] one of [DeviceStatusMonitor]'s `NETWORK_*` codes.
+     */
+    @JvmStatic
+    external fun deviceStatus(batteryLevel: Int, plugged: Boolean, network: Int)
 }

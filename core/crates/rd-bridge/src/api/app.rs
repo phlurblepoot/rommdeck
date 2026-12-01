@@ -37,6 +37,7 @@ pub(crate) fn emit(event: AppEvent) {
 pub async fn app_start(config: StartConfig) -> Result<AppStatus> {
     start_logging(&config);
     crate::input::start();
+    crate::shell_backend::start();
     {
         let mut guard = BACKEND
             .write()

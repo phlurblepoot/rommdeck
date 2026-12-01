@@ -177,6 +177,7 @@ async fn heartbeat(s: &Shared) -> bool {
 /// upload play sessions.
 pub async fn reconcile(s: &Arc<Shared>) -> Result<Vec<GameReport>> {
     let a = s.require_account()?;
+    let _syncing = s.sync_activity();
     let mut games: Vec<GameId> = a.sync.games_needing_sync()?;
     games.extend(a.library.installed_games()?);
     games.sort();
@@ -202,6 +203,9 @@ pub async fn reconcile(s: &Arc<Shared>) -> Result<Vec<GameReport>> {
     if let Err(e) = a.sync.upload_play_sessions().await {
         tracing::debug!(error = %e, "play sessions stay queued");
     }
+    if s.is_online() {
+        s.set_last_reconcile(Utc::now());
+    }
     if !reports.is_empty() {
         s.events.emit(CoreEvent::SyncChanged { game: None });
     }
@@ -212,6 +216,7 @@ pub async fn reconcile(s: &Arc<Shared>) -> Result<Vec<GameReport>> {
 /// delta refresh (design 02 §2.4).
 pub async fn library_sync(s: &Arc<Shared>) -> Result<SyncReport> {
     let a = s.require_account()?;
+    let _syncing = s.sync_activity();
     let service = a.library.service();
     let full = service.needs_full_sync().map_err(CoreError::from_anyhow)?;
     if full {

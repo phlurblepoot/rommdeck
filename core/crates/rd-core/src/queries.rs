@@ -20,6 +20,7 @@ pub fn status(s: &Shared) -> CoreStatus {
         Some(a) => {
             let r = a.record();
             let library_ready = r.last_full_sync_at.is_some();
+            let (sync, sync_waiting, sync_conflicts) = crate::sync_center::status_counts(s, true);
             CoreStatus {
                 paired: true,
                 server_url: r.url().map(str::to_owned),
@@ -31,6 +32,9 @@ pub fn status(s: &Shared) -> CoreStatus {
                     .or(r.version.clone()),
                 online: s.is_online(),
                 library_ready,
+                sync,
+                sync_waiting,
+                sync_conflicts,
             }
         }
         None => CoreStatus {
@@ -40,6 +44,9 @@ pub fn status(s: &Shared) -> CoreStatus {
             server_version: None,
             online: false,
             library_ready: false,
+            sync: crate::sync_center::SyncState::Offline,
+            sync_waiting: 0,
+            sync_conflicts: 0,
         },
     }
 }

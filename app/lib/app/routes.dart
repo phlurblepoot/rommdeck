@@ -208,6 +208,18 @@ class ShellNotifier extends Notifier<ShellState> {
     _setStack(state.tab, [...stack, route], forward: true);
   }
 
+  /// Replaces the current page with [route] (the carousel's platform
+  /// pills: the next platform takes this one's place, so Back still returns
+  /// to the Library).
+  void replace(ShellRoute route, {bool forward = true}) {
+    final stack = state.stacks[state.tab]!;
+    if (stack.last == route) return;
+    _setStack(state.tab, [
+      ...stack.sublist(0, stack.length - 1),
+      route,
+    ], forward: forward);
+  }
+
   /// Pops the current tab's stack. Returns false at a tab's root.
   bool pop() {
     final stack = state.stacks[state.tab]!;

@@ -33,7 +33,8 @@ use sdl3_sys::events::{
     SDL_EVENT_GAMEPAD_BUTTON_UP, SDL_EVENT_GAMEPAD_REMOVED, SDL_Event, SDL_PollEvent,
 };
 use sdl3_sys::gamepad::{
-    SDL_CloseGamepad, SDL_Gamepad, SDL_GamepadAxis, SDL_GamepadButton, SDL_GetGamepadName,
+    SDL_CloseGamepad, SDL_Gamepad, SDL_GamepadAxis, SDL_GamepadButton, SDL_GamepadType,
+    SDL_GetGamepadName, SDL_GetGamepadProduct, SDL_GetGamepadType, SDL_GetGamepadVendor,
     SDL_OpenGamepad,
 };
 use sdl3_sys::hints::{
@@ -42,7 +43,7 @@ use sdl3_sys::hints::{
 };
 use sdl3_sys::init::{SDL_INIT_GAMEPAD, SDL_Init};
 
-use crate::{PadAxis, PadButton, PadEvent};
+use crate::{PadAxis, PadButton, PadEvent, PadInfo, PadKind};
 
 /// How often the SDL thread polls while a gamepad is open.
 const ACTIVE_POLL: Duration = Duration::from_millis(4);
@@ -101,8 +102,22 @@ fn run() {
                         tracing::warn!(device = id.0, error = %sdl_error(), "could not open gamepad");
                         continue;
                     }
-                    tracing::info!(device = id.0, name = %c_str(SDL_GetGamepadName(pad)), "gamepad added");
+                    let info = PadInfo {
+                        vendor_id: SDL_GetGamepadVendor(pad),
+                        product_id: SDL_GetGamepadProduct(pad),
+                        name: c_str(SDL_GetGamepadName(pad)),
+                        kind: map_kind(SDL_GetGamepadType(pad)),
+                    };
+                    tracing::info!(
+                        device = id.0,
+                        name = %info.name,
+                        vendor = info.vendor_id,
+                        product = info.product_id,
+                        kind = ?info.kind,
+                        "gamepad added"
+                    );
                     open.insert(id.0, pad);
+                    crate::identify(id.0, info);
                     crate::push(PadEvent::Connected { device: id.0 });
                 } else if kind == SDL_EVENT_GAMEPAD_REMOVED.0 {
                     let id = event.gdevice.which;
@@ -142,6 +157,25 @@ fn run() {
         } else {
             ACTIVE_POLL
         });
+    }
+}
+
+/// SDL's gamepad type (which respects SDL's type override hint) to ours.
+fn map_kind(kind: SDL_GamepadType) -> PadKind {
+    match kind {
+        SDL_GamepadType::STANDARD => PadKind::Standard,
+        SDL_GamepadType::XBOX360 => PadKind::Xbox360,
+        SDL_GamepadType::XBOXONE => PadKind::XboxOne,
+        SDL_GamepadType::PS3 => PadKind::Ps3,
+        SDL_GamepadType::PS4 => PadKind::Ps4,
+        SDL_GamepadType::PS5 => PadKind::Ps5,
+        SDL_GamepadType::NINTENDO_SWITCH_PRO => PadKind::SwitchPro,
+        SDL_GamepadType::NINTENDO_SWITCH_JOYCON_LEFT => PadKind::JoyconLeft,
+        SDL_GamepadType::NINTENDO_SWITCH_JOYCON_RIGHT => PadKind::JoyconRight,
+        SDL_GamepadType::NINTENDO_SWITCH_JOYCON_PAIR => PadKind::JoyconPair,
+        SDL_GamepadType::GAMECUBE => PadKind::GameCube,
+        SDL_GamepadType::STEAM => PadKind::Steam,
+        _ => PadKind::Unknown,
     }
 }
 
@@ -259,6 +293,38 @@ mod tests {
             Some((PadAxis::RightTrigger, 0.0))
         );
         assert_eq!(map_axis(SDL_GamepadAxis::INVALID, 100), None);
+    }
+
+    #[test]
+    fn maps_gamepad_types() {
+        let table = [
+            (SDL_GamepadType::UNKNOWN, PadKind::Unknown),
+            (SDL_GamepadType::STANDARD, PadKind::Standard),
+            (SDL_GamepadType::XBOX360, PadKind::Xbox360),
+            (SDL_GamepadType::XBOXONE, PadKind::XboxOne),
+            (SDL_GamepadType::PS3, PadKind::Ps3),
+            (SDL_GamepadType::PS4, PadKind::Ps4),
+            (SDL_GamepadType::PS5, PadKind::Ps5),
+            (SDL_GamepadType::NINTENDO_SWITCH_PRO, PadKind::SwitchPro),
+            (
+                SDL_GamepadType::NINTENDO_SWITCH_JOYCON_LEFT,
+                PadKind::JoyconLeft,
+            ),
+            (
+                SDL_GamepadType::NINTENDO_SWITCH_JOYCON_RIGHT,
+                PadKind::JoyconRight,
+            ),
+            (
+                SDL_GamepadType::NINTENDO_SWITCH_JOYCON_PAIR,
+                PadKind::JoyconPair,
+            ),
+            (SDL_GamepadType::GAMECUBE, PadKind::GameCube),
+            (SDL_GamepadType::STEAM, PadKind::Steam),
+            (SDL_GamepadType::COUNT, PadKind::Unknown),
+        ];
+        for (sdl, ours) in table {
+            assert_eq!(map_kind(sdl), ours, "{}", sdl.0);
+        }
     }
 
     #[test]

@@ -10,6 +10,10 @@
 //! - [`Mapper`] is the pure state machine (timings and thresholds are the
 //!   constants re-exported here); [`Hub`] runs it on a timer thread.
 //! - The `sdl` module (feature `sdl`, desktop only) is the SDL3 gamepad backend.
+//! - [`identify`] describes a pad; [`active_controller`] and
+//!   [`set_controller_sink`] follow the pad in use and its
+//!   [`ControllerFamily`] ([`controller`]), whose glyphs the button hints
+//!   draw ([`glyphs`]).
 
 use serde::{Deserialize, Serialize};
 
@@ -106,6 +110,8 @@ pub enum ButtonLayout {
 // ---------- Hub entry points (stable contract) ----------
 
 mod clock;
+pub mod controller;
+pub mod glyphs;
 mod hub;
 mod mapper;
 #[cfg(feature = "sdl")]
@@ -114,6 +120,7 @@ pub mod sdl;
 use std::sync::LazyLock;
 
 pub use clock::{Clock, ManualClock, SystemClock};
+pub use controller::{ActiveController, ControllerFamily, PadInfo, PadKind, family_of};
 pub use hub::Hub;
 pub use mapper::{
     AXIS_ENGAGE, AXIS_RELEASE, AXIS_SWITCH_MARGIN, DEDUP_WINDOW_MS, HOLD_SELECT_MS, Mapper,
@@ -162,6 +169,23 @@ pub fn is_suspended() -> bool {
 /// Gamepads currently connected, by backend device id, ascending.
 pub fn connected_devices() -> Vec<u32> {
     HUB.connected_devices()
+}
+
+/// Describe a pad (SDL type, vendor and product ids, name). Backends call it
+/// when a pad connects; it may come before or after `Connected`.
+pub fn identify(device: u32, info: PadInfo) {
+    HUB.identify(device, info);
+}
+
+/// The pad in use now: the last to press a button, else the last connected.
+pub fn active_controller() -> ActiveController {
+    HUB.active_controller()
+}
+
+/// Where changes of the active controller go (set once by the bridge).
+/// Called from the hub thread. Replaces any earlier sink.
+pub fn set_controller_sink(sink: impl Fn(ActiveController) + Send + Sync + 'static) {
+    HUB.set_controller_sink(sink);
 }
 
 #[cfg(test)]

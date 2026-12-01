@@ -10,6 +10,7 @@ import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/game_actions.dart';
+import '../widgets/rd_icon_view.dart';
 import 'home_controller.dart';
 import 'home_tiles.dart';
 
@@ -48,7 +49,7 @@ class HomeEditBar extends ConsumerWidget {
             id: 'home-edit:done',
             group: homeEditGroup,
             label: 'Done',
-            icon: Icons.check_rounded,
+            icon: RdIcons.check,
             kind: RdButtonKind.primary,
             onPressed: home.stopEditing,
           ),
@@ -70,7 +71,7 @@ class HomeEditBar extends ConsumerWidget {
             id: 'home-edit:zoom-out',
             group: homeEditGroup,
             label: 'More rows',
-            icon: Icons.zoom_out_rounded,
+            icon: RdIcons.apps,
             onPressed: layout.zoom > 1
                 ? () => home.setZoom(layout.zoom - 1)
                 : null,
@@ -79,7 +80,7 @@ class HomeEditBar extends ConsumerWidget {
             id: 'home-edit:zoom-in',
             group: homeEditGroup,
             label: 'Fewer rows',
-            icon: Icons.zoom_in_rounded,
+            icon: RdIcons.grid,
             onPressed: layout.zoom < 5
                 ? () => home.setZoom(layout.zoom + 1)
                 : null,
@@ -88,7 +89,7 @@ class HomeEditBar extends ConsumerWidget {
             id: 'home-edit:pages',
             group: homeEditGroup,
             label: paged ? 'Pages: on' : 'Pages: off',
-            icon: paged ? Icons.view_carousel_rounded : Icons.view_week_rounded,
+            icon: RdIcons.layers,
             onPressed: () => home.setScrollMode(
               paged ? HomeScrollMode.continuous : HomeScrollMode.paged,
             ),
@@ -97,7 +98,7 @@ class HomeEditBar extends ConsumerWidget {
             id: 'home-edit:reset',
             group: homeEditGroup,
             label: 'Reset',
-            icon: Icons.restart_alt_rounded,
+            icon: RdIcons.refresh,
             onPressed: () async {
               final ok = await confirmDialog(
                 context,
@@ -105,7 +106,7 @@ class HomeEditBar extends ConsumerWidget {
                 title: 'Reset Home?',
                 message: 'Home goes back to how it started, built from your library as it is now. You can undo this.',
                 confirmLabel: 'Reset',
-                icon: Icons.restart_alt_rounded,
+                icon: RdIcons.refresh,
               );
               if (ok) await home.reset();
             },
@@ -133,7 +134,7 @@ Future<void> _menu(
     maxWidth: 420,
     builder: (context, close) => RdDialogBody(
       title: title,
-      icon: Icons.more_horiz_rounded,
+      icon: RdIcons.options,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -180,13 +181,13 @@ Future<void> showHomeTileOptions(
         (
           id: 'edit-home',
           label: 'Edit Home',
-          icon: Icons.dashboard_customize_rounded,
+          icon: RdIcons.tune,
           onSelected: edit,
         ),
         (
           id: 'remove-tile',
           label: 'Remove from Home',
-          icon: Icons.remove_circle_outline_rounded,
+          icon: RdIcons.remove,
           onSelected: () => home.remove(tile.id),
         ),
       ],
@@ -196,12 +197,12 @@ Future<void> showHomeTileOptions(
     context,
     title: tileName(tile.tile, tile.content),
     items: [
-      if (open != null) ('open', 'Open', Icons.open_in_new_rounded, open),
-      ('edit-home', 'Edit Home', Icons.dashboard_customize_rounded, edit),
+      if (open != null) ('open', 'Open', RdIcons.forward, open),
+      ('edit-home', 'Edit Home', RdIcons.tune, edit),
       (
         'remove-tile',
         'Remove from Home',
-        Icons.remove_circle_outline_rounded,
+        RdIcons.remove,
         () => home.remove(tile.id),
       ),
     ],
@@ -231,7 +232,7 @@ Future<void> showHomeTileEditMenu(
       (
         'remove-tile',
         'Remove from Home',
-        Icons.remove_circle_outline_rounded,
+        RdIcons.remove,
         () => home.remove(tile.id),
       ),
       (
@@ -243,7 +244,7 @@ Future<void> showHomeTileEditMenu(
           near: HomeCell(col: tile.col, row: tile.row),
         ),
       ),
-      ('done', 'Done editing', Icons.check_rounded, home.stopEditing),
+      ('done', 'Done editing', RdIcons.check, home.stopEditing),
     ],
   );
 }
@@ -306,9 +307,9 @@ class _AddPickerState extends ConsumerState<_AddPicker> {
   IconData _icon(HomeAddItem item) => switch (item.tile) {
     HomeTileRef_Widget(:final widget) => widgetIcon(widget),
     HomeTileRef_SmartFolder(:final folder) => smartFolderIcon(folder),
-    HomeTileRef_Platform() => Icons.videogame_asset_rounded,
-    HomeTileRef_Collection() => Icons.collections_bookmark_rounded,
-    HomeTileRef_Game() => Icons.sports_esports_rounded,
+    HomeTileRef_Platform() => RdIcons.gamepad,
+    HomeTileRef_Collection() => RdIcons.library,
+    HomeTileRef_Game() => RdIcons.gamepad,
   };
 
   Widget _section(String title, List<HomeAddItem> items) {
@@ -335,7 +336,7 @@ class _AddPickerState extends ConsumerState<_AddPicker> {
                         HomeTileRef_Widget(:final widget) => 'widget/${widget.name}',
                       }}',
                   label: tileName(item.tile, item.content),
-                  icon: item.onHome ? Icons.check_circle_rounded : _icon(item),
+                  icon: item.onHome ? RdIcons.checkCircle : _icon(item),
                   navLabel: item.onHome
                       ? '${tileName(item.tile, item.content)} (on Home)'
                       : null,
@@ -360,7 +361,7 @@ class _AddPickerState extends ConsumerState<_AddPicker> {
             id: 'add:search',
             controller: _search,
             hint: 'Search games',
-            icon: Icons.search_rounded,
+            icon: RdIcons.search,
             onChanged: _onSearch,
           ),
           const SizedBox(height: RdSpace.lg),

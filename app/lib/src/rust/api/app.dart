@@ -7,6 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'shell.dart';
 import 'types.dart';
 
 // These functions are ignored because they are not marked as `pub`: `backend`, `disable_backtraces_on_linux`, `emit`, `start_logging`

@@ -3,13 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
-import '../core/bridge.dart' show ButtonHintsPref;
+import '../core/providers.dart';
 import '../nav/nav_widgets.dart';
 import '../theme/tokens.dart';
 import '../widgets/glass.dart';
 import '../widgets/rd_icon_view.dart';
+import 'glyphs.dart';
+import 'shell_state.dart';
 
-/// The bottom row: button hints in the corners and the tab bar in the middle.
+/// The bottom row: button hints in the corners and the tab bar in the middle
+/// (design 05 §5.1).
+///
+/// Hints follow the focused item (Back, Options, Search and what Confirm
+/// does), plus any a page adds ([ShellHintScope]). The core decides which
+/// show (`visible_hints`): all of them, only the non-obvious ones
+/// (contextual), or none; and which glyph each draws, for the controller in
+/// use with the Nintendo layout applied.
 class BottomBar extends ConsumerWidget {
   const BottomBar({super.key});
 
@@ -17,11 +26,11 @@ class BottomBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final nav = NavRoot.of(context);
     final canPop = ref.watch(shellProvider.select((s) => s.canPop));
+    final extra = ref.watch(shellHintsProvider);
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 1100;
-    // Button hints can be turned off (05 §5.1); "contextual" (only the
-    // non-obvious ones) arrives with the shell work of Milestone 2.
-    final showHints = context.tokens.layout.hints != ButtonHintsPref.off;
+    final mode = context.tokens.layout.hints;
+    final bridge = ref.watch(bridgeProvider);
     return SizedBox(
       height: 72,
       child: Padding(
@@ -32,62 +41,48 @@ class BottomBar extends ConsumerWidget {
         child: ValueListenableBuilder<NavFocusInfo>(
           valueListenable: nav.focusInfo,
           builder: (context, info, _) {
+            final left = [
+              if (canPop || info.modal)
+                ButtonHint(NavCommand.back, info.modal ? 'Close' : 'Back'),
+              if (info.hasOptions)
+                const ButtonHint(NavCommand.options, 'Options'),
+              if (!info.modal)
+                for (final hints in extra.values) ...hints.map(_fromShell),
+            ];
+            final right = [
+              if (!info.modal) const ButtonHint(NavCommand.search, 'Search'),
+              if (info.confirmLabel != null)
+                ButtonHint(NavCommand.confirm, info.confirmLabel!),
+            ];
+            List<ButtonHint> shown(List<ButtonHint> offered) {
+              if (offered.isEmpty) return offered;
+              final visible = bridge.visibleHints(mode, [
+                for (final h in offered) navActionFor(h.command),
+              ]).toSet();
+              return [
+                for (final h in offered)
+                  if (visible.contains(navActionFor(h.command))) h,
+              ];
+            }
+
+            Widget corner(List<ButtonHint> hints, Alignment alignment) =>
+                Expanded(
+                  child: Align(
+                    alignment: alignment,
+                    child: hints.isEmpty
+                        ? null
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ButtonHints(hints: hints, compact: compact),
+                          ),
+                  ),
+                );
+
             return Row(
               children: [
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: !showHints
-                        ? null
-                        : FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: ButtonHints(
-                              hints: [
-                                if (canPop)
-                                  const ButtonHint(
-                                    'B',
-                                    'Back',
-                                    NavCommand.back,
-                                  ),
-                                if (info.hasOptions)
-                                  const ButtonHint(
-                                    'X',
-                                    'Options',
-                                    NavCommand.options,
-                                  ),
-                              ],
-                              compact: compact,
-                            ),
-                          ),
-                  ),
-                ),
+                corner(shown(left), Alignment.centerLeft),
                 const ShellTabBar(),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: !showHints
-                        ? null
-                        : FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: ButtonHints(
-                              hints: [
-                                const ButtonHint(
-                                  'Y',
-                                  'Search',
-                                  NavCommand.search,
-                                ),
-                                if (info.confirmLabel != null)
-                                  ButtonHint(
-                                    'A',
-                                    info.confirmLabel!,
-                                    NavCommand.confirm,
-                                  ),
-                              ],
-                              compact: compact,
-                            ),
-                          ),
-                  ),
-                ),
+                corner(shown(right), Alignment.centerRight),
               ],
             );
           },
@@ -95,23 +90,26 @@ class BottomBar extends ConsumerWidget {
       ),
     );
   }
+
+  static ButtonHint _fromShell(ShellHint h) => ButtonHint(h.command, h.label);
 }
 
 @immutable
 class ButtonHint {
-  const ButtonHint(this.glyph, this.label, this.command);
+  const ButtonHint(this.command, this.label);
 
-  final String glyph;
-  final String label;
   final NavCommand command;
+  final String label;
 }
 
-/// Context-sensitive button hints. Tapping one performs it, so touch and
-/// mouse users can use them too.
+/// Button hints: the glyph of the controller in use and what it does.
+/// Tapping one performs it, so touch and mouse users can use them too.
 class ButtonHints extends StatelessWidget {
   const ButtonHints({super.key, required this.hints, this.compact = false});
 
   final List<ButtonHint> hints;
+
+  /// Narrow screens: only Confirm and Back keep their labels.
   final bool compact;
 
   @override
@@ -128,66 +126,42 @@ class ButtonHints extends StatelessWidget {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => nav.handle(h.command),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: RdSpace.xs,
-                    vertical: RdSpace.xs,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ButtonGlyph(h.glyph),
-                      if (!compact || h.glyph == 'A' || h.glyph == 'B') ...[
-                        const SizedBox(width: RdSpace.xs + 2),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 140),
-                          child: Text(
-                            h.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.labelLarge?.copyWith(
-                              color: context.rd.text,
+                child: Semantics(
+                  button: true,
+                  label: h.label,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: RdSpace.xs,
+                      vertical: RdSpace.xs,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CommandGlyph(h.command),
+                        if (!compact ||
+                            h.command == NavCommand.confirm ||
+                            h.command == NavCommand.back) ...[
+                          const SizedBox(width: RdSpace.xs + 2),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 140),
+                            child: Text(
+                              h.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.labelLarge?.copyWith(
+                                color: context.rd.text,
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
       ],
-    );
-  }
-}
-
-/// A controller button glyph. RommDeck's own neutral style; glyphs follow the
-/// detected controller in Milestone 2.
-class ButtonGlyph extends StatelessWidget {
-  const ButtonGlyph(this.glyph, {super.key, this.size = 26});
-
-  final String glyph;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.rd;
-    final wide = glyph.length > 1;
-    return Container(
-      height: size,
-      constraints: BoxConstraints(minWidth: size),
-      padding: EdgeInsets.symmetric(horizontal: wide ? 7 : 0),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: c.text.withValues(alpha: c.isDark ? 0.9 : 0.85),
-        borderRadius: BorderRadius.circular(wide ? context.radii.sm : size / 2),
-      ),
-      child: Text(
-        glyph,
-        style: (wide ? context.text.labelSmall : context.text.labelMedium)!
-            .copyWith(color: c.base),
-      ),
     );
   }
 }
@@ -239,7 +213,7 @@ class _ShellTabBarState extends ConsumerState<ShellTabBar>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Bumper('LB', onTap: () => shell.cycleTab(-1)),
+        _Bumper(NavCommand.tabPrev, onTap: () => shell.cycleTab(-1)),
         const SizedBox(width: RdSpace.sm),
         GlassPanel(
           radius: context.radii.pill,
@@ -325,23 +299,23 @@ class _ShellTabBarState extends ConsumerState<ShellTabBar>
           ),
         ),
         const SizedBox(width: RdSpace.sm),
-        _Bumper('RB', onTap: () => shell.cycleTab(1)),
+        _Bumper(NavCommand.tabNext, onTap: () => shell.cycleTab(1)),
       ],
     );
   }
 }
 
 class _Bumper extends StatelessWidget {
-  const _Bumper(this.label, {required this.onTap});
+  const _Bumper(this.command, {required this.onTap});
 
-  final String label;
+  final NavCommand command;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(onTap: onTap, child: ButtonGlyph(label)),
+      child: GestureDetector(onTap: onTap, child: CommandGlyph(command)),
     );
   }
 }

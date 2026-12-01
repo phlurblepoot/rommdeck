@@ -269,7 +269,7 @@ class _HomeGridState extends ConsumerState<HomeGrid> {
                 painter: _CellsPainter(
                   g,
                   context.rd.tileBorder,
-                  context.radii.tile,
+                  context.tokens.layout.tileRadius(g.cell),
                 ),
               ),
             ),
@@ -342,6 +342,7 @@ class _HomeGridState extends ConsumerState<HomeGrid> {
         area: g.paged ? g.pageRect(t.col).shift(-g.tileRect(t).topLeft) : null,
         child: HomeTileView(
           tile: t,
+          cellSide: g.cell,
           editing: widget.editing,
           grabbed: grabbed,
           onOpen: widget.onOpen(t),

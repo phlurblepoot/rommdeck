@@ -23,6 +23,23 @@ pub struct AppStatus {
     /// The first library sync has finished at least once.
     pub library_ready: bool,
     pub demo_mode: bool,
+    /// The status bar's sync indicator (design 05 §5.1).
+    pub sync: SyncState,
+    /// Games whose saves wait to upload (or to retry a transfer).
+    pub sync_waiting: u32,
+    /// Games with an open save conflict.
+    pub sync_conflicts: u32,
+}
+
+/// The status bar's sync indicator. Conflict shows first, then Offline (no
+/// server), then Syncing, then Waiting (saves not on the server yet).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncState {
+    Synced,
+    Syncing,
+    Waiting,
+    Offline,
+    Conflict,
 }
 
 // ---------- Pairing ----------
@@ -138,7 +155,13 @@ pub struct LibraryQuery {
     /// `Some(true)`: only games played on any device; `Some(false)`: only
     /// games never played.
     pub played: Option<bool>,
+    /// Only games RomM lists under this genre (`library_rows`' genre rows).
+    pub genre: Option<String>,
     pub sort: LibrarySort,
+    /// Reverse the sort's usual order (A–Z becomes Z–A, newest first
+    /// becomes oldest first). Games with no value (never played, no
+    /// release date) stay last either way.
+    pub reverse: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -368,5 +391,14 @@ pub enum AppEvent {
     },
     Nav {
         action: NavAction,
+    },
+    /// The battery or network changed (`api::shell::device_status`).
+    DeviceStatusChanged {
+        status: super::shell::DeviceStatus,
+    },
+    /// Another controller is in use, or its family is now known
+    /// (`api::shell::controller_status`).
+    ControllerChanged {
+        controller: super::shell::ControllerStatus,
     },
 }

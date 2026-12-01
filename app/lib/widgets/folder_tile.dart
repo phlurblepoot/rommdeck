@@ -23,6 +23,9 @@ class FolderTile extends StatelessWidget {
     this.icon,
     this.radius,
     this.autofocus = false,
+    this.confirmLabel = 'Open',
+    this.onFocusChange,
+    this.coverPaths = const [],
   });
 
   final String navId;
@@ -44,6 +47,16 @@ class FolderTile extends StatelessWidget {
   final double? radius;
   final bool autofocus;
 
+  /// The (A) hint while focused: "Open", or Home's edit action.
+  final String confirmLabel;
+
+  /// Called when the tile gains or loses focus.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Cached covers of games in it: a smart folder or collection fans up
+  /// to three of them across its art.
+  final List<String> coverPaths;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -58,12 +71,13 @@ class FolderTile extends StatelessWidget {
           group: group,
           label: title,
           color: color,
-          confirmLabel: 'Open',
+          confirmLabel: confirmLabel,
           onConfirm: onOpen,
           onOptions: onOptions,
           autofocus: autofocus,
           radius: outline.radius,
           continuous: outline.continuous,
+          onFocusChange: onFocusChange,
           child: TileClip(
             outline: outline,
             child: _content(context, constraints),
@@ -93,7 +107,11 @@ class FolderTile extends StatelessWidget {
         if (slug != null)
           PlatformArt(slug: slug!, color: color, logoPath: logoPath)
         else
-          _SmartArt(color: color, icon: icon ?? RdIcons.folder),
+          _SmartArt(
+            color: color,
+            icon: icon ?? RdIcons.folder,
+            coverPaths: coverPaths,
+          ),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -145,10 +163,15 @@ class FolderTile extends StatelessWidget {
 }
 
 class _SmartArt extends StatelessWidget {
-  const _SmartArt({required this.color, required this.icon});
+  const _SmartArt({
+    required this.color,
+    required this.icon,
+    this.coverPaths = const [],
+  });
 
   final Color color;
   final IconData icon;
+  final List<String> coverPaths;
 
   @override
   Widget build(BuildContext context) {
@@ -157,6 +180,7 @@ class _SmartArt extends StatelessWidget {
         final s = constraints.biggest.shortestSide.isFinite
             ? constraints.biggest.shortestSide
             : 160.0;
+        final covers = coverPaths.take(3).toList();
         return DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -165,14 +189,40 @@ class _SmartArt extends StatelessWidget {
               colors: [lighten(color, 0.3), color, darken(color, 0.15)],
             ),
           ),
-          child: Align(
-            alignment: const Alignment(0.6, -0.5),
-            child: RdIconView(
-              icon,
-              size: s * 0.38,
-              color: context.rd.onArt.withValues(alpha: 0.9),
-            ),
-          ),
+          child: covers.isEmpty
+              ? Align(
+                  alignment: const Alignment(0.6, -0.5),
+                  child: RdIconView(
+                    icon,
+                    size: s * 0.38,
+                    color: context.rd.onArt.withValues(alpha: 0.9),
+                  ),
+                )
+              : Stack(
+                  children: [
+                    // A fan of covers, the first on top.
+                    for (final (i, path) in covers.indexed.toList().reversed)
+                      Positioned(
+                        right: s * (0.08 + 0.2 * i),
+                        top: s * (0.1 + 0.04 * i),
+                        width: s * 0.42,
+                        height: s * 0.56,
+                        child: Transform.rotate(
+                          angle: 0.08 * (i - 1),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(s * 0.05),
+                            child: CoverArt(
+                              name: '',
+                              color: darken(color, 0.1 * i),
+                              coverPath: path,
+                              showTitle: false,
+                              showGlyph: false,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
         );
       },
     );

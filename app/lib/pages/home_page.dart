@@ -8,18 +8,14 @@ import '../home/home_edit.dart';
 import '../home/home_grid.dart';
 import '../home/home_tiles.dart';
 import '../nav/nav_widgets.dart';
+import '../shell/quick_menu.dart';
 import '../theme/tokens.dart';
 import '../widgets/buttons.dart';
 import '../widgets/game_actions.dart';
 import '../widgets/game_tile.dart';
 import '../widgets/page_states.dart';
+import '../widgets/rd_icon_view.dart';
 import '../widgets/section.dart';
-
-/// Smart-folder colours of the Library page (its own smart folders; Home's
-/// take theirs from the theme, see `home/home_tiles.dart`).
-const kFavoritesColor = RdAccent.coral;
-const kInstalledColor = Color(0xFF12B886);
-const kAllGamesColor = RdAccent.blue;
 
 /// Home (design 05 §5.2): the editable grid of game, folder and widget
 /// tiles. The layout comes from the core per size class; X → Edit Home
@@ -53,12 +49,73 @@ class HomePage extends ConsumerWidget {
       scopeId: const HomeRoute().scopeId,
       groups: _groups,
       onCommand: (command) => _onCommand(ref, command),
-      child: layout == null
-          ? (state.error != null
-                ? PageError(error: state.error!, onRetry: home.refresh)
-                : const PageLoading())
-          : _HomeBody(layout: layout, state: state),
+      child: QuickMenuSource(
+        title: 'Home',
+        builder: (menuContext, menuRef) => _menu(context, menuRef),
+        child: layout == null
+            ? (state.error != null
+                  ? PageError(error: state.error!, onRetry: home.refresh)
+                  : const PageLoading())
+            : _HomeBody(layout: layout, state: state),
+      ),
     );
+  }
+
+  /// Select's quick menu: Edit Home, adding a tile, the zoom and Page Mode
+  /// (05 §5.2). [context] is Home's own, for what opens after the menu
+  /// closes.
+  List<QuickMenuSection> _menu(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(homeControllerProvider);
+    final home = ref.read(homeControllerProvider.notifier);
+    final layout = state.layout;
+    if (layout == null) return const [];
+    final paged = layout.scrollMode == HomeScrollMode.paged;
+    return [
+      QuickMenuSection('Home', [
+        QuickMenuAction(
+          id: 'edit-home',
+          label: state.editing ? 'Done editing' : 'Edit Home',
+          icon: state.editing ? RdIcons.check : RdIcons.tune,
+          onSelected: state.editing ? home.stopEditing : home.startEditing,
+        ),
+        QuickMenuAction(
+          id: 'add-tile',
+          label: 'Add a tile',
+          icon: RdIcons.apps,
+          onSelected: () {
+            home.startEditing();
+            showHomeAddPicker(context);
+          },
+        ),
+      ]),
+      QuickMenuSection('Zoom', [
+        QuickMenuAction(
+          id: 'zoom-in',
+          label: 'Fewer, larger rows',
+          icon: RdIcons.grid,
+          keepOpen: true,
+          enabled: layout.zoom < 5,
+          onSelected: () => home.setZoom(layout.zoom + 1),
+        ),
+        QuickMenuAction(
+          id: 'zoom-out',
+          label: 'More, smaller rows',
+          icon: RdIcons.apps,
+          keepOpen: true,
+          enabled: layout.zoom > 1,
+          onSelected: () => home.setZoom(layout.zoom - 1),
+        ),
+        QuickMenuToggle(
+          id: 'pages',
+          label: 'Page Mode',
+          icon: RdIcons.layers,
+          value: paged,
+          onChanged: (on) => home.setScrollMode(
+            on ? HomeScrollMode.paged : HomeScrollMode.continuous,
+          ),
+        ),
+      ]),
+    ];
   }
 
   /// Edit mode's controller keys: the d-pad moves a grabbed tile, B drops
@@ -150,10 +207,7 @@ class _HomeBody extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const EmptyState(
-                  icon: Icons.dashboard_customize_rounded,
-                  title: 'Home is empty',
-                ),
+                const EmptyState(icon: RdIcons.tune, title: 'Home is empty'),
                 const SizedBox(height: RdSpace.lg),
                 RdButton(
                   id: 'home:add-first',
@@ -226,7 +280,7 @@ class _SyncBanner extends StatelessWidget {
     final fraction = progress.total == 0 ? 0.0 : progress.done / progress.total;
     return Row(
       children: [
-        Icon(Icons.sync_rounded, size: 20, color: context.rd.accentColor),
+        RdIconView(RdIcons.sync, size: 20, color: context.rd.accentColor),
         const SizedBox(width: RdSpace.sm),
         Text(progress.label, style: context.text.titleSmall),
         const SizedBox(width: RdSpace.md),

@@ -12,15 +12,18 @@ import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
     private lateinit var gamepad: GamepadCapture
+    private lateinit var deviceStatus: DeviceStatusMonitor
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before Flutter starts, so Rust is initialised before Dart first calls it.
         RommDeckNative.load(this)
         super.onCreate(savedInstanceState)
         gamepad = GamepadCapture(this).also { it.start() }
+        deviceStatus = DeviceStatusMonitor(this).also { it.start() }
     }
 
     override fun onDestroy() {
+        deviceStatus.stop()
         gamepad.stop()
         super.onDestroy()
     }

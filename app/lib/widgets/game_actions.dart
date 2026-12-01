@@ -104,12 +104,20 @@ class GameActions {
     }
   }
 
-  /// Shows the conflict prompt and sends the answer to the core.
+  /// Shows the conflict prompt and sends the answer to the core. Only a
+  /// conflict that stopped a launch starts the game afterwards; one found
+  /// at session end (or in the background) is just answered.
   Future<void> resolve(ConflictInfo conflict, {GameTile? tile}) async {
     if (!_navigator.mounted) return;
     final choice = await showConflictDialog(_context, conflict);
     if (choice == null) return;
     try {
+      if (tile == null && conflict.context != 'pre_launch') {
+        await _bridge.resolveSyncConflict(conflict.id, choice);
+        _container.invalidate(pendingConflictsProvider);
+        _container.invalidate(gameDetailProvider(conflict.gameId));
+        return;
+      }
       final outcome = await _bridge.resolveConflict(conflict.id, choice);
       _container.invalidate(pendingConflictsProvider);
       _container.invalidate(gameDetailProvider(conflict.gameId));

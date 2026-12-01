@@ -23,6 +23,9 @@ class GameTileCard extends StatelessWidget {
     this.autofocus = false,
     this.titleScale = 1,
     this.radius,
+    this.confirmLabel = 'Open',
+    this.onFocusChange,
+    this.showTitle = true,
   });
 
   final GameTile tile;
@@ -35,6 +38,16 @@ class GameTileCard extends StatelessWidget {
 
   /// A fixed corner radius; by default the theme's tile shape decides.
   final double? radius;
+
+  /// The (A) hint while focused: "Open", or Home's edit action.
+  final String confirmLabel;
+
+  /// Called when the tile gains or loses focus.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// The title on placeholder art (layouts that print it beside the tile
+  /// turn it off).
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -51,12 +64,13 @@ class GameTileCard extends StatelessWidget {
           group: group,
           label: tile.name,
           color: color,
-          confirmLabel: 'Open',
+          confirmLabel: confirmLabel,
           onConfirm: onOpen,
           onOptions: onOptions,
           autofocus: autofocus,
           radius: outline.radius,
           continuous: outline.continuous,
+          onFocusChange: onFocusChange,
           child: TileClip(
             outline: outline,
             child: Stack(
@@ -68,6 +82,7 @@ class GameTileCard extends StatelessWidget {
                   coverPath: tile.coverPath,
                   platformSlug: tile.platformSlug,
                   titleScale: titleScale,
+                  showTitle: showTitle,
                 ),
                 Positioned(
                   top: RdSpace.sm,

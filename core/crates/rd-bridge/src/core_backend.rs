@@ -34,6 +34,9 @@ pub(crate) fn app_status(s: CoreStatus) -> AppStatus {
         online: s.online,
         library_ready: s.library_ready,
         demo_mode: false,
+        sync: crate::shell_backend::sync_state(s.sync),
+        sync_waiting: s.sync_waiting,
+        sync_conflicts: s.sync_conflicts,
     }
 }
 
@@ -182,12 +185,14 @@ pub(crate) fn game_query(q: &LibraryQuery) -> GameQuery {
         installed_only: q.installed_only,
         favorites_only: q.favorites_only,
         played: q.played,
+        genre: q.genre.clone().filter(|g| !g.trim().is_empty()),
         sort: match q.sort {
             LibrarySort::Name => rd_core::LibrarySort::Name,
             LibrarySort::LastPlayed => rd_core::LibrarySort::LastPlayed,
             LibrarySort::RecentlyAdded => rd_core::LibrarySort::RecentlyAdded,
             LibrarySort::ReleaseDate => rd_core::LibrarySort::ReleaseDate,
         },
+        reverse: q.reverse,
     }
 }
 
@@ -290,7 +295,17 @@ fn forward_events(core: &Arc<Core>) {
                 event,
                 CoreEvent::SessionStarted { .. } | CoreEvent::SessionEnded { .. }
             );
+            // The status bar's sync state counts waiting saves and conflicts.
+            let sync_changed = matches!(
+                event,
+                CoreEvent::SyncChanged { .. } | CoreEvent::ConflictDetected { .. }
+            );
             emit(app_event(&core, event));
+            if sync_changed {
+                emit(AppEvent::StatusChanged {
+                    status: app_status(core.status()),
+                });
+            }
             if sessions_changed {
                 // The core's running games are the truth, whatever order the
                 // events arrive in. After SessionEnded, the UI has the event
@@ -696,12 +711,16 @@ mod tests {
             installed_only: true,
             favorites_only: false,
             played: Some(false),
+            genre: Some(" ".into()),
             sort: LibrarySort::RecentlyAdded,
+            reverse: true,
         });
         assert_eq!(q.platform_id, Some(3));
         assert_eq!(q.search, None, "blank searches list everything");
         assert!(q.installed_only);
         assert_eq!(q.played, Some(false));
         assert_eq!(q.sort, rd_core::LibrarySort::RecentlyAdded);
+        assert!(q.reverse);
+        assert_eq!(q.genre, None, "a blank genre is no filter");
     }
 }

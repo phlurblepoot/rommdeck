@@ -15,3 +15,5 @@ mod demo;
 mod frb_generated;
 mod home_backend;
 mod input;
+mod library_backend;
+mod shell_backend;

@@ -8,6 +8,8 @@
 
 import 'api/app.dart';
 import 'api/home.dart';
+import 'api/library.dart';
+import 'api/shell.dart';
 import 'api/theme.dart';
 import 'api/types.dart';
 
@@ -42,6 +44,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppStatus dco_decode_app_status(dynamic raw);
 
   @protected
+  BatteryInfo dco_decode_battery_info(dynamic raw);
+
+  @protected
   BenchmarkResult dco_decode_benchmark_result(dynamic raw);
 
   @protected
@@ -54,6 +59,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppStatus dco_decode_box_autoadd_app_status(dynamic raw);
 
   @protected
+  BatteryInfo dco_decode_box_autoadd_battery_info(dynamic raw);
+
+  @protected
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
@@ -63,10 +71,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConflictInfo dco_decode_box_autoadd_conflict_info(dynamic raw);
 
   @protected
+  ControllerStatus dco_decode_box_autoadd_controller_status(dynamic raw);
+
+  @protected
+  DeviceStatus dco_decode_box_autoadd_device_status(dynamic raw);
+
+  @protected
   DownloadItem dco_decode_box_autoadd_download_item(dynamic raw);
 
   @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  FacePosition dco_decode_box_autoadd_face_position(dynamic raw);
 
   @protected
   FontToken dco_decode_box_autoadd_font_token(dynamic raw);
@@ -102,6 +119,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
+  LibraryJump dco_decode_box_autoadd_library_jump(dynamic raw);
+
+  @protected
+  LibraryJumpIndex dco_decode_box_autoadd_library_jump_index(dynamic raw);
+
+  @protected
   LibraryQuery dco_decode_box_autoadd_library_query(dynamic raw);
 
   @protected
@@ -126,6 +149,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UiPreferences dco_decode_box_autoadd_ui_preferences(dynamic raw);
 
   @protected
+  ButtonGlyph dco_decode_button_glyph(dynamic raw);
+
+  @protected
   ButtonHintsPref dco_decode_button_hints_pref(dynamic raw);
 
   @protected
@@ -141,6 +167,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConflictSide dco_decode_conflict_side(dynamic raw);
 
   @protected
+  ControllerFamily dco_decode_controller_family(dynamic raw);
+
+  @protected
+  ControllerStatus dco_decode_controller_status(dynamic raw);
+
+  @protected
+  DeviceStatus dco_decode_device_status(dynamic raw);
+
+  @protected
   DownloadItem dco_decode_download_item(dynamic raw);
 
   @protected
@@ -151,6 +186,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double dco_decode_f_64(dynamic raw);
+
+  @protected
+  FacePosition dco_decode_face_position(dynamic raw);
 
   @protected
   FocusStyleToken dco_decode_focus_style_token(dynamic raw);
@@ -174,7 +212,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GameDetail dco_decode_game_detail(dynamic raw);
 
   @protected
+  GameSummary dco_decode_game_summary(dynamic raw);
+
+  @protected
   GameTile dco_decode_game_tile(dynamic raw);
+
+  @protected
+  GlyphShape dco_decode_glyph_shape(dynamic raw);
 
   @protected
   HeroStyleToken dco_decode_hero_style_token(dynamic raw);
@@ -246,6 +290,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LayoutTokens dco_decode_layout_tokens(dynamic raw);
 
   @protected
+  LibraryFolder dco_decode_library_folder(dynamic raw);
+
+  @protected
+  LibraryFolderKind dco_decode_library_folder_kind(dynamic raw);
+
+  @protected
+  LibraryFolders dco_decode_library_folders(dynamic raw);
+
+  @protected
+  LibraryJump dco_decode_library_jump(dynamic raw);
+
+  @protected
+  LibraryJumpIndex dco_decode_library_jump_index(dynamic raw);
+
+  @protected
+  LibraryJumpKind dco_decode_library_jump_kind(dynamic raw);
+
+  @protected
   LibraryPage dco_decode_library_page(dynamic raw);
 
   @protected
@@ -255,10 +317,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LibraryRootInfo dco_decode_library_root_info(dynamic raw);
 
   @protected
+  LibraryRow dco_decode_library_row(dynamic raw);
+
+  @protected
+  LibraryRowKind dco_decode_library_row_kind(dynamic raw);
+
+  @protected
   LibrarySort dco_decode_library_sort(dynamic raw);
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<ButtonGlyph> dco_decode_list_button_glyph(dynamic raw);
 
   @protected
   List<ConflictInfo> dco_decode_list_conflict_info(dynamic raw);
@@ -285,7 +356,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<HomeTile> dco_decode_list_home_tile(dynamic raw);
 
   @protected
+  List<LibraryFolder> dco_decode_list_library_folder(dynamic raw);
+
+  @protected
+  List<LibraryJump> dco_decode_list_library_jump(dynamic raw);
+
+  @protected
   List<LibraryRootInfo> dco_decode_list_library_root_info(dynamic raw);
+
+  @protected
+  List<LibraryRow> dco_decode_list_library_row(dynamic raw);
+
+  @protected
+  List<NavAction> dco_decode_list_nav_action(dynamic raw);
 
   @protected
   List<PageLayout> dco_decode_list_page_layout(dynamic raw);
@@ -309,6 +392,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SoundToken> dco_decode_list_sound_token(dynamic raw);
 
   @protected
+  List<SyncRecentItem> dco_decode_list_sync_recent_item(dynamic raw);
+
+  @protected
+  List<SyncWaitingItem> dco_decode_list_sync_waiting_item(dynamic raw);
+
+  @protected
   List<ThemeInfo> dco_decode_list_theme_info(dynamic raw);
 
   @protected
@@ -318,10 +407,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NavAction dco_decode_nav_action(dynamic raw);
 
   @protected
+  NetworkKind dco_decode_network_kind(dynamic raw);
+
+  @protected
   NoticeLevel dco_decode_notice_level(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  BatteryInfo? dco_decode_opt_box_autoadd_battery_info(dynamic raw);
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
@@ -334,6 +429,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  FacePosition? dco_decode_opt_box_autoadd_face_position(dynamic raw);
 
   @protected
   FontToken? dco_decode_opt_box_autoadd_font_token(dynamic raw);
@@ -352,6 +450,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  LibraryJump? dco_decode_opt_box_autoadd_library_jump(dynamic raw);
 
   @protected
   PlayerChoice? dco_decode_opt_box_autoadd_player_choice(dynamic raw);
@@ -429,7 +530,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SyncBadge dco_decode_sync_badge(dynamic raw);
 
   @protected
+  SyncOverview dco_decode_sync_overview(dynamic raw);
+
+  @protected
   SyncProgress dco_decode_sync_progress(dynamic raw);
+
+  @protected
+  SyncRecentItem dco_decode_sync_recent_item(dynamic raw);
+
+  @protected
+  SyncState dco_decode_sync_state(dynamic raw);
+
+  @protected
+  SyncWaitReason dco_decode_sync_wait_reason(dynamic raw);
+
+  @protected
+  SyncWaitingItem dco_decode_sync_waiting_item(dynamic raw);
 
   @protected
   ThemeInfo dco_decode_theme_info(dynamic raw);
@@ -488,6 +604,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppStatus sse_decode_app_status(SseDeserializer deserializer);
 
   @protected
+  BatteryInfo sse_decode_battery_info(SseDeserializer deserializer);
+
+  @protected
   BenchmarkResult sse_decode_benchmark_result(SseDeserializer deserializer);
 
   @protected
@@ -498,6 +617,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AppStatus sse_decode_box_autoadd_app_status(SseDeserializer deserializer);
+
+  @protected
+  BatteryInfo sse_decode_box_autoadd_battery_info(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
@@ -513,12 +635,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ControllerStatus sse_decode_box_autoadd_controller_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DeviceStatus sse_decode_box_autoadd_device_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DownloadItem sse_decode_box_autoadd_download_item(
     SseDeserializer deserializer,
   );
 
   @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  FacePosition sse_decode_box_autoadd_face_position(
+    SseDeserializer deserializer,
+  );
 
   @protected
   FontToken sse_decode_box_autoadd_font_token(SseDeserializer deserializer);
@@ -558,6 +695,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
+  LibraryJump sse_decode_box_autoadd_library_jump(SseDeserializer deserializer);
+
+  @protected
+  LibraryJumpIndex sse_decode_box_autoadd_library_jump_index(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   LibraryQuery sse_decode_box_autoadd_library_query(
     SseDeserializer deserializer,
   );
@@ -590,6 +735,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ButtonGlyph sse_decode_button_glyph(SseDeserializer deserializer);
+
+  @protected
   ButtonHintsPref sse_decode_button_hints_pref(SseDeserializer deserializer);
 
   @protected
@@ -607,6 +755,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConflictSide sse_decode_conflict_side(SseDeserializer deserializer);
 
   @protected
+  ControllerFamily sse_decode_controller_family(SseDeserializer deserializer);
+
+  @protected
+  ControllerStatus sse_decode_controller_status(SseDeserializer deserializer);
+
+  @protected
+  DeviceStatus sse_decode_device_status(SseDeserializer deserializer);
+
+  @protected
   DownloadItem sse_decode_download_item(SseDeserializer deserializer);
 
   @protected
@@ -617,6 +774,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
+  FacePosition sse_decode_face_position(SseDeserializer deserializer);
 
   @protected
   FocusStyleToken sse_decode_focus_style_token(SseDeserializer deserializer);
@@ -640,7 +800,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GameDetail sse_decode_game_detail(SseDeserializer deserializer);
 
   @protected
+  GameSummary sse_decode_game_summary(SseDeserializer deserializer);
+
+  @protected
   GameTile sse_decode_game_tile(SseDeserializer deserializer);
+
+  @protected
+  GlyphShape sse_decode_glyph_shape(SseDeserializer deserializer);
 
   @protected
   HeroStyleToken sse_decode_hero_style_token(SseDeserializer deserializer);
@@ -712,6 +878,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LayoutTokens sse_decode_layout_tokens(SseDeserializer deserializer);
 
   @protected
+  LibraryFolder sse_decode_library_folder(SseDeserializer deserializer);
+
+  @protected
+  LibraryFolderKind sse_decode_library_folder_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LibraryFolders sse_decode_library_folders(SseDeserializer deserializer);
+
+  @protected
+  LibraryJump sse_decode_library_jump(SseDeserializer deserializer);
+
+  @protected
+  LibraryJumpIndex sse_decode_library_jump_index(SseDeserializer deserializer);
+
+  @protected
+  LibraryJumpKind sse_decode_library_jump_kind(SseDeserializer deserializer);
+
+  @protected
   LibraryPage sse_decode_library_page(SseDeserializer deserializer);
 
   @protected
@@ -721,10 +907,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LibraryRootInfo sse_decode_library_root_info(SseDeserializer deserializer);
 
   @protected
+  LibraryRow sse_decode_library_row(SseDeserializer deserializer);
+
+  @protected
+  LibraryRowKind sse_decode_library_row_kind(SseDeserializer deserializer);
+
+  @protected
   LibrarySort sse_decode_library_sort(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<ButtonGlyph> sse_decode_list_button_glyph(SseDeserializer deserializer);
 
   @protected
   List<ConflictInfo> sse_decode_list_conflict_info(
@@ -759,9 +954,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<HomeTile> sse_decode_list_home_tile(SseDeserializer deserializer);
 
   @protected
+  List<LibraryFolder> sse_decode_list_library_folder(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<LibraryJump> sse_decode_list_library_jump(SseDeserializer deserializer);
+
+  @protected
   List<LibraryRootInfo> sse_decode_list_library_root_info(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<LibraryRow> sse_decode_list_library_row(SseDeserializer deserializer);
+
+  @protected
+  List<NavAction> sse_decode_list_nav_action(SseDeserializer deserializer);
 
   @protected
   List<PageLayout> sse_decode_list_page_layout(SseDeserializer deserializer);
@@ -791,6 +1000,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SoundToken> sse_decode_list_sound_token(SseDeserializer deserializer);
 
   @protected
+  List<SyncRecentItem> sse_decode_list_sync_recent_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SyncWaitingItem> sse_decode_list_sync_waiting_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ThemeInfo> sse_decode_list_theme_info(SseDeserializer deserializer);
 
   @protected
@@ -800,10 +1019,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NavAction sse_decode_nav_action(SseDeserializer deserializer);
 
   @protected
+  NetworkKind sse_decode_network_kind(SseDeserializer deserializer);
+
+  @protected
   NoticeLevel sse_decode_notice_level(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  BatteryInfo? sse_decode_opt_box_autoadd_battery_info(
+    SseDeserializer deserializer,
+  );
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
@@ -820,6 +1047,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  FacePosition? sse_decode_opt_box_autoadd_face_position(
+    SseDeserializer deserializer,
+  );
 
   @protected
   FontToken? sse_decode_opt_box_autoadd_font_token(
@@ -842,6 +1074,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  LibraryJump? sse_decode_opt_box_autoadd_library_jump(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PlayerChoice? sse_decode_opt_box_autoadd_player_choice(
@@ -925,7 +1162,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SyncBadge sse_decode_sync_badge(SseDeserializer deserializer);
 
   @protected
+  SyncOverview sse_decode_sync_overview(SseDeserializer deserializer);
+
+  @protected
   SyncProgress sse_decode_sync_progress(SseDeserializer deserializer);
+
+  @protected
+  SyncRecentItem sse_decode_sync_recent_item(SseDeserializer deserializer);
+
+  @protected
+  SyncState sse_decode_sync_state(SseDeserializer deserializer);
+
+  @protected
+  SyncWaitReason sse_decode_sync_wait_reason(SseDeserializer deserializer);
+
+  @protected
+  SyncWaitingItem sse_decode_sync_waiting_item(SseDeserializer deserializer);
 
   @protected
   ThemeInfo sse_decode_theme_info(SseDeserializer deserializer);
@@ -988,6 +1240,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_app_status(AppStatus self, SseSerializer serializer);
 
   @protected
+  void sse_encode_battery_info(BatteryInfo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_benchmark_result(
     BenchmarkResult self,
     SseSerializer serializer,
@@ -1009,6 +1264,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_battery_info(
+    BatteryInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
@@ -1024,6 +1285,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_controller_status(
+    ControllerStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_device_status(
+    DeviceStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_download_item(
     DownloadItem self,
     SseSerializer serializer,
@@ -1031,6 +1304,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_face_position(
+    FacePosition self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_font_token(
@@ -1096,6 +1375,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_library_jump(
+    LibraryJump self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_library_jump_index(
+    LibraryJumpIndex self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_library_query(
     LibraryQuery self,
     SseSerializer serializer,
@@ -1138,6 +1429,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_button_glyph(ButtonGlyph self, SseSerializer serializer);
+
+  @protected
   void sse_encode_button_hints_pref(
     ButtonHintsPref self,
     SseSerializer serializer,
@@ -1159,6 +1453,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_conflict_side(ConflictSide self, SseSerializer serializer);
 
   @protected
+  void sse_encode_controller_family(
+    ControllerFamily self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_controller_status(
+    ControllerStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_device_status(DeviceStatus self, SseSerializer serializer);
+
+  @protected
   void sse_encode_download_item(DownloadItem self, SseSerializer serializer);
 
   @protected
@@ -1169,6 +1478,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_face_position(FacePosition self, SseSerializer serializer);
 
   @protected
   void sse_encode_focus_style_token(
@@ -1195,7 +1507,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_game_detail(GameDetail self, SseSerializer serializer);
 
   @protected
+  void sse_encode_game_summary(GameSummary self, SseSerializer serializer);
+
+  @protected
   void sse_encode_game_tile(GameTile self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_glyph_shape(GlyphShape self, SseSerializer serializer);
 
   @protected
   void sse_encode_hero_style_token(
@@ -1291,6 +1609,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_layout_tokens(LayoutTokens self, SseSerializer serializer);
 
   @protected
+  void sse_encode_library_folder(LibraryFolder self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_library_folder_kind(
+    LibraryFolderKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_library_folders(
+    LibraryFolders self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_library_jump(LibraryJump self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_library_jump_index(
+    LibraryJumpIndex self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_library_jump_kind(
+    LibraryJumpKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_library_page(LibraryPage self, SseSerializer serializer);
 
   @protected
@@ -1303,10 +1651,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_library_row(LibraryRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_library_row_kind(
+    LibraryRowKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_library_sort(LibrarySort self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_button_glyph(
+    List<ButtonGlyph> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_conflict_info(
@@ -1351,8 +1714,32 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_home_tile(List<HomeTile> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_library_folder(
+    List<LibraryFolder> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_library_jump(
+    List<LibraryJump> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_library_root_info(
     List<LibraryRootInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_library_row(
+    List<LibraryRow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_nav_action(
+    List<NavAction> self,
     SseSerializer serializer,
   );
 
@@ -1399,6 +1786,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_sync_recent_item(
+    List<SyncRecentItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_sync_waiting_item(
+    List<SyncWaitingItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_theme_info(
     List<ThemeInfo> self,
     SseSerializer serializer,
@@ -1411,10 +1810,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_nav_action(NavAction self, SseSerializer serializer);
 
   @protected
+  void sse_encode_network_kind(NetworkKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_notice_level(NoticeLevel self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_battery_info(
+    BatteryInfo? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
@@ -1433,6 +1841,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_face_position(
+    FacePosition? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_font_token(
@@ -1464,6 +1878,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_i_64(
     PlatformInt64? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_library_jump(
+    LibraryJump? self,
     SseSerializer serializer,
   );
 
@@ -1564,7 +1984,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_sync_badge(SyncBadge self, SseSerializer serializer);
 
   @protected
+  void sse_encode_sync_overview(SyncOverview self, SseSerializer serializer);
+
+  @protected
   void sse_encode_sync_progress(SyncProgress self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_recent_item(
+    SyncRecentItem self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sync_state(SyncState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_wait_reason(
+    SyncWaitReason self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sync_waiting_item(
+    SyncWaitingItem self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_theme_info(ThemeInfo self, SseSerializer serializer);

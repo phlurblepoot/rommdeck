@@ -311,7 +311,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                           ButtonHints(
                             hints: [
                               if (_step != OnboardingStep.welcome)
-                                const ButtonHint('B', 'Back', NavCommand.back),
+                                const ButtonHint(NavCommand.back, 'Back'),
                             ],
                           ),
                           const Spacer(),
@@ -321,9 +321,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                             hints: [
                               if (info.confirmLabel != null)
                                 ButtonHint(
-                                  'A',
-                                  info.confirmLabel!,
                                   NavCommand.confirm,
+                                  info.confirmLabel!,
                                 ),
                             ],
                           ),

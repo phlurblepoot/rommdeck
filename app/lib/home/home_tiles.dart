@@ -10,6 +10,8 @@ import '../theme/tokens.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/folder_tile.dart';
 import '../widgets/game_tile.dart';
+import '../widgets/rd_icon_view.dart';
+import '../widgets/tile_clip.dart';
 
 /// The nav id of a Home tile.
 String homeNavId(String tileId) => 'home:$tileId';
@@ -26,11 +28,11 @@ String smartFolderName(HomeSmartFolder f) => switch (f) {
 };
 
 IconData smartFolderIcon(HomeSmartFolder f) => switch (f) {
-  HomeSmartFolder.favorites => Icons.favorite_rounded,
-  HomeSmartFolder.continuePlaying => Icons.play_circle_rounded,
-  HomeSmartFolder.recentlyAdded => Icons.new_releases_rounded,
-  HomeSmartFolder.installed => Icons.download_done_rounded,
-  HomeSmartFolder.neverPlayed => Icons.explore_rounded,
+  HomeSmartFolder.favorites => RdIcons.heart,
+  HomeSmartFolder.continuePlaying => RdIcons.playCircle,
+  HomeSmartFolder.recentlyAdded => RdIcons.sparkles,
+  HomeSmartFolder.installed => RdIcons.installed,
+  HomeSmartFolder.neverPlayed => RdIcons.gamepad,
 };
 
 /// Smart folders take their colours from the theme.
@@ -52,12 +54,12 @@ String widgetName(HomeWidgetKind k) => switch (k) {
 };
 
 IconData widgetIcon(HomeWidgetKind k) => switch (k) {
-  HomeWidgetKind.continuePlaying => Icons.play_circle_rounded,
-  HomeWidgetKind.recentlyPlayed => Icons.history_rounded,
-  HomeWidgetKind.downloads => Icons.download_rounded,
-  HomeWidgetKind.syncStatus => Icons.cloud_sync_rounded,
-  HomeWidgetKind.clock => Icons.schedule_rounded,
-  HomeWidgetKind.rommStats => Icons.insights_rounded,
+  HomeWidgetKind.continuePlaying => RdIcons.playCircle,
+  HomeWidgetKind.recentlyPlayed => RdIcons.history,
+  HomeWidgetKind.downloads => RdIcons.download,
+  HomeWidgetKind.syncStatus => RdIcons.sync,
+  HomeWidgetKind.clock => RdIcons.clock,
+  HomeWidgetKind.rommStats => RdIcons.server,
 };
 
 /// What a tile is called (status pill, menus, the add picker).
@@ -90,12 +92,17 @@ class HomeTileView extends StatelessWidget {
     required this.tile,
     required this.onOpen,
     required this.onOptions,
+    required this.cellSide,
     this.editing = false,
     this.grabbed = false,
     this.autofocus = false,
   });
 
   final HomeTile tile;
+
+  /// One grid cell's side: tiles take their corner radius from it (07 §7.2
+  /// `tile_corner`), the one-cell radius for bigger tiles too.
+  final double cellSide;
 
   /// A (or a tap). Null when the tile does nothing on its own.
   final VoidCallback? onOpen;
@@ -109,8 +116,10 @@ class HomeTileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rd;
-    final radius = context.radii.tile;
+    final radius = context.tokens.layout.tileRadius(cellSide);
     final id = homeNavId(tile.id);
+    // In edit mode A picks the tile up, or puts the grabbed one down.
+    final confirm = editing ? (grabbed ? 'Put down' : 'Move') : 'Open';
     final Widget child = switch (tile.content) {
       HomeTileContent_Game(:final game) => GameTileCard(
         tile: game,
@@ -120,6 +129,7 @@ class HomeTileView extends StatelessWidget {
         onOptions: onOptions,
         autofocus: autofocus,
         radius: radius,
+        confirmLabel: confirm,
         titleScale: tile.width > 1 ? 1.4 : 1,
       ),
       HomeTileContent_Folder(:final folder) => FolderTile(
@@ -132,13 +142,14 @@ class HomeTileView extends StatelessWidget {
         logoPath: folder.logoPath,
         icon: switch (tile.tile) {
           HomeTileRef_SmartFolder(:final folder) => smartFolderIcon(folder),
-          HomeTileRef_Collection() => Icons.collections_bookmark_rounded,
+          HomeTileRef_Collection() => RdIcons.library,
           _ => null,
         },
         onOpen: onOpen ?? () {},
         onOptions: onOptions,
         autofocus: autofocus,
         radius: radius,
+        confirmLabel: confirm,
       ),
       HomeTileContent_Widget(:final widget) => HomeWidgetCard(
         tile: tile,
@@ -147,6 +158,8 @@ class HomeTileView extends StatelessWidget {
         onOptions: onOptions,
         autofocus: autofocus,
         editing: editing,
+        grabbed: grabbed,
+        radius: radius,
       ),
     };
     if (!editing) return child;
@@ -155,11 +168,14 @@ class HomeTileView extends StatelessWidget {
       duration: context.motion.fast,
       child: DecoratedBox(
         position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(
-            color: grabbed ? c.accentColor : c.tileBorder,
-            width: grabbed ? 3 : 1.5,
+        decoration: ShapeDecoration(
+          shape: _editOutline(
+            context,
+            radius,
+            BorderSide(
+              color: grabbed ? c.accentColor : c.tileBorder,
+              width: grabbed ? 3 : 1.5,
+            ),
           ),
         ),
         child: child,
@@ -177,8 +193,10 @@ class HomeWidgetCard extends ConsumerWidget {
     required this.widget,
     required this.onOpen,
     required this.onOptions,
+    required this.radius,
     this.autofocus = false,
     this.editing = false,
+    this.grabbed = false,
   });
 
   final HomeTile tile;
@@ -187,6 +205,10 @@ class HomeWidgetCard extends ConsumerWidget {
   final VoidCallback onOptions;
   final bool autofocus;
   final bool editing;
+  final bool grabbed;
+
+  /// The corner radius (the theme's, for one cell).
+  final double radius;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -205,7 +227,7 @@ class HomeWidgetCard extends ConsumerWidget {
       HomeWidget_Clock() => c.accentEnd,
       _ => c.info,
     };
-    final radius = context.radii.tile;
+    final outline = tileOutline(context, Size.zero, radius: radius);
     final label = switch (widget) {
       HomeWidget_ContinuePlaying(:final game?) => game.name,
       _ => widgetName(kind),
@@ -216,7 +238,7 @@ class HomeWidgetCard extends ConsumerWidget {
       label: label,
       color: color,
       confirmLabel: editing
-          ? 'Move'
+          ? (grabbed ? 'Put down' : 'Move')
           : switch (widget) {
               HomeWidget_ContinuePlaying(game: _?) => 'Play',
               _ => 'Open',
@@ -224,9 +246,10 @@ class HomeWidgetCard extends ConsumerWidget {
       onConfirm: onOpen,
       onOptions: onOptions,
       autofocus: autofocus,
-      radius: radius,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
+      radius: outline.radius,
+      continuous: outline.continuous,
+      child: TileClip(
+        outline: outline,
         child: switch (widget) {
           HomeWidget_ContinuePlaying(:final game) => _ContinueCard(
             game: game,
@@ -315,17 +338,15 @@ class _CardTitle extends StatelessWidget {
     final onArt = context.rd.onArt;
     return Row(
       children: [
-        Icon(icon, color: onArt, size: 18),
+        RdIconView(icon, color: onArt, size: 18),
         const SizedBox(width: RdSpace.xs + 2),
         Expanded(
           child: Text(
             text.toUpperCase(),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
+            style: context.text.labelMedium?.copyWith(
               color: onArt,
-              fontWeight: FontWeight.w800,
-              fontSize: 12,
               letterSpacing: 1.1,
             ),
           ),
@@ -351,21 +372,20 @@ class _ContinueCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _CardTitle(Icons.auto_awesome_rounded, 'Continue playing'),
+            const _CardTitle(RdIcons.sparkles, 'Continue playing'),
             const Spacer(),
             Text(
               'Pick something to play',
-              style: TextStyle(
+              style: context.text.headlineSmall?.copyWith(
                 color: c.onArt,
-                fontSize: big ? 26 : 18,
-                fontWeight: FontWeight.w900,
+                fontSize: (big ? 26 : 18) * context.tokens.fonts.displayTight,
                 height: 1.1,
               ),
             ),
             const SizedBox(height: RdSpace.xs),
             Text(
               'Games you play show up here.',
-              style: TextStyle(color: c.onArt, fontWeight: FontWeight.w600),
+              style: context.text.labelLarge?.copyWith(color: c.onArt),
             ),
           ],
         ),
@@ -405,10 +425,7 @@ class _ContinueCard extends StatelessWidget {
               left: pad,
               top: pad,
               right: pad * 4,
-              child: const _CardTitle(
-                Icons.play_circle_rounded,
-                'Continue playing',
-              ),
+              child: const _CardTitle(RdIcons.playCircle, 'Continue playing'),
             ),
             Positioned(
               left: pad,
@@ -422,10 +439,11 @@ class _ContinueCard extends StatelessWidget {
                     g.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: context.text.headlineSmall?.copyWith(
                       color: c.onArt,
-                      fontSize: (s * (big ? 0.11 : 0.16)).clamp(16.0, 40.0),
-                      fontWeight: FontWeight.w900,
+                      fontSize:
+                          (s * (big ? 0.11 : 0.16)).clamp(16.0, 40.0) *
+                          context.tokens.fonts.displayTight,
                       height: 1.05,
                     ),
                   ),
@@ -435,9 +453,8 @@ class _ContinueCard extends StatelessWidget {
                       '${g.platformName} · ${formatRelative(g.lastPlayed)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: context.text.labelLarge?.copyWith(
                         color: c.onArt.withValues(alpha: 0.9),
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -465,7 +482,7 @@ class _RecentCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _CardTitle(Icons.history_rounded, 'Recently played'),
+          const _CardTitle(RdIcons.history, 'Recently played'),
           const SizedBox(height: RdSpace.sm),
           Expanded(
             child: games.isEmpty
@@ -473,10 +490,7 @@ class _RecentCard extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       'Nothing played yet',
-                      style: TextStyle(
-                        color: c.onArt,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: context.text.labelLarge?.copyWith(color: c.onArt),
                     ),
                   )
                 : LayoutBuilder(
@@ -541,7 +555,7 @@ class _DownloadsCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _CardTitle(
-            Icons.download_rounded,
+            RdIcons.download,
             active > 1 ? 'Downloads · $active' : 'Downloads',
           ),
           const Spacer(),
@@ -549,11 +563,7 @@ class _DownloadsCard extends ConsumerWidget {
             d?.game.name ?? 'Nothing downloading',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: c.onArt,
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-            ),
+            style: context.text.titleMedium?.copyWith(color: c.onArt),
           ),
           if (progress != null) ...[
             const SizedBox(height: RdSpace.sm),
@@ -583,28 +593,28 @@ class _SyncCard extends StatelessWidget {
     final c = context.rd;
     final (icon, text) = conflicts > 0
         ? (
-            Icons.warning_rounded,
+            RdIcons.warning,
             conflicts == 1 ? '1 save conflict' : '$conflicts save conflicts',
           )
         : waiting > 0
-        ? (Icons.cloud_upload_rounded, '$waiting waiting to sync')
+        ? (RdIcons.upload, '$waiting waiting to sync')
         : !online
-        ? (Icons.cloud_off_rounded, 'Offline')
-        : (Icons.cloud_done_rounded, 'Saves synced');
+        ? (RdIcons.cloudOff, 'Offline')
+        : (RdIcons.synced, 'Saves synced');
     return _Card(
       color: color,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CardTitle(Icons.cloud_sync_rounded, 'Sync'),
+          const _CardTitle(RdIcons.sync, 'Sync'),
           const Spacer(),
-          Icon(icon, color: c.onArt, size: 30),
+          RdIconView(icon, color: c.onArt, size: 30),
           const SizedBox(height: RdSpace.xs),
           Text(
             text,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: c.onArt, fontWeight: FontWeight.w800),
+            style: context.text.titleSmall?.copyWith(color: c.onArt),
           ),
         ],
       ),
@@ -662,16 +672,15 @@ class _ClockCardState extends State<_ClockCard> {
           children: [
             Text(
               formatClock(_now),
-              style: TextStyle(
+              style: context.text.displaySmall?.copyWith(
                 color: c.onArt,
-                fontSize: 40,
-                fontWeight: FontWeight.w900,
+                fontSize: 40 * context.tokens.fonts.displayTight,
                 height: 1,
               ),
             ),
             Text(
               _days[_now.weekday - 1],
-              style: TextStyle(color: c.onArt, fontWeight: FontWeight.w700),
+              style: context.text.labelLarge?.copyWith(color: c.onArt),
             ),
           ],
         ),
@@ -700,7 +709,7 @@ class _StatsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _CardTitle(
-            Icons.insights_rounded,
+            RdIcons.server,
             version == null ? 'RomM' : 'RomM $version',
           ),
           const Spacer(),
@@ -709,10 +718,18 @@ class _StatsCard extends StatelessWidget {
               l,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: c.onArt, fontWeight: FontWeight.w700),
+              style: context.text.labelLarge?.copyWith(color: c.onArt),
             ),
         ],
       ),
     );
   }
+}
+
+/// Edit mode's outline around a tile: the tile's own shape.
+ShapeBorder _editOutline(BuildContext context, double radius, BorderSide side) {
+  final r = BorderRadius.circular(radius);
+  return context.tokens.layout.continuousCorners
+      ? RoundedSuperellipseBorder(borderRadius: r, side: side)
+      : RoundedRectangleBorder(borderRadius: r, side: side);
 }

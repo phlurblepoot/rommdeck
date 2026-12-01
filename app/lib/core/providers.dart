@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../nav/nav_controller.dart';
+import '../shell/shell_state.dart';
 import 'bridge.dart';
 import 'config.dart';
 import 'platform_services.dart';
@@ -368,6 +369,10 @@ class EventRouter {
         ref.read(toastProvider.notifier).show(level, message);
       case AppEvent_Nav(:final action):
         ref.read(navControllerProvider).handle(navCommandFor(action));
+      case AppEvent_DeviceStatusChanged(:final status):
+        ref.read(deviceStatusProvider.notifier).set(status);
+      case AppEvent_ControllerChanged(:final controller):
+        ref.read(controllerProvider.notifier).set(controller);
     }
   }
 

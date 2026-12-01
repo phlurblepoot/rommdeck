@@ -3,15 +3,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rommdeck/app/routes.dart';
 import 'package:rommdeck/core/providers.dart';
 import 'package:rommdeck/shell/bottom_bar.dart';
+import 'package:rommdeck/theme/appearance.dart';
 
+import 'fakes/fake_appearance.dart';
 import 'fakes/fake_bridge.dart';
 import 'helpers.dart';
 
 void main() {
+  /// Every hint shows (the default, contextual, hides Back and Confirm).
+  FakeBridge alwaysHints() => FakeBridge()
+    ..prefs = FakeAppearance.defaultPrefs().copyWith(
+      buttonHints: () => ButtonHintsPref.always,
+    );
+
   testWidgets(
     'the shell frames Home: status pill, tabs and hints follow focus',
     (tester) async {
-      final container = await pumpApp(tester, FakeBridge());
+      final container = await pumpApp(tester, alwaysHints());
       final nav = container.read(navControllerProvider);
 
       expect(find.text('RECENTLY PLAYED'), findsOneWidget);
@@ -95,7 +103,7 @@ void main() {
   testWidgets('opening a game and going back returns focus to the same tile', (
     tester,
   ) async {
-    final container = await pumpApp(tester, FakeBridge());
+    final container = await pumpApp(tester, alwaysHints());
     final nav = container.read(navControllerProvider);
 
     await press(tester, LogicalKeyboardKey.arrowRight);

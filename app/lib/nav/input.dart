@@ -24,6 +24,10 @@ final Map<LogicalKeyboardKey, NavCommand> _keyMap = {
   LogicalKeyboardKey.keyX: NavCommand.options,
   LogicalKeyboardKey.keyY: NavCommand.search,
   LogicalKeyboardKey.slash: NavCommand.search,
+  // The shell's panels (05 §5.1): Z and C for LT and RT, M for Start.
+  LogicalKeyboardKey.keyZ: NavCommand.panelLeft,
+  LogicalKeyboardKey.keyC: NavCommand.panelRight,
+  LogicalKeyboardKey.keyM: NavCommand.start,
   LogicalKeyboardKey.gameButtonA: NavCommand.confirm,
   LogicalKeyboardKey.gameButtonB: NavCommand.back,
   LogicalKeyboardKey.gameButtonX: NavCommand.options,
@@ -34,6 +38,12 @@ final Map<LogicalKeyboardKey, NavCommand> _keyMap = {
   LogicalKeyboardKey.gameButtonRight2: NavCommand.panelRight,
   LogicalKeyboardKey.gameButtonStart: NavCommand.start,
   LogicalKeyboardKey.gameButtonSelect: NavCommand.select,
+  // The quick menu (Select, the "View" button) and letter jumps (L3/R3).
+  LogicalKeyboardKey.keyV: NavCommand.select,
+  LogicalKeyboardKey.bracketLeft: NavCommand.letterPrev,
+  LogicalKeyboardKey.bracketRight: NavCommand.letterNext,
+  LogicalKeyboardKey.gameButtonThumbLeft: NavCommand.letterPrev,
+  LogicalKeyboardKey.gameButtonThumbRight: NavCommand.letterNext,
 };
 
 /// Keys a focused text field keeps for itself (everything except leaving it).

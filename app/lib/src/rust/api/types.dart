@@ -7,9 +7,11 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
+
+import 'shell.dart';
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 @freezed
 sealed class AppEvent with _$AppEvent {
@@ -39,6 +41,16 @@ sealed class AppEvent with _$AppEvent {
     required String message,
   }) = AppEvent_Notice;
   const factory AppEvent.nav({required NavAction action}) = AppEvent_Nav;
+
+  /// The battery or network changed (`api::shell::device_status`).
+  const factory AppEvent.deviceStatusChanged({required DeviceStatus status}) =
+      AppEvent_DeviceStatusChanged;
+
+  /// Another controller is in use, or its family is now known
+  /// (`api::shell::controller_status`).
+  const factory AppEvent.controllerChanged({
+    required ControllerStatus controller,
+  }) = AppEvent_ControllerChanged;
 }
 
 class AppStatus {
@@ -52,6 +64,15 @@ class AppStatus {
   final bool libraryReady;
   final bool demoMode;
 
+  /// The status bar's sync indicator (design 05 §5.1).
+  final SyncState sync_;
+
+  /// Games whose saves wait to upload (or to retry a transfer).
+  final int syncWaiting;
+
+  /// Games with an open save conflict.
+  final int syncConflicts;
+
   const AppStatus({
     required this.paired,
     this.serverUrl,
@@ -60,6 +81,9 @@ class AppStatus {
     required this.online,
     required this.libraryReady,
     required this.demoMode,
+    required this.sync_,
+    required this.syncWaiting,
+    required this.syncConflicts,
   });
 
   @override
@@ -70,7 +94,10 @@ class AppStatus {
       serverVersion.hashCode ^
       online.hashCode ^
       libraryReady.hashCode ^
-      demoMode.hashCode;
+      demoMode.hashCode ^
+      sync_.hashCode ^
+      syncWaiting.hashCode ^
+      syncConflicts.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -83,7 +110,10 @@ class AppStatus {
           serverVersion == other.serverVersion &&
           online == other.online &&
           libraryReady == other.libraryReady &&
-          demoMode == other.demoMode;
+          demoMode == other.demoMode &&
+          sync_ == other.sync_ &&
+          syncWaiting == other.syncWaiting &&
+          syncConflicts == other.syncConflicts;
 }
 
 enum ConflictChoiceDto {
@@ -440,7 +470,15 @@ class LibraryQuery {
   /// `Some(true)`: only games played on any device; `Some(false)`: only
   /// games never played.
   final bool? played;
+
+  /// Only games RomM lists under this genre (`library_rows`' genre rows).
+  final String? genre;
   final LibrarySort sort;
+
+  /// Reverse the sort's usual order (A–Z becomes Z–A, newest first
+  /// becomes oldest first). Games with no value (never played, no
+  /// release date) stay last either way.
+  final bool reverse;
 
   const LibraryQuery({
     this.platformId,
@@ -449,7 +487,9 @@ class LibraryQuery {
     required this.installedOnly,
     required this.favoritesOnly,
     this.played,
+    this.genre,
     required this.sort,
+    required this.reverse,
   });
 
   @override
@@ -460,7 +500,9 @@ class LibraryQuery {
       installedOnly.hashCode ^
       favoritesOnly.hashCode ^
       played.hashCode ^
-      sort.hashCode;
+      genre.hashCode ^
+      sort.hashCode ^
+      reverse.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -473,7 +515,9 @@ class LibraryQuery {
           installedOnly == other.installedOnly &&
           favoritesOnly == other.favoritesOnly &&
           played == other.played &&
-          sort == other.sort;
+          genre == other.genre &&
+          sort == other.sort &&
+          reverse == other.reverse;
 }
 
 class LibraryRootInfo {
@@ -906,3 +950,7 @@ class SyncProgress {
           total == other.total &&
           label == other.label;
 }
+
+/// The status bar's sync indicator. Conflict shows first, then Offline (no
+/// server), then Syncing, then Waiting (saves not on the server yet).
+enum SyncState { synced, syncing, waiting, offline, conflict }

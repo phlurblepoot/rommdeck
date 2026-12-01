@@ -121,6 +121,51 @@ fn sorts() {
     for (sort, want) in cases {
         assert_eq!(ids(&conn, &sorted(sort)), want, "{sort:?}");
     }
+    // Reversed: the other way round, but games without a value stay last.
+    let reversed = [
+        (Sort::Name, vec![1, 3, 5, 4, 2]),
+        (Sort::LastPlayed, vec![1, 3, 4, 2, 5]),
+        (Sort::RecentlyAdded, vec![2, 5, 1, 4, 3]),
+        (Sort::ReleaseDate, vec![4, 1, 3, 2, 5]),
+    ];
+    for (sort, want) in reversed {
+        let q = GameQuery {
+            reverse: true,
+            ..sorted(sort)
+        };
+        assert_eq!(ids(&conn, &q), want, "{sort:?} reversed");
+    }
+    // Each sort's jump keys, in list order.
+    let keys = [
+        (Sort::Name, false, vec!["A", "B", "C", "M", "Z"]),
+        (Sort::Name, true, vec!["Z", "M", "C", "B", "A"]),
+        (
+            Sort::ReleaseDate,
+            false,
+            vec!["1990", "2000", "2010", "", ""],
+        ),
+        (
+            Sort::LastPlayed,
+            false,
+            vec!["2026-11", "2026-11", "2026-11", "", ""],
+        ),
+        (
+            Sort::RecentlyAdded,
+            false,
+            vec!["2026-03", "2026-02", "2026-01", "2026-01", "2026-01"],
+        ),
+    ];
+    for (sort, reverse, want) in keys {
+        let q = GameQuery {
+            reverse,
+            ..sorted(sort)
+        };
+        assert_eq!(
+            query::jump_keys(&conn, SERVER, &q).unwrap(),
+            want,
+            "{sort:?} reversed: {reverse}"
+        );
+    }
     let recent: Vec<i64> = query::recently_played(&conn, SERVER, 10)
         .unwrap()
         .iter()
@@ -342,4 +387,96 @@ fn visible_games_by_id_keep_the_order_asked_for() {
         .collect();
     assert_eq!(found, vec![4, 1]);
     assert!(query::visible_games(&conn, SERVER, &[]).unwrap().is_empty());
+}
+
+#[test]
+fn letters_file_names_under_their_first_letter() {
+    let cases = [
+        ("alpha strike", "A"),
+        ("Zelda", "Z"),
+        ("  beta", "B"),
+        ("3d racer", "#"),
+        ("[bonus]", "#"),
+        ("", "#"),
+        ("épée", "É"),
+        ("ōkami", "Ō"),
+    ];
+    for (name, want) in cases {
+        assert_eq!(query::letter_of(name), want, "{name:?}");
+    }
+    assert_eq!(query::jump_kind(Sort::Name), query::JumpKind::Letter);
+    assert_eq!(query::jump_kind(Sort::ReleaseDate), query::JumpKind::Year);
+    assert_eq!(query::jump_kind(Sort::LastPlayed), query::JumpKind::Month);
+    assert_eq!(
+        query::jump_kind(Sort::RecentlyAdded),
+        query::JumpKind::Month
+    );
+}
+
+#[test]
+fn genres_filter_and_count() {
+    let db = db();
+    let conn = db.lock().unwrap();
+    setup(&conn);
+    conn.execute_batch(
+        "UPDATE game SET genres = '[\"Racing\",\"Action\"]' WHERE id IN (3, 4);
+         UPDATE game SET genres = '[\"Puzzle\", \"\"]' WHERE id = 5;
+         UPDATE game SET summary = 'A long quest.' WHERE id = 4;
+         UPDATE game SET summary = '   ' WHERE id = 3;",
+    )
+    .unwrap();
+    let genre = |g: &str| {
+        ids(
+            &conn,
+            &GameQuery {
+                genre: Some(g.into()),
+                ..GameQuery::default()
+            },
+        )
+    };
+    assert_eq!(genre("Action"), vec![4, 3]);
+    assert_eq!(genre("Racing"), vec![2, 4, 3, 1]);
+    assert_eq!(genre("Puzzle"), vec![5]);
+    assert!(genre("Sports").is_empty());
+    assert_eq!(
+        genre(""),
+        vec![2, 4, 5, 3, 1],
+        "an empty genre is no filter"
+    );
+
+    let counts = query::genre_counts(&conn, SERVER, &GameQuery::default(), 10).unwrap();
+    assert_eq!(
+        counts,
+        vec![
+            ("Racing".to_owned(), 4),
+            ("Action".to_owned(), 2),
+            ("Puzzle".to_owned(), 1)
+        ],
+        "most games first; blank genres are left out"
+    );
+    let gb = GameQuery {
+        platform_id: Some(1),
+        ..GameQuery::default()
+    };
+    assert_eq!(
+        query::genre_counts(&conn, SERVER, &gb, 10).unwrap(),
+        vec![("Racing".to_owned(), 2)]
+    );
+    assert_eq!(
+        query::genre_counts(&conn, SERVER, &GameQuery::default(), 1)
+            .unwrap()
+            .len(),
+        1
+    );
+
+    let text = query::game_text(&conn, SERVER, GameId(4)).unwrap().unwrap();
+    assert_eq!(text.summary.as_deref(), Some("A long quest."));
+    assert_eq!(text.genres, vec!["Racing", "Action"]);
+    let blank = query::game_text(&conn, SERVER, GameId(3)).unwrap().unwrap();
+    assert_eq!(blank.summary, None, "a blank summary is none");
+    assert!(
+        query::game_text(&conn, SERVER, GameId(42))
+            .unwrap()
+            .is_none()
+    );
 }

@@ -88,7 +88,7 @@ fn smart(f: HomeSmartFolder) -> h::SmartFolder {
     }
 }
 
-fn smart_dto(f: h::SmartFolder) -> HomeSmartFolder {
+pub(crate) fn smart_dto(f: h::SmartFolder) -> HomeSmartFolder {
     match f {
         h::SmartFolder::Favorites => HomeSmartFolder::Favorites,
         h::SmartFolder::ContinuePlaying => HomeSmartFolder::ContinuePlaying,
@@ -204,12 +204,14 @@ pub(crate) fn library_query(q: &GameQuery) -> LibraryQuery {
         installed_only: q.installed_only,
         favorites_only: q.favorites_only,
         played: q.played,
+        genre: q.genre.clone(),
         sort: match q.sort {
             CoreSort::Name => LibrarySort::Name,
             CoreSort::LastPlayed => LibrarySort::LastPlayed,
             CoreSort::RecentlyAdded => LibrarySort::RecentlyAdded,
             CoreSort::ReleaseDate => LibrarySort::ReleaseDate,
         },
+        reverse: q.reverse,
     }
 }
 

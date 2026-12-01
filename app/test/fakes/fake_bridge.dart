@@ -4,10 +4,11 @@ import 'package:rommdeck/core/bridge.dart';
 import 'package:rommdeck/core/platform_services.dart';
 
 import 'fake_appearance.dart';
+import 'fake_shell.dart';
 
 /// An in-memory stand-in for the Rust core, shaped like the demo backend:
 /// pairing approves on the third poll and "Harbor Lights" has a save conflict.
-class FakeBridge with FakeAppearance implements RommBridge {
+class FakeBridge with FakeAppearance, FakeShell implements RommBridge {
   FakeBridge({this.paired = true, this.approveOnPoll = 3, this.pollScript});
 
   bool paired;
@@ -106,6 +107,9 @@ class FakeBridge with FakeAppearance implements RommBridge {
     online: true,
     libraryReady: true,
     demoMode: true,
+    sync_: syncStateNow,
+    syncWaiting: syncWaiting.length,
+    syncConflicts: syncConflicts.length,
   );
 
   void emit(AppEvent event) => eventsController.add(event);
@@ -191,6 +195,78 @@ class FakeBridge with FakeAppearance implements RommBridge {
     ),
   ];
 
+  /// A synthetic library of this many games replaces [games] in
+  /// [libraryPage] (the performance tests): their names run from A to Z.
+  int? syntheticTotal;
+
+  /// Genres by game id, for genre rows and filters.
+  final Map<int, List<String>> genres = {
+    100: ['Adventure'],
+    101: ['Racing'],
+    105: ['Adventure', 'Puzzle'],
+    106: ['Puzzle'],
+    107: ['RPG'],
+  };
+
+  /// The collections: regular "Couch co-op" (1) with Pixel Racer and Sky
+  /// Garden, and smart "Unfinished" (-1) with the played games.
+  bool _inCollection(int id, GameTile g) => switch (id) {
+    1 => g.id == 101 || g.id == 106,
+    -1 => g.lastPlayed != null,
+    _ => false,
+  };
+
+  static GameTile synthetic(int i, int total) {
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    final letter = letters[(i * letters.length) ~/ total];
+    return tile(
+      1000000 + i,
+      '$letter game ${i.toString().padLeft(5, '0')}',
+      install: const InstallStatus.notInstalled(),
+      sync: SyncBadge.none,
+    );
+  }
+
+  /// The games [query] lists, in its order.
+  List<GameTile> select(LibraryQuery query) {
+    final items = games
+        .where(
+          (g) => query.platformId == null || g.platformId == query.platformId,
+        )
+        .where((g) => !query.favoritesOnly || g.favorite)
+        .where(
+          (g) => !query.installedOnly || g.install is InstallStatus_Installed,
+        )
+        .where(
+          (g) => query.played == null || (g.lastPlayed != null) == query.played,
+        )
+        .where(
+          (g) =>
+              query.collectionId == null ||
+              _inCollection(query.collectionId!, g),
+        )
+        .where(
+          (g) =>
+              query.genre == null ||
+              (genres[g.id] ?? const []).contains(query.genre),
+        )
+        .where(
+          (g) =>
+              query.search == null ||
+              g.name.toLowerCase().contains(query.search!.toLowerCase()),
+        )
+        .toList();
+    int order(GameTile a, GameTile b) => switch (query.sort) {
+      LibrarySort.lastPlayed => (b.lastPlayed ?? '').compareTo(
+        a.lastPlayed ?? '',
+      ),
+      LibrarySort.recentlyAdded => b.id.compareTo(a.id),
+      _ => a.name.compareTo(b.name),
+    };
+    items.sort(query.reverse ? (a, b) => order(b, a) : order);
+    return items;
+  }
+
   @override
   Future<LibraryPage> libraryPage(
     LibraryQuery query,
@@ -198,21 +274,175 @@ class FakeBridge with FakeAppearance implements RommBridge {
     int limit,
   ) async {
     calls.add('libraryPage $offset');
-    final items = games
-        .where(
-          (g) => query.platformId == null || g.platformId == query.platformId,
-        )
-        .where((g) => !query.favoritesOnly || g.favorite)
-        .where(
-          (g) =>
-              query.search == null ||
-              g.name.toLowerCase().contains(query.search!.toLowerCase()),
-        )
-        .toList();
+    final synthetic = syntheticTotal;
+    if (synthetic != null) {
+      final end = (offset + limit).clamp(0, synthetic);
+      return LibraryPage(
+        total: synthetic,
+        offset: offset,
+        items: [
+          for (var i = offset; i < end; i++)
+            FakeBridge.synthetic(
+              query.reverse ? synthetic - 1 - i : i,
+              synthetic,
+            ),
+        ],
+      );
+    }
+    final items = select(query);
     return LibraryPage(
       total: items.length,
       offset: offset,
       items: items.skip(offset).take(limit).toList(),
+    );
+  }
+
+  @override
+  Future<LibraryFolders> libraryFolders() async {
+    calls.add('libraryFolders');
+    LibraryFolder folder(
+      LibraryFolderKind kind,
+      LibraryQuery query, {
+      String? name,
+      int? color,
+    }) => LibraryFolder(
+      kind: kind,
+      name: name,
+      color: color,
+      count: select(query).length,
+      coverPaths: const [],
+      query: query,
+    );
+    return LibraryFolders(
+      smart: [
+        folder(const LibraryFolderKind.allGames(), _query()),
+        folder(
+          const LibraryFolderKind.smart(
+            folder: HomeSmartFolder.continuePlaying,
+          ),
+          _query(played: true, sort: LibrarySort.lastPlayed),
+        ),
+        folder(
+          const LibraryFolderKind.smart(folder: HomeSmartFolder.favorites),
+          _query(favoritesOnly: true),
+        ),
+      ],
+      collections: [
+        folder(
+          const LibraryFolderKind.collection(collectionId: 1, smart: false),
+          _query(collectionId: 1),
+          name: 'Couch co-op',
+          color: 0xFF2FB344,
+        ),
+        folder(
+          const LibraryFolderKind.collection(collectionId: 1, smart: true),
+          _query(collectionId: -1),
+          name: 'Unfinished',
+          color: 0xFF1C7ED6,
+        ),
+      ],
+    );
+  }
+
+  /// Letters for name sorts, one run otherwise (the core's real keys are
+  /// tested there).
+  @override
+  Future<LibraryJumpIndex> libraryJumpIndex(LibraryQuery query) async {
+    calls.add('libraryJumpIndex');
+    final synthetic = syntheticTotal;
+    final names = synthetic != null
+        ? [
+            for (var i = 0; i < synthetic; i++)
+              FakeBridge.synthetic(
+                query.reverse ? synthetic - 1 - i : i,
+                synthetic,
+              ).name,
+          ]
+        : [for (final g in select(query)) g.name];
+    final byName = query.sort == LibrarySort.name;
+    final jumps = <LibraryJump>[];
+    for (final (i, name) in names.indexed) {
+      final key = byName ? name.substring(0, 1).toUpperCase() : '';
+      final last = jumps.lastOrNull;
+      if (last != null && last.key == key) {
+        jumps[jumps.length - 1] = LibraryJump(
+          key: key,
+          offset: last.offset,
+          count: last.count + 1,
+        );
+      } else {
+        jumps.add(LibraryJump(key: key, offset: i, count: 1));
+      }
+    }
+    return LibraryJumpIndex(
+      kind: byName ? LibraryJumpKind.letter : LibraryJumpKind.month,
+      jumps: jumps,
+      total: names.length,
+    );
+  }
+
+  /// As the core's `jump_from`.
+  @override
+  LibraryJump? libraryJumpFrom(
+    LibraryJumpIndex index,
+    int position, {
+    required bool forward,
+  }) {
+    final jumps = index.jumps;
+    if (jumps.isEmpty) return null;
+    var current = jumps.lastIndexWhere((j) => j.offset <= position);
+    if (current < 0) current = 0;
+    if (forward) {
+      return current + 1 < jumps.length ? jumps[current + 1] : null;
+    }
+    if (current > 0) return jumps[current - 1];
+    return jumps.first.offset < position ? jumps.first : null;
+  }
+
+  @override
+  Future<List<LibraryRow>> libraryRows(LibraryQuery query) async {
+    calls.add('libraryRows');
+    final all = select(query);
+    LibraryQuery narrow({bool? played, bool installed = false}) => LibraryQuery(
+      platformId: query.platformId,
+      collectionId: query.collectionId,
+      search: query.search,
+      installedOnly: installed || query.installedOnly,
+      favoritesOnly: query.favoritesOnly,
+      played: played ?? query.played,
+      genre: query.genre,
+      sort: played == true ? LibrarySort.lastPlayed : query.sort,
+      reverse: played == true ? false : query.reverse,
+    );
+    final played = narrow(played: true);
+    final installed = narrow(installed: true);
+    return [
+      for (final (kind, q) in [
+        (const LibraryRowKind.continuePlaying(), played),
+        (const LibraryRowKind.installed(), installed),
+      ])
+        if (select(q).isNotEmpty)
+          LibraryRow(kind: kind, query: q, total: select(q).length),
+      LibraryRow(
+        kind: const LibraryRowKind.all(),
+        query: query,
+        total: all.length,
+      ),
+    ];
+  }
+
+  @override
+  Future<GameSummary> gameSummary(int gameId) async {
+    calls.add('gameSummary $gameId');
+    final g = _game(gameId);
+    return GameSummary(
+      tile: g,
+      summary: 'About ${g.name}.',
+      releaseYear: 1993,
+      genres: genres[gameId] ?? const [],
+      playtimeMinutes: g.lastPlayed == null ? 0 : 75,
+      save: g.sync_,
+      saveSlots: g.install is InstallStatus_Installed ? 1 : 0,
     );
   }
 
@@ -336,15 +566,18 @@ class FakeBridge with FakeAppearance implements RommBridge {
 
   static LibraryQuery _query({
     int? platformId,
+    int? collectionId,
     bool favoritesOnly = false,
     bool? played,
     LibrarySort sort = LibrarySort.name,
   }) => LibraryQuery(
     platformId: platformId,
+    collectionId: collectionId,
     installedOnly: false,
     favoritesOnly: favoritesOnly,
     played: played,
     sort: sort,
+    reverse: false,
   );
 
   static HomeTile homeTile(

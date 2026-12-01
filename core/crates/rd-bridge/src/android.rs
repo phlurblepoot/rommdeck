@@ -7,6 +7,8 @@
 //! | `padKey(...)` | [`translate_key`], then `rd_input::push` |
 //! | `padMotion(...)` | [`MotionTranslator`], then `rd_input::push` |
 //! | `padConnected(deviceId, connected)` | `rd_input::push(Connected / Disconnected)` |
+//! | `padInfo(deviceId, vendorId, productId, name)` | [`pad_info`], then `rd_input::identify` (the controller family for button glyphs) |
+//! | `deviceStatus(batteryLevel, plugged, network)` | `rd_platform::device::push` (the status bar's battery and network) |
 //!
 //! The gamepad calls run on the UI thread for every event, so they take
 //! primitive arguments only and never touch JNI themselves. Translating Android
@@ -14,7 +16,7 @@
 
 use std::collections::HashMap;
 
-use rd_input::{PadAxis, PadButton, PadEvent};
+use rd_input::{PadAxis, PadButton, PadEvent, PadInfo, PadKind};
 
 /// `android.view.KeyEvent` key codes RommDeck reads from controllers.
 mod keycode {
@@ -232,20 +234,33 @@ impl MotionTranslator {
     }
 }
 
+/// What `InputDevice` says about a controller. Android has no gamepad type,
+/// so the family comes from the vendor id and the name
+/// (`rd_input::family_of`). Ids outside 0..=65535 read as unknown (0).
+pub(crate) fn pad_info(vendor_id: i32, product_id: i32, name: String) -> PadInfo {
+    let id = |v: i32| u16::try_from(v).unwrap_or(0);
+    PadInfo {
+        vendor_id: id(vendor_id),
+        product_id: id(product_id),
+        name,
+        kind: PadKind::Unknown,
+    }
+}
+
 #[cfg(target_os = "android")]
 mod jni_exports {
     use std::ffi::c_void;
     use std::panic::{catch_unwind, AssertUnwindSafe};
     use std::sync::{Mutex, Once, PoisonError};
 
-    use jni::errors::ThrowRuntimeExAndDefault;
-    use jni::objects::{JClass, JObject};
+    use jni::errors::{LogErrorAndDefault, ThrowRuntimeExAndDefault};
+    use jni::objects::{JClass, JObject, JString};
     use jni::sys::{jboolean, jclass, jfloat, jint, jlong, JNIEnv};
     use jni::{Env, EnvUnowned};
     use rd_input::PadEvent;
     use rd_platform::SessionSignal;
 
-    use super::{translate_key, KeyOutcome, MotionSample, MotionTranslator};
+    use super::{pad_info, translate_key, KeyOutcome, MotionSample, MotionTranslator};
 
     static MOTION: Mutex<Option<MotionTranslator>> = Mutex::new(None);
     static NDK_CONTEXT: Once = Once::new();
@@ -396,6 +411,46 @@ mod jni_exports {
             }
         })
     }
+
+    /// `RommDeckNative.padInfo(deviceId, vendorId, productId, name)`: what
+    /// Android knows about a controller, so the button hints can draw its
+    /// family's glyphs. Called when the controller connects.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_rommdeck_app_RommDeckNative_padInfo<'local>(
+        mut env: EnvUnowned<'local>,
+        _class: JClass<'local>,
+        device: jint,
+        vendor_id: jint,
+        product_id: jint,
+        name: JString<'local>,
+    ) {
+        let name = env
+            .with_env(|env| name.try_to_string(env))
+            .resolve::<LogErrorAndDefault>();
+        guarded((), || {
+            rd_input::identify(device as u32, pad_info(vendor_id, product_id, name))
+        })
+    }
+
+    /// `RommDeckNative.deviceStatus(batteryLevel, plugged, network)`: the
+    /// battery (0–100, -1 unknown) and network (`rd_platform::device::
+    /// network_code`), sent by `DeviceStatusMonitor` on every change.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_rommdeck_app_RommDeckNative_deviceStatus(
+        _env: *mut JNIEnv,
+        _class: jclass,
+        battery_level: jint,
+        plugged: jboolean,
+        network: jint,
+    ) {
+        guarded((), || {
+            rd_platform::device::push(rd_platform::device::from_android(
+                battery_level,
+                plugged,
+                network,
+            ))
+        })
+    }
 }
 
 #[cfg(test)]
@@ -437,6 +492,28 @@ mod tests {
         for (code, expected) in table {
             assert_eq!(button_for_keycode(code), Some(expected), "key code {code}");
         }
+    }
+
+    #[test]
+    fn controller_descriptions_become_pad_info() {
+        let table = [
+            ((0x054c, 0x0ce6, "DualSense"), (0x054c, 0x0ce6)),
+            (
+                (0x045e, 0x0b13, "Xbox Wireless Controller"),
+                (0x045e, 0x0b13),
+            ),
+            ((-1, 70000, "Built-in"), (0, 0)),
+        ];
+        for ((vendor, product, name), (v, p)) in table {
+            let info = pad_info(vendor, product, name.into());
+            assert_eq!((info.vendor_id, info.product_id), (v, p));
+            assert_eq!(info.name, name);
+            assert_eq!(info.kind, PadKind::Unknown);
+        }
+        assert_eq!(
+            rd_input::family_of(&pad_info(0x057e, 0x2009, "Pro Controller".into())),
+            rd_input::ControllerFamily::Nintendo
+        );
     }
 
     #[test]

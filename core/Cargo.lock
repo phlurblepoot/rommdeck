@@ -2016,6 +2016,7 @@ dependencies = [
  "rd-model",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror",
  "tracing",
  "windows",

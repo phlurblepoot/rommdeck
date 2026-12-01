@@ -25,7 +25,8 @@ What each operating system needs beyond the shared design. Reference: `docs/rese
   - The `SECONDARY_HOME` filter goes on the second-screen activity. It must not use `singleTask` or `singleInstance`.
   - An apps drawer and app shortcuts on Home come with it.
 - **Second screen:** `SecondaryDisplayActivity` with its own Flutter engine from a `FlutterEngineGroup`, plus multi-resume (see [06](06-multi-display.md#64-implementation)).
-- **Gamepads:** captured in each activity's `dispatchKeyEvent` and `dispatchGenericMotionEvent` (sources gamepad, joystick and D-pad), forwarded to the Rust input hub, and consumed. Built-in handheld controls show up as standard gamepads. Watch for vendor settings that swap A/B.
+- **Gamepads:** captured in each activity's `dispatchKeyEvent` and `dispatchGenericMotionEvent` (sources gamepad, joystick and D-pad), forwarded to the Rust input hub, and consumed. Built-in handheld controls show up as standard gamepads. Watch for vendor settings that swap A/B. When a pad connects, its `InputDevice` vendor and product ids and name go to the hub too, for the button glyphs (05 §5.1).
+- **Battery and network** for the status bar: pushed to Rust on every change, from the sticky `ACTION_BATTERY_CHANGED` broadcast and `ConnectivityManager`'s default-network callback (`DeviceStatusMonitor`).
 - **Storage modes:**
   - *Full access* (the sideload build): library roots and emulator folders by path.
   - *SAF* (a future Play build): user-picked folders through tree URIs. Android does not allow picking the storage root, `Download`, or `Android/data`.
@@ -39,7 +40,8 @@ What each operating system needs beyond the shared design. Reference: `docs/rese
 
 - **Versions:** Windows 10 (1809+) and Windows 11, x64. ARM64 later.
 - **Runtime:** the Flutter Windows runner. The Rust core is a DLL loaded over FFI.
-- **Gamepads:** SDL3 (XInput, Windows.Gaming.Input and HIDAPI drivers for PlayStation and Switch controllers), with background events allowed so pads work whichever RommDeck window has focus. While a game runs the input hub ignores them (see [06](06-multi-display.md#65-input-routing)). Steam Input's virtual pad works through SDL.
+- **Gamepads:** SDL3 (XInput, Windows.Gaming.Input and HIDAPI drivers for PlayStation and Switch controllers), with background events allowed so pads work whichever RommDeck window has focus. While a game runs the input hub ignores them (see [06](06-multi-display.md#65-input-routing)). Steam Input's virtual pad works through SDL. SDL's gamepad type, vendor and product ids pick the button glyphs (05 §5.1).
+- **Battery and network** for the status bar: `GetSystemPowerStatus`, and `GetAdaptersAddresses` (an adapter that is up and has a gateway), read every 20 seconds.
 - **Displays:** per-monitor DPI awareness v2 in the app manifest; stable monitor identity from `QueryDisplayConfig`; hot-plug from `WM_DISPLAYCHANGE`.
 - **Emulators:** Job Objects for process-tree tracking, plus window placement with `EnumWindows` / `SetWindowPos` (see [04](04-emulators-launching.md#45-desktop-launching)).
 - **Data:** `%LOCALAPPDATA%\RommDeck`. Credentials in Windows Credential Manager.
