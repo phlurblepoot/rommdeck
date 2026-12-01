@@ -439,4 +439,9 @@ pub trait SaveServer: Send + Sync {
     ) -> BoxFuture<'_, ServerResult<Snapshot>> {
         Box::pin(async { Err(ServerError::Unsupported) })
     }
+    /// `PATCH /api/snapshots/{id} {is_pinned}`: pin or unpin a snapshot for
+    /// this user, so the server's retention keeps it (design 03 §3.13).
+    fn pin_snapshot(&self, _id: i64, _pinned: bool) -> BoxFuture<'_, ServerResult<()>> {
+        Box::pin(async { Err(ServerError::Unsupported) })
+    }
 }

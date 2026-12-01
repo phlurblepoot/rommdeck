@@ -37,6 +37,10 @@ use crate::conflict::{self, PendingConflict, ServerSideInfo};
 use crate::decision::Row;
 use crate::error::{Result, SyncError};
 use crate::hash::HashCache;
+use crate::history::{
+    KeepReason, RestoreBlock, RestoreDecision, RestoreFacts, Retention, RetentionFacts,
+    SaveLocation, export_file_name, plan_pin, plan_restore, retention, unique_file_name,
+};
 use crate::ledger;
 use crate::locator::{LabelRules, Located, SaveLocator, SaveTarget};
 use crate::pending::{self, PendingReason};
@@ -282,6 +286,53 @@ pub struct ConflictPrompt {
     pub can_play_without_sync: bool,
 }
 
+/// One version in the save history ([`SyncEngine::history_view`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HistoryEntry {
+    pub version: SaveVersion,
+    /// What the next prune does with it.
+    pub retention: Retention,
+    /// What restoring it now would do.
+    pub restore: RestoreDecision,
+}
+
+/// A game's save history.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HistoryView {
+    /// The line the game's player writes now (where a restore goes); None
+    /// when the player has no save profile or its folder cannot be read.
+    pub current: Option<LineKey>,
+    /// Every version of every line, newest first.
+    pub entries: Vec<HistoryEntry>,
+    /// Versions kept per line besides protected ones.
+    pub retention: usize,
+}
+
+/// What [`SyncEngine::pin`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PinOutcome {
+    /// The vault's flag changed.
+    pub changed: bool,
+    /// RomM 5.5: whether the server pinned the snapshot too. None when the
+    /// version has no snapshot to pin (RomM 5.4, or not uploaded yet).
+    pub server: Option<bool>,
+}
+
+/// What [`SyncEngine::restore_version`] did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RestoreOutcome {
+    /// The save on disk already holds that version: nothing changed.
+    AlreadyCurrent,
+    /// Not restored, and why. Nothing changed.
+    Blocked(RestoreBlock),
+    /// Written as the new head `version`; `report` says what sync did with
+    /// it (uploaded, agreed, waiting, or a conflict to answer).
+    Restored {
+        version: SaveVersionId,
+        report: GameReport,
+    },
+}
+
 /// The answer of [`SyncEngine::pre_launch`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PreLaunch {
@@ -325,6 +376,19 @@ pub(crate) struct Prepared {
     pub head: Option<SaveVersion>,
     /// L.
     pub local: Option<String>,
+}
+
+impl Prepared {
+    /// The head is a restore from the save history that the server has not
+    /// confirmed yet: the decision treats it as a local change whatever its
+    /// bytes (design 03 §3.6, `DecisionInput::restored`).
+    pub(crate) fn restored(&self) -> bool {
+        self.local.is_some()
+            && self
+                .head
+                .as_ref()
+                .is_some_and(|h| h.source == SaveSource::Restore && h.dirty)
+    }
 }
 
 /// Counts for a 5.4 sync-session completion.
@@ -1148,10 +1212,104 @@ impl SyncEngine {
         self.with_db(|c| vault::game_history(c, self.cfg.server_id, game))
     }
 
-    /// Pin a version: kept forever. TODO(5.5): also pin its snapshot on the
-    /// server (`PATCH /api/snapshots/{id} {is_pinned}`).
-    pub fn pin(&self, version: SaveVersionId, pinned: bool) -> Result<()> {
-        self.with_db(|c| vault::set_pinned(c, version, pinned))
+    /// The save history as the game page shows it (design 03 §3.6): every
+    /// version of every line, newest first, with what retention keeps it
+    /// for and whether it can be restored now. Reads the save location (so
+    /// it can say where a restore would go) but not the save's bytes.
+    pub fn history_view(&self, game: GameId) -> Result<HistoryView> {
+        let running = self.is_busy_running(game)?;
+        let located = self.locate(game, None);
+        let current = match &located {
+            Located::Found(t) => Some(self.line_for(game, t)),
+            _ => None,
+        };
+        let location = match (&located, &current) {
+            (Located::Found(_), Some(line)) => SaveLocation::Line(line),
+            (Located::Unreadable { reason }, _) => SaveLocation::Unreadable(reason),
+            _ => SaveLocation::Unsupported,
+        };
+        self.with_db(|c| {
+            let versions = vault::game_history(c, self.cfg.server_id, game)?;
+            let held = vault::open_conflict_versions(c, self.cfg.server_id, game)?;
+            let (head_hash, conflict_open) = match &current {
+                Some(line) => (
+                    vault::head(c, line)?.map(|h| h.content_hash),
+                    conflict::open_for_line(c, line)?.is_some(),
+                ),
+                None => (None, false),
+            };
+            // Retention runs per line, newest first.
+            let mut keep: HashMap<SaveVersionId, Retention> = HashMap::new();
+            for line in vault::lines_of_game(c, self.cfg.server_id, game)? {
+                let of_line: Vec<&SaveVersion> =
+                    versions.iter().filter(|v| v.line == line).collect();
+                let facts: Vec<RetentionFacts> = of_line
+                    .iter()
+                    .map(|v| RetentionFacts::of(v, held.contains(&v.id)))
+                    .collect();
+                for (v, r) in of_line.iter().zip(retention(&facts, self.cfg.retention)) {
+                    keep.insert(v.id, r);
+                }
+            }
+            let entries = versions
+                .into_iter()
+                .map(|version| {
+                    let restore = plan_restore(&RestoreFacts {
+                        version: &version,
+                        location,
+                        running,
+                        conflict_open,
+                        head_hash: head_hash.as_deref(),
+                    });
+                    HistoryEntry {
+                        retention: keep
+                            .get(&version.id)
+                            .copied()
+                            .unwrap_or(Retention::Kept(KeepReason::Recent)),
+                        restore,
+                        version,
+                    }
+                })
+                .collect();
+            Ok(HistoryView {
+                current: current.clone(),
+                entries,
+                retention: self.cfg.retention,
+            })
+        })
+    }
+
+    /// Pin a version (design 03 §3.6), or unpin it: a pinned version is kept
+    /// whatever the retention. On a RomM 5.5 line its snapshot is pinned on
+    /// the server too (§3.13); that part is best effort and reported.
+    pub async fn pin(&self, version: SaveVersionId, pinned: bool) -> Result<PinOutcome> {
+        let (v, kind) = self.with_db(|c| {
+            let v = vault::get(c, version)?
+                .ok_or_else(|| SyncError::NotFound(format!("save version {version}")))?;
+            let kind = ledger::get(c, &v.line, ledger::KIND_SAVE)?.map(|e| e.server_kind);
+            Ok((v, kind))
+        })?;
+        let plan = plan_pin(&v, pinned, kind);
+        if plan.local {
+            self.with_db(|c| vault::set_pinned(c, version, pinned))?;
+        }
+        let server = match plan.server_snapshot {
+            Some(id) if self.server.capabilities().snapshots => {
+                let mut deadline = Deadline::new(Budget::default());
+                match deadline.call(self.server.pin_snapshot(id, pinned)).await {
+                    Ok(()) => Some(true),
+                    Err(e) => {
+                        tracing::info!(error = %e, snapshot = id, "the server did not take the pin");
+                        Some(false)
+                    }
+                }
+            }
+            _ => None,
+        };
+        Ok(PinOutcome {
+            changed: plan.local,
+            server,
+        })
     }
 
     /// Export a version to a file (§3.6): the unit's bytes as stored, so a
@@ -1161,49 +1319,98 @@ impl SyncEngine {
             .with_db(|c| vault::get(c, version))?
             .ok_or_else(|| SyncError::NotFound(format!("save version {version}")))?;
         let unit = self.vault.load(&v)?;
-        std::fs::write(dest, &unit.bytes)?;
+        write_new_file(dest, &unit.bytes)?;
         Ok(unit.size())
     }
 
-    /// Restore a version from history (§3.6): written as a new head and
-    /// uploaded as a new version, so other devices follow.
-    pub async fn restore_version(&self, version: SaveVersionId) -> Result<GameReport> {
+    /// Export a version into `dir` (created when missing) under the name
+    /// [`export_file_name`] gives, never replacing a file already there.
+    /// Returns the file written.
+    pub fn export_version_to(
+        &self,
+        version: SaveVersionId,
+        dir: &std::path::Path,
+        game_name: &str,
+    ) -> Result<std::path::PathBuf> {
+        let v = self
+            .with_db(|c| vault::get(c, version))?
+            .ok_or_else(|| SyncError::NotFound(format!("save version {version}")))?;
+        let unit = self.vault.load(&v)?;
+        let archive = v.line.lineage.ext != "zip" && unit::looks_like_zip(&unit.bytes);
+        let name = export_file_name(
+            game_name,
+            &v.line.slot,
+            v.created_at,
+            &v.line.lineage.ext,
+            archive,
+        );
+        std::fs::create_dir_all(dir)?;
+        let name = unique_file_name(&name, |n| dir.join(n).exists());
+        let dest = dir.join(name);
+        write_new_file(&dest, &unit.bytes)?;
+        Ok(dest)
+    }
+
+    /// Restore a version from history (design 03 §3.6). Under the game's
+    /// lock: whatever is on disk goes into the vault first (the disk check,
+    /// then the writer's own backup), the version is written back as a new
+    /// head with source `restore`, and sync runs at once with the pre-launch
+    /// budget. Until the server confirms it the restored head is a local
+    /// change whatever its bytes, so it uploads (a new version on the
+    /// server, which other devices then follow), or becomes a conflict when
+    /// another device moved on meanwhile. Nothing is deleted.
+    pub async fn restore_version(&self, version: SaveVersionId) -> Result<RestoreOutcome> {
         let v = self
             .with_db(|c| vault::get(c, version))?
             .ok_or_else(|| SyncError::NotFound(format!("save version {version}")))?;
         let game = v.line.game_id;
         let _guard = self.lock_game(game).await;
-        if self.has_open_session(game)? {
-            return Err(SyncError::Invalid(
-                "quit the game before restoring a save".into(),
-            ));
-        }
-        let target = match self.locate(game, None) {
-            Located::Found(t) => t,
-            Located::Unreadable { reason } => return Err(SyncError::Unreadable(reason)),
-            Located::Unsupported => {
-                return Err(SyncError::Invalid(
-                    "this game's saves cannot be synced".into(),
-                ));
-            }
+        let running = self.is_busy_running(game)?;
+        let located = self.locate(game, None);
+        let target = match &located {
+            Located::Found(t) => Some(t.clone()),
+            _ => None,
         };
-        let line = self.line_for(game, &target);
-        if line != v.line {
-            return Err(SyncError::Invalid(
-                "the version belongs to another save line".into(),
-            ));
-        }
-        // Make sure whatever is on disk now is in the vault first.
-        self.prepare(game, &target, CheckMode::Normal)?;
+        let line = target.as_ref().map(|t| self.line_for(game, t));
+        // Whatever is on disk now goes into the vault first. L is what the
+        // disk holds afterwards (None when the save file is gone).
+        let local = match (&target, &line) {
+            (Some(t), Some(l)) if !running && l.lineage == v.line.lineage => {
+                self.prepare(game, t, CheckMode::Normal)?.local
+            }
+            (_, Some(l)) => self.with_db(|c| vault::head(c, l))?.map(|h| h.content_hash),
+            _ => None,
+        };
+        let conflict_open = match &line {
+            Some(l) => self.with_db(|c| conflict::open_for_line(c, l))?.is_some(),
+            None => false,
+        };
+        let location = match (&located, &line) {
+            (Located::Found(_), Some(l)) => SaveLocation::Line(l),
+            (Located::Unreadable { reason }, _) => SaveLocation::Unreadable(reason),
+            _ => SaveLocation::Unsupported,
+        };
+        let decision = plan_restore(&RestoreFacts {
+            version: &v,
+            location,
+            running,
+            conflict_open,
+            head_hash: local.as_deref(),
+        });
+        let (into, other_slot) = match decision {
+            RestoreDecision::Blocked(b) => return Ok(RestoreOutcome::Blocked(b)),
+            RestoreDecision::AlreadyCurrent => return Ok(RestoreOutcome::AlreadyCurrent),
+            RestoreDecision::Restore { into, other_slot } => (into, other_slot),
+        };
+        let target = target.expect("a restore has a save location");
         let unit = self.vault.load(&v)?;
         let ctx = self.write_ctx();
-        self.with_db(|c| {
-            let head = vault::head(c, &line)?;
+        let restored = self.with_db(|c| {
             self.writer
-                .write(c, &self.vault, &line, &target.layout, &unit, &ctx)?;
-            self.vault.insert(
+                .write(c, &self.vault, &into, &target.layout, &unit, &ctx)?;
+            let v = self.vault.insert(
                 c,
-                &line,
+                &into,
                 &unit,
                 &NewVersion {
                     source: SaveSource::Restore,
@@ -1211,28 +1418,65 @@ impl SyncEngine {
                     origin_device: Some(self.cfg.device_id.clone()),
                     session_id: None,
                     dirty: true,
-                    parent_id: head.map(|h| h.id),
+                    // Derived from the version restored: confirming the
+                    // restore confirms the bytes it brought back. The head
+                    // it replaced is not an ancestor, so if it never reached
+                    // the server it stays unsynced, and kept.
+                    parent_id: (!other_slot).then_some(v.id),
                     server_ref: None,
                     note: Some(format!("restored from version {}", v.id)),
                     head: true,
                 },
-            )
+            )?;
+            Ok(v.id)
         })?;
-        let mut deadline = Deadline::unlimited();
-        self.sync_locked(
-            game,
-            &target,
-            CheckMode::Normal,
-            ConflictContext::Background,
-            &mut deadline,
-            true,
-        )
-        .await
+        tracing::info!(game = game.0, from = %version, to = %restored, "save restored");
+        let mut deadline = Deadline::new(Budget::default());
+        let report = match self
+            .sync_locked(
+                game,
+                &target,
+                CheckMode::Normal,
+                ConflictContext::Background,
+                &mut deadline,
+                true,
+            )
+            .await
+        {
+            Ok(r) => r,
+            Err(e) => self.local_error_report(game, &e),
+        };
+        Ok(RestoreOutcome::Restored {
+            version: restored,
+            report,
+        })
     }
 
     pub(crate) fn server(&self) -> &dyn SaveServer {
         self.server.as_ref()
     }
+}
+
+/// Write `bytes` to `dest` through a temporary file beside it, so a failed
+/// export never leaves a partial file under the final name.
+fn write_new_file(dest: &std::path::Path, bytes: &[u8]) -> Result<()> {
+    use std::io::Write;
+    let dir = dest
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(std::path::Path::new("."));
+    let tmp = dir.join(format!(".rommdeck-export-{}", uuid::Uuid::new_v4()));
+    let res = (|| -> Result<()> {
+        let mut f = std::fs::File::create(&tmp)?;
+        f.write_all(bytes)?;
+        f.sync_all()?;
+        std::fs::rename(&tmp, dest)?;
+        Ok(())
+    })();
+    if res.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    res
 }
 
 /// The slot (5.4) or channel label (5.5) of a "Keep both" playthrough.

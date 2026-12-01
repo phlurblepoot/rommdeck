@@ -1,268 +1,67 @@
-import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
-import '../core/config.dart';
 import '../core/providers.dart';
-import '../nav/nav_text_field.dart';
 import '../nav/nav_widgets.dart';
+import '../onboarding/emulators_step.dart';
+import '../onboarding/first_sync_step.dart';
+import '../onboarding/library_step.dart';
+import '../onboarding/onboarding_controller.dart';
+import '../onboarding/pair_step.dart';
+import '../onboarding/server_step.dart';
+import '../onboarding/welcome_step.dart';
 import '../shell/background.dart';
 import '../shell/bottom_bar.dart';
+import '../shell/toasts.dart';
 import '../theme/tokens.dart';
-import '../widgets/appearance_controls.dart';
-import '../widgets/buttons.dart';
 import '../widgets/glass.dart';
-import '../widgets/rd_icon_view.dart';
 
-enum OnboardingStep { welcome, server, storage, pair, token }
-
-/// First run (design 05 §5.5 Onboarding, 02 §2.3 Pairing): welcome, server
-/// address, Android storage access, then QR pairing, with a token fallback.
-/// The library folder, emulator and display steps come in later milestones.
-class OnboardingPage extends ConsumerStatefulWidget {
+/// First run (design 05 §5.5 Onboarding): 1 Welcome, 2 Server address,
+/// 3 Pair, 4 Library folder, 5 Emulators, 7 First sync, then Home. Step 6,
+/// Displays, arrives with multi-display support (Milestone 3). The core
+/// decides the steps and where a run resumes (`api::setup`); each step is
+/// a widget in `onboarding/`, and Settings reopens the server, library
+/// and emulator steps on their own.
+///
+/// Back (B) goes to the previous step, except from the library step:
+/// pairing is done by then. Back on the pairing step cancels the pairing.
+class OnboardingPage extends ConsumerWidget {
   const OnboardingPage({super.key});
 
   @override
-  ConsumerState<OnboardingPage> createState() => _OnboardingPageState();
-}
-
-class _OnboardingPageState extends ConsumerState<OnboardingPage> {
-  OnboardingStep _step = OnboardingStep.welcome;
-  late final TextEditingController _url = TextEditingController(
-    text:
-        ref.read(statusProvider).serverUrl ??
-        (kDemoMode ? 'https://romm.example' : ''),
-  );
-  final TextEditingController _token = TextEditingController();
-  bool _busy = false;
-  String? _error;
-  String _serverUrl = '';
-  ServerCheck? _check;
-  PairingCode? _code;
-  PairState? _pairState;
-  DateTime? _expiresAt;
-  Timer? _poll;
-  Timer? _countdown;
-  late final AppLifecycleListener _lifecycle;
-
-  RommBridge get _bridge => ref.read(bridgeProvider);
-
-  @override
-  void initState() {
-    super.initState();
-    // Returning from Android's settings screen re-checks storage access.
-    _lifecycle = AppLifecycleListener(onResume: _onResume);
-  }
-
-  @override
-  void dispose() {
-    _poll?.cancel();
-    _countdown?.cancel();
-    _lifecycle.dispose();
-    _url.dispose();
-    _token.dispose();
-    super.dispose();
-  }
-
-  void _go(OnboardingStep step) {
-    if (step != OnboardingStep.pair) {
-      _poll?.cancel();
-      _countdown?.cancel();
-    }
-    setState(() {
-      _step = step;
-      _error = null;
-    });
-    if (step == OnboardingStep.pair) unawaited(_startPairing());
-  }
-
-  bool _back() {
-    switch (_step) {
-      case OnboardingStep.welcome:
-        return false;
-      case OnboardingStep.server:
-        _go(OnboardingStep.welcome);
-      case OnboardingStep.storage ||
-          OnboardingStep.pair ||
-          OnboardingStep.token:
-        _go(OnboardingStep.server);
-    }
-    return true;
-  }
-
-  static String normalizeUrl(String raw) {
-    var url = raw.trim();
-    if (url.isEmpty) return url;
-    if (!url.contains('://')) url = 'https://$url';
-    while (url.endsWith('/')) {
-      url = url.substring(0, url.length - 1);
-    }
-    return url;
-  }
-
-  Future<void> _checkServer() async {
-    final url = normalizeUrl(_url.text);
-    if (url.isEmpty) {
-      setState(() => _error = 'Type the address of your RomM server.');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final check = await _bridge.pairCheckServer(url);
-      if (!mounted) return;
-      _check = check;
-      _serverUrl = check.url.isEmpty ? url : check.url;
-      if (!check.supported) {
-        setState(() {
-          _busy = false;
-          _error =
-              check.message ??
-              'RomM ${check.version} is too old. RommDeck needs RomM 5.4 or newer.';
-        });
-        return;
-      }
-      final access = await ref
-          .read(platformServicesProvider)
-          .hasAllFilesAccess();
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _go(access == false ? OnboardingStep.storage : OnboardingStep.pair);
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error =
-              'Could not reach $url. Check the address and that the server is running.\n$e';
-        });
-      }
-    }
-  }
-
-  Future<void> _onResume() async {
-    if (_step == OnboardingStep.storage) await _recheckStorage();
-  }
-
-  Future<void> _recheckStorage() async {
-    final access = await ref.read(platformServicesProvider).hasAllFilesAccess();
-    if (!mounted) return;
-    if (access != false) {
-      _go(OnboardingStep.pair);
-    } else {
-      setState(
-        () => _error = 'RommDeck still has no access to shared storage.',
-      );
-    }
-  }
-
-  Future<void> _startPairing() async {
-    _poll?.cancel();
-    _countdown?.cancel();
-    setState(() {
-      _code = null;
-      _pairState = null;
-      _error = null;
-    });
-    try {
-      final code = await _bridge.pairStart(_serverUrl);
-      if (!mounted || _step != OnboardingStep.pair) return;
-      setState(() {
-        _code = code;
-        _pairState = const PairState.pending();
-        _expiresAt = DateTime.now().add(Duration(seconds: code.expiresInSecs));
-      });
-      _countdown = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() {});
-      });
-      _schedulePoll();
-    } catch (e) {
-      if (mounted) setState(() => _pairState = PairState.failed(message: '$e'));
-    }
-  }
-
-  void _schedulePoll() {
-    final code = _code;
-    if (code == null) return;
-    _poll = Timer(Duration(seconds: math.max(1, code.intervalSecs)), _pollOnce);
-  }
-
-  Future<void> _pollOnce() async {
-    if (!mounted || _step != OnboardingStep.pair) return;
-    PairState state;
-    try {
-      state = await _bridge.pairPoll();
-    } catch (e) {
-      state = PairState.failed(message: '$e');
-    }
-    if (!mounted || _step != OnboardingStep.pair) return;
-    if (state is PairState_Pending &&
-        _expiresAt != null &&
-        DateTime.now().isAfter(_expiresAt!)) {
-      state = const PairState.expired();
-    }
-    setState(() => _pairState = state);
-    switch (state) {
-      case PairState_Pending():
-        _schedulePoll();
-      case PairState_Approved(:final username):
-        _countdown?.cancel();
-        ref
-            .read(toastProvider.notifier)
-            .show(NoticeLevel.success, 'Connected to RomM as $username');
-        await ref.read(statusProvider.notifier).refresh();
-      default:
-        _countdown?.cancel();
-    }
-  }
-
-  Future<void> _connectWithToken() async {
-    final token = _token.text.trim();
-    if (token.isEmpty) {
-      setState(() => _error = 'Paste a client API token from RomM.');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final status = await _bridge.pairWithToken(_serverUrl, token);
-      if (!mounted) return;
-      setState(() => _busy = false);
-      if (status.paired) {
-        ref
-            .read(toastProvider.notifier)
-            .show(NoticeLevel.success, 'Connected to RomM');
-        ref.read(statusProvider.notifier).set(status);
-      } else {
-        setState(() => _error = 'RomM did not accept that token.');
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = 'RomM did not accept that token: $e';
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final content = switch (_step) {
-      OnboardingStep.welcome => _welcome(context),
-      OnboardingStep.server => _server(context),
-      OnboardingStep.storage => _storage(context),
-      OnboardingStep.pair => _pair(context),
-      OnboardingStep.token => _tokenStep(context),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(onboardingProvider);
+    final flow = ref.read(onboardingProvider.notifier);
+    final step = state.step;
+    final content = switch (step) {
+      OnboardingStep.welcome => WelcomeStep(
+        onNext: () => flow.go(OnboardingStep.server),
+      ),
+      OnboardingStep.server => ServerStep(
+        initialUrl: state.serverUrl.isEmpty ? null : state.serverUrl,
+        onChecked: flow.serverChecked,
+      ),
+      OnboardingStep.pair => PairStep(
+        serverUrl: state.serverUrl,
+        check: state.check,
+        useToken: state.useToken,
+        onUseToken: (token) => flow.go(OnboardingStep.pair, useToken: token),
+        onPaired: flow.paired,
+        onCancel: () => flow.go(OnboardingStep.server),
+      ),
+      OnboardingStep.libraryFolder => LibraryStep(onDone: flow.next),
+      OnboardingStep.emulators => EmulatorsStep(onDone: flow.next),
+      OnboardingStep.firstSync => FirstSyncStep(onDone: flow.finish),
     };
+    final back = state.step == OnboardingStep.pair && state.useToken
+        ? OnboardingStep.pair
+        : flow.backStep;
     return NavCommandListener(
-      onCommand: (command) => command == NavCommand.back && _back(),
+      onCommand: (command) {
+        if (command != NavCommand.back || back == null) return false;
+        flow.go(back);
+        return true;
+      },
       child: Material(
         type: MaterialType.transparency,
         child: Stack(
@@ -277,7 +76,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(RdSpace.xl),
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 820),
+                          constraints: const BoxConstraints(maxWidth: 860),
                           child: GlassPanel(
                             padding: const EdgeInsets.all(RdSpace.xxl),
                             child: AnimatedSwitcher(
@@ -287,8 +86,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                                 children: [...previous, ?current],
                               ),
                               child: NavScope(
-                                key: ValueKey(_step),
-                                scopeId: 'onboarding/${_step.name}',
+                                key: ValueKey('${step.name}/${state.useToken}'),
+                                scopeId: 'onboarding/${step.name}',
                                 child: content,
                               ),
                             ),
@@ -310,12 +109,20 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                         children: [
                           ButtonHints(
                             hints: [
-                              if (_step != OnboardingStep.welcome)
-                                const ButtonHint(NavCommand.back, 'Back'),
+                              if (back != null)
+                                ButtonHint(
+                                  NavCommand.back,
+                                  step == OnboardingStep.pair && !state.useToken
+                                      ? 'Cancel'
+                                      : 'Back',
+                                ),
                             ],
                           ),
                           const Spacer(),
-                          _StepDots(step: _step),
+                          _StepDots(
+                            steps: ref.read(bridgeProvider).onboardingSteps(),
+                            step: step,
+                          ),
                           const Spacer(),
                           ButtonHints(
                             hints: [
@@ -333,451 +140,48 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 ],
               ),
             ),
+            // Pairing's "Connected" and setup problems show as toasts.
+            const ToastHost(),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _title(BuildContext context, String title, String body) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: context.text.headlineMedium),
-        const SizedBox(height: RdSpace.sm),
-        Text(
-          body,
-          style: context.text.bodyLarge?.copyWith(color: context.rd.textMuted),
-        ),
-      ],
-    );
-  }
-
-  Widget _errorText(BuildContext context) {
-    if (_error == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: RdSpace.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          RdIconView(RdIcons.error, color: context.rd.danger, size: 20),
-          const SizedBox(width: RdSpace.sm),
-          Expanded(
-            child: Text(
-              _error!,
-              style: context.text.bodyMedium?.copyWith(
-                color: context.rd.danger,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _welcome(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            gradient: context.rd.accent,
-            borderRadius: BorderRadius.circular(context.radii.lg),
-          ),
-          child: RdIconView(
-            RdIcons.gamepad,
-            color: context.rd.onAccent,
-            size: 36,
-          ),
-        ),
-        const SizedBox(height: RdSpace.lg),
-        _title(
-          context,
-          'Welcome to RommDeck',
-          'Play your RomM library on this device. Your saves, play time and favourites follow you everywhere you play.',
-        ),
-        const SizedBox(height: RdSpace.xl),
-        Text('Look', style: context.text.titleSmall),
-        const SizedBox(height: RdSpace.sm),
-        const ThemeModePicker(),
-        const SizedBox(height: RdSpace.xl),
-        Align(
-          alignment: Alignment.centerRight,
-          child: RdButton(
-            id: 'start',
-            label: 'Get started',
-            icon: RdIcons.forward,
-            kind: RdButtonKind.primary,
-            large: true,
-            autofocus: true,
-            onPressed: () => _go(OnboardingStep.server),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _server(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _title(
-          context,
-          'Your RomM server',
-          'Type the address you use to open RomM in a browser.',
-        ),
-        const SizedBox(height: RdSpace.xl),
-        NavTextField(
-          id: 'url',
-          controller: _url,
-          hint: 'https://romm.example.com',
-          label: 'Server address',
-          icon: RdIcons.server,
-          keyboardType: TextInputType.url,
-          autofocus: true,
-          onSubmitted: (_) => _checkServer(),
-        ),
-        _errorText(context),
-        const SizedBox(height: RdSpace.xl),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            if (_busy) ...[
-              const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              ),
-              const SizedBox(width: RdSpace.md),
-            ],
-            RdButton(
-              id: 'continue',
-              label: 'Continue',
-              icon: RdIcons.forward,
-              kind: RdButtonKind.primary,
-              large: true,
-              onPressed: _busy ? null : _checkServer,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _storage(BuildContext context) {
-    final platform = ref.read(platformServicesProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _title(
-          context,
-          'Allow access to your games folder',
-          'RommDeck keeps games and saves in shared storage so your emulators can open them. '
-              'Android asks you to allow "All files access" for RommDeck on the next screen.',
-        ),
-        _errorText(context),
-        const SizedBox(height: RdSpace.xl),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: RdSpace.md,
-          runSpacing: RdSpace.md,
-          children: [
-            RdButton(
-              id: 'skip',
-              label: 'Skip for now',
-              kind: RdButtonKind.ghost,
-              onPressed: () => _go(OnboardingStep.pair),
-            ),
-            RdButton(
-              id: 'recheck',
-              label: 'Check again',
-              icon: RdIcons.refresh,
-              onPressed: _recheckStorage,
-            ),
-            RdButton(
-              id: 'allow',
-              label: 'Allow access',
-              icon: RdIcons.folderOpen,
-              kind: RdButtonKind.primary,
-              large: true,
-              autofocus: true,
-              onPressed: () async {
-                await platform.requestAllFilesAccess();
-                await _recheckStorage();
-              },
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _pair(BuildContext context) {
-    final c = context.rd;
-    final code = _code;
-    final state = _pairState;
-    final remaining = _expiresAt?.difference(DateTime.now());
-    final (
-      String statusText,
-      IconData statusIcon,
-      Color statusColor,
-      bool problem,
-    ) = switch (state) {
-      null => (
-        'Asking RomM for a code…',
-        RdIcons.hourglass,
-        c.textMuted,
-        false,
-      ),
-      PairState_Pending() => (
-        'Waiting for approval${remaining == null || remaining.isNegative ? '' : ' · code expires in ${remaining.inMinutes}:${(remaining.inSeconds % 60).toString().padLeft(2, '0')}'}',
-        RdIcons.hourglass,
-        c.textMuted,
-        false,
-      ),
-      PairState_Approved(:final username) => (
-        'Approved. Signed in as $username',
-        RdIcons.checkCircle,
-        c.success,
-        false,
-      ),
-      PairState_Denied() => (
-        'The request was denied in RomM.',
-        RdIcons.ban,
-        c.danger,
-        true,
-      ),
-      PairState_Expired() => (
-        'This code expired.',
-        RdIcons.timerOff,
-        c.warning,
-        true,
-      ),
-      PairState_Failed(:final message) => (
-        'Pairing failed: $message',
-        RdIcons.error,
-        c.danger,
-        true,
-      ),
-    };
-    // A QR code stays dark on white in every theme: scanners need it.
-    final qr = Container(
-      width: 232,
-      height: 232,
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(context.radii.lg),
-      ),
-      child: code == null
-          ? const Center(child: CircularProgressIndicator(strokeWidth: 3))
-          : Opacity(
-              opacity: problem ? 0.25 : 1,
-              child: QrImageView(
-                data: code.verificationUrl,
-                padding: EdgeInsets.zero,
-                eyeStyle: const QrEyeStyle(
-                  eyeShape: QrEyeShape.square,
-                  color: Color(0xFF151A2D),
-                ),
-                dataModuleStyle: const QrDataModuleStyle(
-                  dataModuleShape: QrDataModuleShape.square,
-                  color: Color(0xFF151A2D),
-                ),
-                semanticsLabel: 'Pairing QR code',
-              ),
-            ),
-    );
-    final details = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'Scan with your phone, or open',
-          style: context.text.bodyLarge?.copyWith(color: c.textMuted),
-        ),
-        SelectableText(
-          code?.verificationUrl ?? _serverUrl,
-          style: context.text.titleSmall,
-        ),
-        const SizedBox(height: RdSpace.lg),
-        Text(
-          'and enter this code',
-          style: context.text.bodyLarge?.copyWith(color: c.textMuted),
-        ),
-        const SizedBox(height: RdSpace.xs),
-        Text(
-          code?.userCode ?? '····-····',
-          style: context.text.displayMedium?.copyWith(
-            letterSpacing: 4,
-            color: problem ? c.textFaint : c.text,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        const SizedBox(height: RdSpace.md),
-        Row(
-          children: [
-            RdIconView(statusIcon, size: 20, color: statusColor),
-            const SizedBox(width: RdSpace.sm),
-            Expanded(
-              child: Text(
-                statusText,
-                style: context.text.bodyMedium?.copyWith(color: statusColor),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _title(
-          context,
-          'Pair with RomM',
-          'Approve RommDeck from a phone or computer that is signed in to RomM'
-              '${_check == null ? '' : ' (RomM ${_check!.version})'}.',
-        ),
-        const SizedBox(height: RdSpace.xl),
-        LayoutBuilder(
-          builder: (context, constraints) => constraints.maxWidth >= 600
-              ? Row(
-                  children: [
-                    qr,
-                    const SizedBox(width: RdSpace.xxl),
-                    Expanded(child: details),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    qr,
-                    const SizedBox(height: RdSpace.lg),
-                    details,
-                  ],
-                ),
-        ),
-        const SizedBox(height: RdSpace.xl),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: RdSpace.md,
-          runSpacing: RdSpace.md,
-          children: [
-            RdButton(
-              id: 'token',
-              label: 'Use a token instead',
-              icon: RdIcons.key,
-              kind: RdButtonKind.ghost,
-              onPressed: () => _go(OnboardingStep.token),
-            ),
-            RdButton(
-              id: 'new-code',
-              label: problem ? 'Get a new code' : 'New code',
-              icon: RdIcons.refresh,
-              kind: problem ? RdButtonKind.primary : RdButtonKind.secondary,
-              autofocus: true,
-              onPressed: _startPairing,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _tokenStep(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _title(
-          context,
-          'Use a token',
-          'In RomM, open your profile, create a client API token, and paste it here.',
-        ),
-        const SizedBox(height: RdSpace.xl),
-        NavTextField(
-          id: 'token-field',
-          controller: _token,
-          hint: 'rmm_…',
-          label: 'API token',
-          icon: RdIcons.key,
-          obscure: true,
-          autofocus: true,
-          onSubmitted: (_) => _connectWithToken(),
-        ),
-        _errorText(context),
-        const SizedBox(height: RdSpace.xl),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            RdButton(
-              id: 'qr',
-              label: 'Pair with a code',
-              kind: RdButtonKind.ghost,
-              onPressed: () => _go(OnboardingStep.pair),
-            ),
-            const SizedBox(width: RdSpace.md),
-            if (_busy) ...[
-              const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              ),
-              const SizedBox(width: RdSpace.md),
-            ],
-            RdButton(
-              id: 'connect',
-              label: 'Connect',
-              icon: RdIcons.link,
-              kind: RdButtonKind.primary,
-              large: true,
-              onPressed: _busy ? null : _connectWithToken,
-            ),
-          ],
-        ),
-      ],
     );
   }
 }
 
 class _StepDots extends StatelessWidget {
-  const _StepDots({required this.step});
+  const _StepDots({required this.steps, required this.step});
 
+  final List<OnboardingStep> steps;
   final OnboardingStep step;
 
   @override
   Widget build(BuildContext context) {
-    final index = switch (step) {
-      OnboardingStep.welcome => 0,
-      OnboardingStep.server => 1,
-      OnboardingStep.storage => 2,
-      OnboardingStep.pair || OnboardingStep.token => 3,
-    };
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < 4; i++)
-          AnimatedContainer(
-            duration: context.motion.medium,
-            curve: Curves.easeOutBack,
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            width: i == index ? 24 : 8,
-            height: 8,
-            decoration: BoxDecoration(
-              gradient: i == index ? context.rd.accent : null,
-              color: i == index
-                  ? null
-                  : context.rd.textFaint.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(4),
+    final index = steps.indexOf(step);
+    return Semantics(
+      label: 'Step ${index + 1} of ${steps.length}',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < steps.length; i++)
+            AnimatedContainer(
+              duration: context.motion.medium,
+              curve: Curves.easeOutBack,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == index ? 24 : 8,
+              height: 8,
+              decoration: BoxDecoration(
+                gradient: i == index ? context.rd.accent : null,
+                color: i == index
+                    ? null
+                    : context.rd.textFaint.withValues(
+                        alpha: i < index ? 0.9 : 0.4,
+                      ),
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

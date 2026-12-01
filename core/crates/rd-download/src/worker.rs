@@ -270,6 +270,7 @@ async fn run_job(inner: &Arc<Inner>, job: &Job, active: &Active) -> JobResult {
         game_id: game,
         received: done_bytes,
         total,
+        bytes_per_sec: active.sample(done_bytes),
     });
     for f in job.files.iter().filter(|f| !f.done) {
         if active.stopped() {
@@ -423,6 +424,7 @@ async fn run_job(inner: &Arc<Inner>, job: &Job, active: &Active) -> JobResult {
         game_id: game,
         received: total,
         total,
+        bytes_per_sec: None,
     });
     inner.emit(DownloadEvent::StateChanged {
         game_id: game,
@@ -587,6 +589,7 @@ async fn fetch_file(
                         game_id: job.game,
                         received: base + local,
                         total: job.total(),
+                        bytes_per_sec: active.sample(base + local),
                     });
                 }
                 if last_flush.elapsed() >= FLUSH_EVERY {
@@ -617,6 +620,7 @@ async fn fetch_file(
             game_id: job.game,
             received: base + local,
             total: job.total(),
+            bytes_per_sec: active.sample(base + local),
         });
         if local < f.size {
             return Err(JobError::Retry {

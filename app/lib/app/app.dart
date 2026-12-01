@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../core/providers.dart';
 import '../nav/input.dart';
 import '../nav/nav_widgets.dart';
+import '../onboarding/onboarding_controller.dart';
 import '../pages/onboarding_page.dart';
 import '../shell/shell.dart';
+import '../sound/ui_sounds.dart';
 import '../theme/appearance.dart';
 import '../theme/benchmark.dart';
 import '../theme/frame_monitor.dart';
@@ -21,6 +23,8 @@ class RommDeckApp extends ConsumerWidget {
     ref.watch(eventRouterProvider);
     // Measure frame times while performance mode is on auto.
     ref.watch(frameMonitorProvider);
+    // UI sounds: preferences, theme, navigation and events (05 §5.5).
+    ref.watch(uiSoundsProvider);
     final nav = ref.watch(navControllerProvider);
     final appearance = ref.watch(appearanceProvider);
     final forcedReduce = appearance.forcedReduceMotion;
@@ -52,7 +56,8 @@ class RommDeckApp extends ConsumerWidget {
   }
 }
 
-/// Onboarding until the app is paired with a RomM server, then the shell.
+/// Onboarding until the app is paired with a RomM server and the wizard
+/// has finished (05 §5.5), then the shell.
 /// The first-run benchmark runs over whichever shows first.
 class RootGate extends ConsumerWidget {
   const RootGate({super.key});
@@ -60,12 +65,13 @@ class RootGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final paired = ref.watch(statusProvider.select((s) => s.paired));
+    final onboarding = ref.watch(onboardingProvider.select((s) => s.active));
     return ColoredBox(
       color: context.rd.base,
       child: FirstRunBenchmark(
         child: AnimatedSwitcher(
           duration: context.motion.slow,
-          child: paired
+          child: paired && !onboarding
               ? const Shell(key: ValueKey('shell'))
               : const OnboardingPage(key: ValueKey('onboarding')),
         ),

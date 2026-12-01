@@ -20,6 +20,7 @@ pub mod mirror;
 mod natural;
 pub mod query;
 pub mod roots;
+pub mod search;
 mod service;
 
 pub use natural::natural_cmp;

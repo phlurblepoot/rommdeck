@@ -128,13 +128,22 @@ void main() {
     expect(nav.focusedNode?.id, tile);
   });
 
-  testWidgets('Y opens search from any page', (tester) async {
-    final container = await pumpApp(tester, FakeBridge());
+  testWidgets('Y opens search from any page; Back returns', (tester) async {
+    final container = await pumpApp(tester, FakeBridge()..recentSearches = []);
     await press(tester, LogicalKeyboardKey.keyY);
     final route = container.read(shellProvider).current;
-    expect(container.read(shellProvider).tab, ShellTab.library);
-    expect(route, isA<GamesRoute>().having((r) => r.search, 'search', isTrue));
+    // On top of the tab it was opened from.
+    expect(container.read(shellProvider).tab, ShellTab.home);
+    expect(route, isA<SearchRoute>());
     expect(find.text('Search your library'), findsOneWidget);
+    // From a keyboard the field takes the keys at once: Y types now.
+    final key = container.read(shellProvider).pageKey;
+    await press(tester, LogicalKeyboardKey.keyY);
+    expect(container.read(shellProvider).pageKey, key);
+    // Escape leaves the field, then Back leaves the page.
+    await press(tester, LogicalKeyboardKey.escape);
+    await press(tester, LogicalKeyboardKey.escape);
+    expect(container.read(shellProvider).current, isA<HomeRoute>());
   });
 
   testWidgets('notices show as toasts and sessions show Now playing', (

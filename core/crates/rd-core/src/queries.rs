@@ -125,7 +125,7 @@ pub fn conflict(s: &Shared, id: i64) -> Result<PendingConflict> {
     s.with_db(|c| Ok(rd_sync::conflict::get(c, id)?))
 }
 
-fn line_badge(
+pub(crate) fn line_badge(
     line: &LineKey,
     versions: &[SaveVersion],
     conflicts: &[PendingConflict],

@@ -113,6 +113,18 @@ async fn pairing(server: ServerUrl, expect_v2: bool) {
         .unwrap();
     assert!(!first.existing && second.existing);
     assert_eq!(first.device_id, second.device_id);
+    // Device rename (Settings → Server → This device).
+    let renamed = pasted
+        .rename_device(&first.device_id, "rd-romm renamed")
+        .await
+        .unwrap();
+    assert_eq!(renamed.name.as_deref(), Some("rd-romm renamed"));
+    let listed = pasted.devices().await.unwrap();
+    assert!(
+        listed
+            .iter()
+            .any(|d| d.id == first.device_id.0 && d.name.as_deref() == Some("rd-romm renamed"))
+    );
     admin.delete_client_token(token_id).await;
     assert!(pasted.current_user().await.unwrap_err().is_unauthorized());
 

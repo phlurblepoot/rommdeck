@@ -14,6 +14,12 @@ use std::path::{Component, Path, PathBuf};
 use crate::error::{Result, SyncError};
 use crate::hash::{self, HashCache};
 
+/// Whether stored unit bytes are a zip (a multi-file or folder unit), as
+/// opposed to one save file's raw bytes.
+pub fn looks_like_zip(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"PK\x03\x04") && read_zip(bytes).is_ok()
+}
+
 /// Where a save unit lives on disk. Paths come from the locator; this crate
 /// has no emulator-specific path rules.
 #[derive(Debug, Clone, PartialEq, Eq)]

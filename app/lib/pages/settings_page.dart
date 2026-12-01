@@ -1,14 +1,15 @@
 import 'dart:io' show Platform;
 
-import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
 import '../core/config.dart';
 import '../core/providers.dart';
-import '../nav/nav_text_field.dart';
 import '../nav/nav_widgets.dart';
+import '../onboarding/emulators_step.dart';
+import '../onboarding/setup_dialogs.dart';
+import '../sound/sound_settings.dart';
 import '../widgets/page_states.dart';
 import '../theme/tokens.dart';
 import '../widgets/appearance_controls.dart';
@@ -80,6 +81,34 @@ class SettingsPage extends ConsumerWidget {
             ),
             Align(
               alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: RdSpace.md,
+                runSpacing: RdSpace.sm,
+                children: [
+                  RdButton(
+                    id: 'rename-device',
+                    label: 'Rename this device',
+                    icon: RdIcons.devices,
+                    onPressed: () => showRenameDevice(
+                      context,
+                      ref,
+                      current: s.deviceName ?? '',
+                    ),
+                  ),
+                  RdButton(
+                    id: 'change-server',
+                    label: 'Change server…',
+                    icon: RdIcons.server,
+                    onPressed: () => showServerSetup(context),
+                  ),
+                ],
+              ),
+            ),
+            // On its own line, so moving down from the card never lands on
+            // it first.
+            const SizedBox(height: RdSpace.sm),
+            Align(
+              alignment: Alignment.centerLeft,
               child: RdButton(
                 id: 'sign-out',
                 label: 'Sign out',
@@ -92,13 +121,29 @@ class SettingsPage extends ConsumerWidget {
             const SectionHeader('Library folders'),
             for (final root in s.libraryRoots)
               RootCard(root: root, navId: 'settings-root:${root.id}'),
+            _NewDownloadsLine(roots: s.libraryRoots),
             Align(
               alignment: Alignment.centerLeft,
-              child: RdButton(
-                id: 'add-root',
-                label: 'Add a folder',
-                icon: RdIcons.folderAdd,
-                onPressed: () => _addRoot(context, ref),
+              child: Wrap(
+                spacing: RdSpace.md,
+                runSpacing: RdSpace.sm,
+                children: [
+                  RdButton(
+                    id: 'library-setup',
+                    label: 'Choose where new downloads go…',
+                    icon: RdIcons.folderOpen,
+                    onPressed: () async {
+                      await showLibrarySetup(context);
+                      ref.invalidate(defaultLibraryRootProvider);
+                    },
+                  ),
+                  RdButton(
+                    id: 'add-root',
+                    label: 'Add a folder',
+                    icon: RdIcons.folderAdd,
+                    onPressed: () => _addRoot(context, ref),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: RdSpace.xl),
@@ -107,12 +152,19 @@ class SettingsPage extends ConsumerWidget {
               trailing: '${s.emulators.where((e) => e.installed).length} found',
             ),
             for (final emu in s.emulators) _EmulatorCard(emu: emu),
+            const _RetroArchLine(),
             Align(
               alignment: Alignment.centerLeft,
               child: Wrap(
                 spacing: RdSpace.md,
                 runSpacing: RdSpace.sm,
                 children: [
+                  RdButton(
+                    id: 'emulator-setup',
+                    label: 'Emulator setup…',
+                    icon: RdIcons.gamepad,
+                    onPressed: () => showEmulatorSetup(context),
+                  ),
                   RdButton(
                     id: 'rescan',
                     label: 'Rescan',
@@ -132,7 +184,7 @@ class SettingsPage extends ConsumerWidget {
                         id: 'locate:${emu.id}',
                         label: 'Locate ${emu.name}…',
                         icon: RdIcons.folderOpen,
-                        onPressed: () => _locateEmulator(ref, emu),
+                        onPressed: () => locateEmulator(ref, emu),
                       ),
                 ],
               ),
@@ -144,6 +196,14 @@ class SettingsPage extends ConsumerWidget {
               label: 'Appearance',
               focusable: false,
               child: AppearanceSettings(),
+            ),
+            const SizedBox(height: RdSpace.xl),
+            const SectionHeader('Sound and music'),
+            const _Card(
+              navId: 'sound',
+              label: 'Sound and music',
+              focusable: false,
+              child: SoundSettings(),
             ),
             const SizedBox(height: RdSpace.xl),
             const SectionHeader('About'),
@@ -262,34 +322,19 @@ class SettingsPage extends ConsumerWidget {
 
   Future<void> _addRoot(BuildContext context, WidgetRef ref) async {
     final container = ProviderScope.containerOf(context, listen: false);
-    final controller = TextEditingController();
-    final path = await showRdDialog<String>(
+    final path = await showTextPrompt(
       context,
       scopeId: 'dialog/add-root',
-      builder: (context, close) => RdDialogBody(
-        title: 'Add a library folder',
-        icon: RdIcons.folderAdd,
-        message: 'Games can be downloaded to any folder you add. Type its full path.',
-        content: NavTextField(
-          id: 'path',
-          controller: controller,
-          hint: '/path/to/games',
-          icon: RdIcons.folder,
-          autofocus: true,
-          onSubmitted: (v) => close(v),
-        ),
-        actions: [
-          RdButton(id: 'cancel', label: 'Cancel', onPressed: close),
-          RdButton(
-            id: 'add',
-            label: 'Add',
-            kind: RdButtonKind.primary,
-            onPressed: () => close(controller.text),
-          ),
-        ],
-      ),
+      title: 'Add a library folder',
+      icon: RdIcons.folderAdd,
+      fieldIcon: RdIcons.folder,
+      message:
+          'Games can be downloaded to any folder you add. Type its full path.',
+      label: 'Folder',
+      hint: '/path/to/games',
+      confirmLabel: 'Add',
+      keyboardType: TextInputType.url,
     );
-    controller.dispose();
     if (path == null || path.trim().isEmpty) return;
     try {
       await container.read(bridgeProvider).addLibraryRoot(path.trim());
@@ -459,24 +504,92 @@ class _EmulatorCard extends StatelessWidget {
 bool get _isDesktop =>
     Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
-/// Let the user pick an emulator's executable with the OS file dialog.
-Future<void> _locateEmulator(WidgetRef ref, EmulatorInfo emu) async {
-  final file = await FileSelectorPlatform.instance.openFile(
-    confirmButtonText: 'Use this program',
-    acceptedTypeGroups: [
-      if (Platform.isWindows)
-        const XTypeGroup(label: 'Programs', extensions: ['exe'])
-      else
-        const XTypeGroup(label: 'Programs'),
-    ],
-  );
-  if (file == null) return;
-  final toast = ref.read(toastProvider.notifier);
-  try {
-    await ref.read(bridgeProvider).setEmulatorLocation(emu.id, file.path);
-    ref.invalidate(settingsProvider);
-    toast.show(NoticeLevel.success, '${emu.name} set to ${file.path}');
-  } catch (e) {
-    toast.show(NoticeLevel.error, 'Could not use that file: $e');
+/// Which library folder new downloads go to.
+final defaultLibraryRootProvider = FutureProvider.autoDispose<int?>((ref) {
+  ref.watch(settingsProvider);
+  return ref.watch(bridgeProvider).defaultLibraryRoot();
+});
+
+/// "New downloads go to …", and a way to pick another of the folders.
+class _NewDownloadsLine extends ConsumerWidget {
+  const _NewDownloadsLine({required this.roots});
+
+  final List<LibraryRootInfo> roots;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = ref.watch(defaultLibraryRootProvider).value;
+    final current = roots.where((r) => r.id == id).firstOrNull;
+    final others = roots.where((r) => r.id != id).toList();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: RdSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (current != null)
+            Row(
+              children: [
+                RdIconView(
+                  RdIcons.download,
+                  size: 18,
+                  color: context.rd.textMuted,
+                ),
+                const SizedBox(width: RdSpace.sm),
+                Expanded(
+                  child: Text(
+                    'New downloads go to ${current.path}',
+                    key: const ValueKey('new-downloads-root'),
+                    style: context.text.bodyMedium?.copyWith(
+                      color: context.rd.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          if (others.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: RdSpace.sm),
+              child: Wrap(
+                spacing: RdSpace.sm,
+                runSpacing: RdSpace.sm,
+                children: [
+                  for (final r in others)
+                    RdButton(
+                      id: 'default-root:${r.id}',
+                      label: 'Use ${r.path} instead',
+                      icon: RdIcons.check,
+                      kind: RdButtonKind.ghost,
+                      onPressed: () async {
+                        await ref
+                            .read(bridgeProvider)
+                            .setDefaultLibraryRoot(r.id);
+                        ref.invalidate(defaultLibraryRootProvider);
+                      },
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Android: RetroArch's save folder when it needs attention (P11).
+class _RetroArchLine extends ConsumerWidget {
+  const _RetroArchLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final check = ref.watch(retroarchCheckProvider).value;
+    if (check == null ||
+        check.status is RetroArchSaveStatus_NotNeeded ||
+        check.status is RetroArchSaveStatus_NotInstalled) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: RdSpace.md),
+      child: RetroArchSavesCard(check: check),
+    );
   }
 }

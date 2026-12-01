@@ -607,6 +607,16 @@ impl SaveServer for RommSaveServer {
             Ok(snapshot_from(snap))
         })
     }
+
+    fn pin_snapshot(&self, id: i64, pinned: bool) -> BoxFuture<'_, ServerResult<()>> {
+        Box::pin(async move {
+            self.client
+                .set_snapshot_pinned(SnapshotId(id), pinned)
+                .await
+                .map_err(map_error)?;
+            Ok(())
+        })
+    }
 }
 
 #[cfg(test)]

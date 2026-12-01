@@ -533,6 +533,10 @@ mod tests {
         assert_eq!(t.layout.hints, ButtonHints::Contextual);
         assert_eq!(t.layout.page_layouts["games"], "grid");
         assert_eq!(t.sounds.len(), 16);
+        // RommDeck's own sound for every event (app/assets/sounds/<event>.wav).
+        for (event, file) in &t.sounds {
+            assert_eq!(file.as_deref(), Some(format!("{event}.wav").as_str()));
+        }
         assert_eq!(t.typography.styles.len(), 15);
     }
 

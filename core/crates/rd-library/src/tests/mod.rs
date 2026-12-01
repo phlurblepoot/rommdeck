@@ -4,6 +4,7 @@ mod fake;
 mod install_tests;
 mod mirror_tests;
 mod query_tests;
+mod search_tests;
 mod sync_tests;
 
 use std::sync::{Arc, Mutex};

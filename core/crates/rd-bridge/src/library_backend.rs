@@ -34,7 +34,7 @@ fn folder_kind(k: FolderKind) -> LibraryFolderKind {
     }
 }
 
-fn folder(f: lp::LibraryFolderView) -> LibraryFolder {
+pub(crate) fn folder(f: lp::LibraryFolderView) -> LibraryFolder {
     LibraryFolder {
         kind: folder_kind(f.kind),
         name: f.name,

@@ -166,6 +166,7 @@ class NavFocusable extends StatefulWidget {
     this.handleTaps = true,
     this.revealMargin = 28,
     this.onFocusChange,
+    this.confirmSound,
   });
 
   final String id;
@@ -196,6 +197,9 @@ class NavFocusable extends StatefulWidget {
 
   /// Called when this node gains or loses visible focus.
   final ValueChanged<bool>? onFocusChange;
+
+  /// The sound confirming makes (a toggle, a folder); null is `select`.
+  final UiSound? confirmSound;
   final Widget child;
 
   @override
@@ -241,6 +245,7 @@ class _NavFocusableState extends State<NavFocusable>
       ..confirmLabel = widget.confirmLabel
       ..onConfirm = widget.onConfirm
       ..onOptions = widget.onOptions
+      ..confirmSound = widget.confirmSound
       ..autofocus = widget.autofocus
       ..textFocus = widget.textFocus;
   }
@@ -364,6 +369,7 @@ class _NavFocusableState extends State<NavFocusable>
   void _tap() {
     _controller?.focusNode(_node, reveal: false);
     widget.onConfirm?.call();
+    _controller?.confirmed(_node);
   }
 
   void _options() {

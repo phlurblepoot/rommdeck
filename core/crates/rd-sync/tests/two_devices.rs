@@ -13,12 +13,14 @@ use rd_model::{ConflictContext, GameId, Lineage, Slot};
 use rd_sync::decision::Row;
 use rd_sync::fake::{DownloadFault, FakeOp};
 use rd_sync::hash;
+use rd_sync::history::{RestoreBlock, RestoreDecision};
 use rd_sync::pending::PendingReason;
 use rd_sync::server::ServerError;
 use rd_sync::unit::UnitLayout;
 use rd_sync::writer::{FsOps, RealFs, SaveWriter};
 use rd_sync::{
-    Budget, DiskOutcome, Located, PreLaunch, Resolution, SaveTarget, SyncStatus, Transfer,
+    Budget, DiskOutcome, Located, PreLaunch, Resolution, RestoreOutcome, SaveTarget, SyncStatus,
+    Transfer,
 };
 
 const V1: &[u8] = b"v1: the first save, made on the handheld";
@@ -828,6 +830,23 @@ async fn play_sessions_upload_in_batches_of_100() {
     assert_eq!(a.engine.upload_play_sessions().await.unwrap(), 0);
 }
 
+const A3: &[u8] = b"A3: more progress on the handheld, not uploaded yet";
+
+fn version_of(d: &Device, bytes: &[u8]) -> rd_sync::vault::SaveVersion {
+    let h = hash::md5_hex(bytes);
+    d.vault_versions()
+        .into_iter()
+        .find(|v| v.content_hash == h)
+        .expect("the vault holds the bytes")
+}
+
+fn restored(o: RestoreOutcome) -> rd_sync::GameReport {
+    match o {
+        RestoreOutcome::Restored { report, .. } => report,
+        other => panic!("expected a restore: {other:?}"),
+    }
+}
+
 #[tokio::test]
 async fn restoring_a_version_uploads_it_as_a_new_head() {
     let w = World::v54();
@@ -835,15 +854,22 @@ async fn restoring_a_version_uploads_it_as_a_new_head() {
     let b = w.device("dev-b", "Desktop");
     a.play(V1).await;
     a.play(A2).await;
-    let v1 = a
-        .vault_versions()
-        .into_iter()
-        .find(|v| v.content_hash == hash::md5_hex(V1))
-        .unwrap();
-    let r = a.engine.restore_version(v1.id).await.unwrap();
+    let before = a.vault_versions();
+    let v1 = version_of(&a, V1);
+    let r = restored(a.engine.restore_version(v1.id).await.unwrap());
     assert_eq!(r.transfer, Transfer::Uploaded, "{r:?}");
+    assert_eq!(r.row, Some(Row::LocalChanged));
     assert_eq!(a.read_save().unwrap(), V1);
     assert_eq!(server_head_bytes(&w), V1);
+    // A new head with source `restore`, derived from the version restored,
+    // confirmed by the upload; every earlier version is still there.
+    let head = a.head().unwrap();
+    assert_eq!(head.source, rd_model::SaveSource::Restore);
+    assert_eq!(head.parent_id, Some(v1.id));
+    assert!(!head.dirty);
+    let after = a.vault_versions();
+    assert_eq!(after.len(), before.len() + 1);
+    assert!(before.iter().all(|v| after.iter().any(|x| x.id == v.id)));
     // Other devices follow.
     b.launch_ok().await;
     assert_eq!(b.read_save().unwrap(), V1);
@@ -854,8 +880,10 @@ async fn restoring_a_version_uploads_it_as_a_new_head() {
         V1.len() as u64
     );
     assert_eq!(std::fs::read(dest).unwrap(), V1);
-    // Pinned versions survive any retention.
-    a.engine.pin(v1.id, true).unwrap();
+    // Pinned versions survive any retention; a 5.4 save has no server pin.
+    let pin = a.engine.pin(v1.id, true).await.unwrap();
+    assert_eq!(pin.server, None);
+    assert!(pin.changed);
     assert!(
         a.engine
             .history(GAME)
@@ -863,6 +891,223 @@ async fn restoring_a_version_uploads_it_as_a_new_head() {
             .iter()
             .any(|v| v.id == v1.id && v.pinned)
     );
+}
+
+#[tokio::test]
+async fn restore_offline_keeps_unsynced_progress_and_uploads_later() {
+    let w = World::v54();
+    let a = w.device("dev-a", "Handheld");
+    a.play(V1).await;
+    a.play(A2).await;
+    w.server.set_offline(true);
+    a.play(A3).await;
+    assert!(a.head().unwrap().dirty, "A3 waits to upload");
+    let v1 = version_of(&a, V1);
+    let r = restored(a.engine.restore_version(v1.id).await.unwrap());
+    assert_eq!(
+        r.status,
+        SyncStatus::Pending(PendingReason::Offline),
+        "{r:?}"
+    );
+    assert_eq!(a.read_save().unwrap(), V1);
+    // The replaced head is still in the vault, still unsynced, so retention
+    // keeps it.
+    let a3 = version_of(&a, A3);
+    assert!(a3.dirty && !a3.is_head);
+    assert!(a.vault_has(A3));
+    // Back online, the restore is what uploads.
+    w.server.set_offline(false);
+    let rr = a.engine.reconcile(&[GAME]).await;
+    assert_eq!(rr[0].transfer, Transfer::Uploaded, "{rr:?}");
+    assert_eq!(server_head_bytes(&w), V1);
+    assert!(version_of(&a, A3).dirty, "not an ancestor of the restore");
+}
+
+#[tokio::test]
+async fn restoring_the_agreed_version_is_recorded_not_left_waiting() {
+    // V1 is on the server; A2 was made offline and never uploaded. Restoring
+    // V1 brings back exactly what the ledger agreed on: the restore counts as
+    // a local change, the server already holds the bytes, so it is agreed
+    // and the game is synced (not "waiting" for ever).
+    let w = World::v54();
+    let a = w.device("dev-a", "Handheld");
+    a.play(V1).await;
+    w.server.set_offline(true);
+    a.play(A2).await;
+    w.server.set_offline(false);
+    let v1 = version_of(&a, V1);
+    let r = restored(a.engine.restore_version(v1.id).await.unwrap());
+    assert_eq!(r.transfer, Transfer::Agreed, "{r:?}");
+    assert_eq!(r.status, SyncStatus::Synced);
+    assert!(!a.head().unwrap().dirty);
+    assert_eq!(a.read_save().unwrap(), V1);
+    assert!(a.engine.games_needing_sync().unwrap().is_empty());
+    assert!(version_of(&a, A2).dirty, "the unsynced progress is kept");
+}
+
+#[tokio::test]
+async fn restoring_while_another_device_moved_on_is_a_conflict_not_a_download() {
+    let w = World::v54();
+    let a = w.device("dev-a", "Handheld");
+    let b = w.device("dev-b", "Desktop");
+    a.play(V1).await;
+    w.server.set_offline(true);
+    a.play(A2).await;
+    w.server.set_offline(false);
+    b.launch_ok().await;
+    b.play(B2).await;
+    assert_eq!(server_head_bytes(&w), B2);
+    // A restores V1 (= what its ledger agreed on). Without the restore rule
+    // the table would read "server changed" and download B2 over it.
+    let v1 = version_of(&a, V1);
+    let r = restored(a.engine.restore_version(v1.id).await.unwrap());
+    let SyncStatus::Conflict(id) = r.status else {
+        panic!("expected a conflict: {r:?}")
+    };
+    assert_eq!(a.read_save().unwrap(), V1, "the restore stays on disk");
+    // Restoring again is refused until the conflict is answered.
+    let again = a
+        .engine
+        .restore_version(version_of(&a, A2).id)
+        .await
+        .unwrap();
+    assert_eq!(again, RestoreOutcome::Blocked(RestoreBlock::ConflictOpen));
+    // "Keep mine" uploads the restored save over B2 (which stays in the
+    // server's history).
+    let k = a
+        .engine
+        .resolve_conflict(id, Resolution::KeepMine)
+        .await
+        .unwrap();
+    assert_eq!(k.transfer, Transfer::Uploaded, "{k:?}");
+    assert_eq!(server_head_bytes(&w), V1);
+}
+
+#[tokio::test]
+async fn restore_is_refused_while_playing_and_a_no_op_for_the_current_save() {
+    let w = World::v54();
+    let a = w.device("dev-a", "Handheld");
+    a.play(V1).await;
+    a.play(A2).await;
+    let count = a.vault_versions().len();
+    let head = a.head().unwrap();
+    assert_eq!(
+        a.engine.restore_version(head.id).await.unwrap(),
+        RestoreOutcome::AlreadyCurrent
+    );
+    let session = a
+        .engine
+        .begin_session(GAME, "retroarch:snes9x", None)
+        .unwrap();
+    let v1 = version_of(&a, V1);
+    assert_eq!(
+        a.engine.restore_version(v1.id).await.unwrap(),
+        RestoreOutcome::Blocked(RestoreBlock::Running)
+    );
+    let _ = session;
+    assert_eq!(a.vault_versions().len(), count, "nothing changed");
+    assert_eq!(a.read_save().unwrap(), A2);
+}
+
+#[tokio::test]
+async fn restore_from_another_emulator_is_refused() {
+    let w = World::v54();
+    let a = w.device("dev-a", "Handheld");
+    a.play(V1).await;
+    a.play(A2).await;
+    let v1 = version_of(&a, V1);
+    // The game now plays in another core: its saves are another lineage.
+    let mut other = a.target.clone();
+    other.lineage.emulator = "bsnes".into();
+    a.locator.set(GAME, Located::Found(other));
+    let RestoreOutcome::Blocked(RestoreBlock::OtherLineage { version, current }) =
+        a.engine.restore_version(v1.id).await.unwrap()
+    else {
+        panic!("expected another lineage")
+    };
+    assert_eq!(
+        (version.emulator.as_str(), current.emulator.as_str()),
+        ("snes9x", "bsnes")
+    );
+    assert_eq!(a.read_save().unwrap(), A2);
+}
+
+#[tokio::test]
+async fn history_view_explains_retention_and_restore() {
+    let w = World::v54();
+    let a = w.device("dev-a", "Handheld");
+    a.play(V1).await;
+    a.play(A2).await;
+    let v1 = version_of(&a, V1);
+    a.engine.pin(v1.id, true).await.unwrap();
+    let view = a.engine.history_view(GAME).unwrap();
+    assert_eq!(view.current, Some(a.line()));
+    assert_eq!(view.retention, 10);
+    let entry = |bytes: &[u8]| {
+        let h = hash::md5_hex(bytes);
+        view.entries
+            .iter()
+            .find(|e| e.version.content_hash == h)
+            .unwrap()
+            .clone()
+    };
+    use rd_sync::history::{KeepReason, Retention};
+    assert_eq!(entry(A2).retention, Retention::Kept(KeepReason::Head));
+    assert_eq!(entry(A2).restore, RestoreDecision::AlreadyCurrent);
+    assert_eq!(entry(V1).retention, Retention::Kept(KeepReason::Pinned));
+    assert!(entry(V1).restore.is_possible());
+    // Newest first.
+    assert_eq!(view.entries[0].version.content_hash, hash::md5_hex(A2));
+    // While the game runs, nothing can be restored.
+    a.engine
+        .begin_session(GAME, "retroarch:snes9x", None)
+        .unwrap();
+    let view = a.engine.history_view(GAME).unwrap();
+    assert!(
+        view.entries
+            .iter()
+            .all(|e| e.restore == RestoreDecision::Blocked(RestoreBlock::Running))
+    );
+}
+
+#[tokio::test]
+async fn export_to_a_folder_names_the_file_and_never_overwrites() {
+    let w = World::v54();
+    let a = w.device("dev-a", "Handheld");
+    a.play(V1).await;
+    let v1 = version_of(&a, V1);
+    let out = a.dir.path().join("exports");
+    let first = a
+        .engine
+        .export_version_to(v1.id, &out, "Sky Garden")
+        .unwrap();
+    let name = first.file_name().unwrap().to_string_lossy().into_owned();
+    assert!(name.starts_with("Sky Garden - autosave - "), "{name}");
+    assert!(name.ends_with(" UTC.srm"), "{name}");
+    assert_eq!(std::fs::read(&first).unwrap(), V1);
+    let second = a
+        .engine
+        .export_version_to(v1.id, &out, "Sky Garden")
+        .unwrap();
+    assert_ne!(first, second);
+    assert!(second.to_string_lossy().ends_with(" (2).srm"), "{second:?}");
+    // A multi-file unit exports as its zip.
+    let m = w.device_with(
+        "dev-m",
+        "Multi",
+        Options {
+            multi_file: true,
+            ..Default::default()
+        },
+    );
+    m.write_rtc(b"clock");
+    m.play(V1).await;
+    let mv = m.vault_versions().into_iter().next().unwrap();
+    let path = m
+        .engine
+        .export_version_to(mv.id, &out, "Sky Garden")
+        .unwrap();
+    assert!(path.to_string_lossy().ends_with(".zip"), "{path:?}");
 }
 
 #[test]

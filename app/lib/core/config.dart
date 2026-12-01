@@ -9,3 +9,9 @@ const bool kDemoMode = bool.fromEnvironment(
 
 /// Page size for `libraryPage` requests.
 const int kLibraryPageSize = 48;
+
+/// `--dart-define=ROMMDECK_INPUT_MODE=controller` pins text entry to the
+/// on-screen keyboard (or `keyboard` / `pointer` to the field), whatever
+/// input arrives: for screenshots under Xvfb, where only a keyboard can
+/// drive the app. Unset in normal builds.
+const String kInputModeOverride = String.fromEnvironment('ROMMDECK_INPUT_MODE');

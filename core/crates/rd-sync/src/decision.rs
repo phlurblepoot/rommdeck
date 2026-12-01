@@ -49,6 +49,13 @@ pub struct DecisionInput<'a> {
     /// This device has played the game (a recorded play session or a version
     /// produced by a session here).
     pub played_here: bool,
+    /// The local head is a restore the user chose from the save history that
+    /// the server has not confirmed yet (design 03 §3.6). It is a local change
+    /// whatever its bytes: L counts as different from A even when a restore
+    /// brings back the very version the ledger agreed on, so an explicit
+    /// restore is uploaded (or asked about) and never silently replaced by a
+    /// download or a deletion. It also counts as play here.
+    pub restored: bool,
 }
 
 /// What to do.
@@ -119,7 +126,7 @@ pub fn decide(input: &DecisionInput<'_>) -> Verdict {
     };
     match (input.ledger, input.server) {
         (Some(a), ServerSide::Empty) => {
-            if l == a.local {
+            if l == a.local && !input.restored {
                 v(Action::FollowDeletion, Row::ServerDeletedUnchanged)
             } else {
                 v(Action::Conflict, Row::ServerDeletedChanged)
@@ -132,7 +139,7 @@ pub fn decide(input: &DecisionInput<'_>) -> Verdict {
                 content_hash,
             },
         ) => {
-            let local_same = l == a.local;
+            let local_same = l == a.local && !input.restored;
             let server_same = marker == a.server;
             if local_same && server_same {
                 return v(Action::Nothing, Row::InSync);
@@ -150,7 +157,7 @@ pub fn decide(input: &DecisionInput<'_>) -> Verdict {
         (None, ServerSide::Present { content_hash, .. }) => {
             if content_hash == Some(l) {
                 v(Action::RecordAgreement, Row::FirstSyncSameBytes)
-            } else if !input.played_here {
+            } else if !input.played_here && !input.restored {
                 v(Action::Download, Row::FirstSyncNeverPlayed)
             } else {
                 v(Action::Conflict, Row::FirstSyncDiffers)
@@ -216,6 +223,7 @@ mod tests {
                     ledger: agreed(A, B),
                     server: ServerSide::hash(B),
                     played_here: played,
+                    restored: false,
                 },
                 expect: (Nothing, Row::InSync),
             },
@@ -226,6 +234,7 @@ mod tests {
                     ledger: agreed(A, B),
                     server: ServerSide::hash(B),
                     played_here: played,
+                    restored: false,
                 },
                 expect: (Upload, Row::LocalChanged),
             },
@@ -236,6 +245,7 @@ mod tests {
                     ledger: agreed(A, B),
                     server: ServerSide::hash(S),
                     played_here: played,
+                    restored: false,
                 },
                 expect: (Download, Row::ServerChanged),
             },
@@ -246,6 +256,7 @@ mod tests {
                     ledger: agreed(A, B),
                     server: ServerSide::hash(S),
                     played_here: played,
+                    restored: false,
                 },
                 expect: (RecordAgreement, Row::SameBytes),
             },
@@ -256,6 +267,7 @@ mod tests {
                     ledger: agreed(A, B),
                     server: ServerSide::hash(S),
                     played_here: played,
+                    restored: false,
                 },
                 expect: (Conflict, Row::BothChanged),
             },
@@ -266,6 +278,7 @@ mod tests {
                     ledger: None,
                     server: ServerSide::Empty,
                     played_here: played,
+                    restored: false,
                 },
                 expect: (Upload, Row::FirstSyncServerEmpty),
             },
@@ -276,6 +289,7 @@ mod tests {
                     ledger: None,
                     server: ServerSide::hash(S),
                     played_here: played,
+                    restored: false,
                 },
                 expect: (RecordAgreement, Row::FirstSyncSameBytes),
             },
@@ -286,6 +300,7 @@ mod tests {
                     ledger: None,
                     server: ServerSide::hash(S),
                     played_here: false,
+                    restored: false,
                 },
                 expect: (Download, Row::FirstSyncNeverPlayed),
             },
@@ -296,6 +311,7 @@ mod tests {
                     ledger: None,
                     server: ServerSide::hash(S),
                     played_here: true,
+                    restored: false,
                 },
                 expect: (Conflict, Row::FirstSyncDiffers),
             },
@@ -306,6 +322,7 @@ mod tests {
                     ledger: None,
                     server: ServerSide::hash(S),
                     played_here: played,
+                    restored: false,
                 },
                 expect: (Download, Row::NoLocal),
             },
@@ -316,6 +333,7 @@ mod tests {
                     ledger: agreed(A, B),
                     server: ServerSide::hash(B),
                     played_here: played,
+                    restored: false,
                 },
                 expect: (Download, Row::NoLocal),
             },
@@ -326,6 +344,7 @@ mod tests {
                     ledger: agreed(A, B),
                     server: ServerSide::Empty,
                     played_here: played,
+                    restored: false,
                 },
                 expect: (Nothing, Row::NothingAnywhere),
             },
@@ -336,6 +355,7 @@ mod tests {
                     ledger: agreed(A, B),
                     server: ServerSide::Empty,
                     played_here: played,
+                    restored: false,
                 },
                 expect: (FollowDeletion, Row::ServerDeletedUnchanged),
             },
@@ -346,6 +366,7 @@ mod tests {
                     ledger: agreed(A, B),
                     server: ServerSide::Empty,
                     played_here: played,
+                    restored: false,
                 },
                 expect: (Conflict, Row::ServerDeletedChanged),
             },
@@ -360,6 +381,7 @@ mod tests {
                         content_hash: Some(A),
                     },
                     played_here: played,
+                    restored: false,
                 },
                 expect: (Upload, Row::LocalChanged),
             },
@@ -373,6 +395,7 @@ mod tests {
                         content_hash: Some(S),
                     },
                     played_here: played,
+                    restored: false,
                 },
                 expect: (Download, Row::ServerChanged),
             },
@@ -386,8 +409,77 @@ mod tests {
                         content_hash: Some(L),
                     },
                     played_here: played,
+                    restored: false,
                 },
                 expect: (RecordAgreement, Row::SameBytes),
+            },
+            // A restore from the save history is a local change whatever its
+            // bytes (design 03 §3.6): even the version the ledger agreed on.
+            Case {
+                name: "restore of the agreed version, server unchanged: agreement",
+                input: DecisionInput {
+                    local: Some(A),
+                    ledger: agreed(A, A),
+                    server: ServerSide::hash(A),
+                    played_here: played,
+                    restored: true,
+                },
+                expect: (RecordAgreement, Row::SameBytes),
+            },
+            Case {
+                name: "restore of the agreed version, server moved on: conflict, not a download",
+                input: DecisionInput {
+                    local: Some(A),
+                    ledger: agreed(A, B),
+                    server: ServerSide::hash(S),
+                    played_here: played,
+                    restored: true,
+                },
+                expect: (Conflict, Row::BothChanged),
+            },
+            Case {
+                name: "restore of an older version, server unchanged: upload",
+                input: DecisionInput {
+                    local: Some(L),
+                    ledger: agreed(A, B),
+                    server: ServerSide::hash(B),
+                    played_here: played,
+                    restored: true,
+                },
+                expect: (Upload, Row::LocalChanged),
+            },
+            Case {
+                name: "restore, server deleted the line: conflict, not a deletion",
+                input: DecisionInput {
+                    local: Some(A),
+                    ledger: agreed(A, B),
+                    server: ServerSide::Empty,
+                    played_here: played,
+                    restored: true,
+                },
+                expect: (Conflict, Row::ServerDeletedChanged),
+            },
+            Case {
+                name: "restore, no ledger, never played here: conflict, not a download",
+                input: DecisionInput {
+                    local: Some(L),
+                    ledger: None,
+                    server: ServerSide::hash(S),
+                    played_here: false,
+                    restored: true,
+                },
+                expect: (Conflict, Row::FirstSyncDiffers),
+            },
+            Case {
+                name: "restore, no ledger, server empty: upload",
+                input: DecisionInput {
+                    local: Some(L),
+                    ledger: None,
+                    server: ServerSide::Empty,
+                    played_here: false,
+                    restored: true,
+                },
+                expect: (Upload, Row::FirstSyncServerEmpty),
             },
         ]
     }

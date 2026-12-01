@@ -837,7 +837,8 @@ mod tests {
         ] {
             assert!(ids(&home).contains(&id.to_owned()), "{id}");
         }
-        // The downloading game shows in the Downloads widget.
+        // The downloading game shows in the Downloads widget, ahead of the
+        // rest of the demo's queue (downloads_backend).
         let downloads = home
             .tiles
             .iter()
@@ -845,8 +846,8 @@ mod tests {
             .unwrap();
         assert!(matches!(
             &downloads.content,
-            HomeTileContent::Widget { widget: HomeWidget::Downloads { active: 1, current: Some(d) } }
-                if d.game.name == "Starfall Tactics"
+            HomeTileContent::Widget { widget: HomeWidget::Downloads { active, current: Some(d) } }
+                if *active > 1 && d.game.name == "Starfall Tactics"
         ));
     }
 

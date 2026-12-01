@@ -88,7 +88,7 @@ sequenceDiagram
 
 Details:
 - `client_device_identifier` is a random UUID generated once per install and stored. RomM de-duplicates devices on it, so pairing again does not create a duplicate device.
-- The device name defaults to the hardware model (for example "AYN Thor" or "DESKTOP-ABC (Windows)") and can be edited.
+- The device name defaults to the hardware model (for example "AYN Thor" or "DESKTOP-ABC (Windows)") and can be edited (Settings → Server → Rename this device). The new name is kept on this device and sent to RomM with `PUT /api/devices/{id}` `{name}` (verified on 5.4.1; a device-bound token may rename its own device). When RomM cannot be told (offline, or it refuses), the name stays here and RomM gets it the next time this device pairs, since pairing sends the device's name.
 - **Requested scopes:**
   - `me.read`, `me.write`;
   - `roms.read`, `roms.user.read`, `roms.user.write`;
@@ -99,6 +99,7 @@ Details:
 
   `me.write` covers settings sync; whether it is enough for writing `ui_settings` must be verified on 5.4.
 - **Polling:** RommDeck honours `interval` and `slow_down`. The code expires after 10 minutes; RommDeck then offers a new code.
+- **Cancel** (`pair_cancel`): the user backs out of the code screen. The core forgets the pairing at once; it never holds its lock while a poll's request is on the network, so the cancel does not wait. A poll answered after the cancel (even an approval) is dropped and reported as `Cancelled`, and the next poll finds no pairing. The server's code simply expires.
 - **Fallbacks**, in this order:
   1. Paste a client API token created in RomM's web UI.
   2. Enter an 8-character pairing code generated for an existing token (`/api/client-tokens/exchange`).
@@ -206,8 +207,9 @@ stateDiagram-v2
   Installed --> NotInstalled: uninstall
 ```
 
+- **The library-folder picker** (onboarding step 4, and Settings → Library folders; `rd_core::onboarding`). It proposes the OS default above (or the folder already in use) and checks any folder; the first problem wins: an empty path; a folder emulators cannot read (Android app-private storage, `Android/data`, `Android/obb`); Android shared storage without all-files access; something that is not a folder; a folder RommDeck cannot write to (a probe file is created and removed in the folder, or in the nearest existing folder above it). It shows the free space and flags under 4 GiB. Desktop picks folders with the OS dialog; Android, which has no folder picker, takes a typed path (an SD card, say). Using a folder creates it, adds it to the library folders and makes it **the folder new downloads go to** (setting `library_root_default`). Downloads use that folder while it exists and emulators can read it; otherwise the default folder when it is a library folder, else the first usable one, else the default folder is added.
 - **Existing files.** Settings → Library → "Find games I already have" hashes a folder in the background (SHA-1/MD5/CRC, cached by path, size and mtime). It matches files against the hashes already in `game_file`, so most matches need no server call; `/roms/by-hash` is the fallback. A match becomes a *linked* install, and the file stays where it is. Files that match nothing are listed in a report and not shown in the library. Uploading them to RomM could come later.
-- **Space management:** per-root usage, plus a "free up space" view of installs sorted by last played, with sizes.
+- **Space management:** per-root usage, plus a "free up space" view of installs sorted by last played, with sizes (`rd_core::storage`). Each folder lists its games largest first. "Free up space" puts first the game untouched longest: the later of when it was last played (here or anywhere) and when it was installed, so a game installed yesterday is not suggested before one last played a year ago; ties go to the bigger game. Several games are uninstalled at once, and the report says what was freed.
 
 ## 2.6 Downloads
 
@@ -230,7 +232,8 @@ stateDiagram-v2
 - **The queue:**
   - 2 downloads at a time.
   - "Play now" requests jump to the front.
-  - Pause, resume, cancel and reorder.
+  - Pause, resume, cancel and reorder. **Order** (`rd_download::order`): running downloads come first and are never interrupted; the waiting games (queued or paused) follow in one order, highest priority first, then the oldest, and a paused game keeps its place while the workers skip it; failed ones come last. Moving a waiting game renumbers the waiting games' priorities from n−1 (first) to 0 (last), so the order survives restarts, a game queued later (priority 0, newer) joins at the end, and "Play now" (the highest priority plus one) still jumps ahead.
+  - Speed and time left: a moving average of the bytes per second between progress samples (time constant 3 s), reported with each progress event; no speed after 5 seconds without a byte.
   - Retries with backoff.
   - The queue survives restarts.
   - Before starting, check that free space covers the size, plus the extracted size when known, plus 10%. The check runs when the game is queued and again before each attempt, for the bytes still to come.
@@ -264,6 +267,9 @@ stateDiagram-v2
 ## 2.8 Search, filters and collections
 
 - **Search is local:** FTS5 over the mirror, instant and offline. It covers titles, alternative names, file names, developer, publisher, genre and platform. Every typed word must match as a prefix, so `zel twi` finds "Zelda: Twilight Princess".
+  - **Parsing** (`rd_library::search::SearchText`): text is folded (lower case, common Latin diacritics removed) and split on anything that is not a letter or digit, as the index's tokenizer does. `"…"` matches whole words next to each other; `-word` leaves out the games it matches in any indexed field. At most eight terms count; FTS syntax never reaches the index.
+  - **Ranking** (`rd_library::search::rank`) says how well the *name* matched, best first: the whole name (a leading "The", "A" or "An" may be left out); the start of the name (whole words, the last one cut short: `super mar`); words of the name in order (`sup mar`, or "Paper Mario" for `mario`); in any order; one of RomM's alternative names; only the file name, a company, a genre or the platform. Within a tier the player's own games (installed, favourite or played) come first, then names with fewer extra words, then the natural name order. Platforms (name or slug) and collections are ranked by the same rules.
+  - **Speed.** Ranking reads ids, names and three flags per candidate, keeps only the requested page in order (a partial sort), then reads full rows for that page. On a 30,000-game mirror in an unoptimised test build, a one-letter query that matches every game takes about 0.25 s and typical queries 1–20 ms (`search_is_instant_on_thirty_thousand_games`); optimised builds are several times faster.
 - **Filters** match RomM's: platform, genre, region, language, status, favourites, installed, has saves, has achievements, and players.
 - **Collections:**
   - Regular and smart collections appear as folders.

@@ -27,6 +27,8 @@ mixin FakeAppearance {
     performanceMode: PerformanceModePref.auto,
     nintendoLayout: false,
     pageLayouts: const [],
+    sounds: false,
+    soundVolume: 0.6,
   );
 
   static const _themes = ['frost', 'daybreak', 'sherbet'];
@@ -67,6 +69,7 @@ mixin FakeAppearance {
     prefs = p.copyWith(
       theme: theme,
       motionSpeed: p.motionSpeed.clamp(0.5, 2.0),
+      soundVolume: p.soundVolume.clamp(0.0, 1.0),
       accent: () => p.accent == theme ? null : p.accent,
     );
     return prefs;
@@ -287,7 +290,28 @@ mixin FakeAppearance {
         tabBarOnTop: false,
         hints: prefs.buttonHints ?? ButtonHintsPref.contextual,
       ),
-      sounds: const [],
+      // RommDeck's own sound for every event, as in the core's defaults.
+      sounds: [
+        for (final event in const [
+          'navigate',
+          'select',
+          'back',
+          'tab',
+          'folder_open',
+          'folder_close',
+          'launch',
+          'error',
+          'notification',
+          'swap',
+          'download_done',
+          'sync_done',
+          'conflict',
+          'edit_pickup',
+          'edit_place',
+          'toggle',
+        ])
+          SoundToken(event: event, file: '$event.wav'),
+      ],
       performanceMode: performance,
     );
   }

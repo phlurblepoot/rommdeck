@@ -79,6 +79,8 @@ extension UiPreferencesCopy on UiPreferences {
     ButtonHintsPref? Function()? buttonHints,
     bool? nintendoLayout,
     List<PageLayout>? pageLayouts,
+    bool? sounds,
+    double? soundVolume,
   }) {
     return UiPreferences(
       theme: theme ?? this.theme,
@@ -90,6 +92,8 @@ extension UiPreferencesCopy on UiPreferences {
       buttonHints: buttonHints == null ? this.buttonHints : buttonHints(),
       nintendoLayout: nintendoLayout ?? this.nintendoLayout,
       pageLayouts: pageLayouts ?? this.pageLayouts,
+      sounds: sounds ?? this.sounds,
+      soundVolume: soundVolume ?? this.soundVolume,
     );
   }
 }
@@ -173,6 +177,13 @@ class AppearanceNotifier extends Notifier<Appearance> {
 
   Future<void> setNintendoLayout(bool on) =>
       update((p) => p.copyWith(nintendoLayout: on));
+
+  /// UI sounds on or off (05 §5.5 Sound and music).
+  Future<void> setSounds(bool on) => update((p) => p.copyWith(sounds: on));
+
+  /// UI sound volume, 0–1.
+  Future<void> setSoundVolume(double volume) =>
+      update((p) => p.copyWith(soundVolume: volume));
 
   /// Remembers the layout chosen on a library page ("games/snes").
   Future<void> setPageLayout(String page, String layout) async {

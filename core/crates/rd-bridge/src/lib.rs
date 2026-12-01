@@ -11,9 +11,12 @@ pub mod api;
 mod backend;
 mod core_backend;
 mod demo;
+mod downloads_backend;
 #[allow(clippy::all, unused_qualifications)]
 mod frb_generated;
+mod game_backend;
 mod home_backend;
 mod input;
 mod library_backend;
+mod setup_backend;
 mod shell_backend;

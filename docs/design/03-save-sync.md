@@ -92,10 +92,14 @@ The vault is a content-addressed store of save units under `<app data>/vault/`. 
 
     A *protect* setting is available for people who only play through RommDeck. It backs up the unknown bytes and puts the head back on disk.
 - **Retention:** the last 10 versions per (game, slot), plus every dirty version, every pinned version and every version in an open conflict. The number is configurable.
-- **Save history** on the game page lists the versions with time, device, source, size and the play time of the session that produced them. From there the user can:
-  - **Restore** a version. This writes it as a new head and uploads it as a new version, so other devices follow.
-  - **Pin** a version.
-  - **Export** a version to a file.
+- **Save history** on the game page lists the versions with time, device, source, size and the play time of the session that produced them, and why retention keeps each one: the first of head, pinned, unsynced, open conflict, or among the newest N; otherwise the next prune may remove it (`rd_sync::history::retention`, which pruning uses too). From there the user can:
+  - **Restore** a version. This writes it as a new head and uploads it as a new version, so other devices follow. Precisely (`rd_sync::history::plan_restore`, then `SyncEngine::restore_version`, under the game's lock):
+    - It is refused while the game runs (or a crashed session is not recovered), when the save location is unknown or unreadable, when the version belongs to another lineage (another emulator or file type: the player could not read it), and while a conflict is open on the line (answer it first). Restoring the bytes the disk already holds does nothing.
+    - Otherwise the disk check runs first (unknown bytes are adopted, P5), the writer writes the version (backing up what is on disk), and it is recorded as a **new** version: source `restore`, dirty, the head, `parent_id` the version restored. A version from another playthrough of the same game and lineage is copied into the line being played (with no parent, since it crosses lines). Sync then runs at once, within the pre-launch budget.
+    - **A restore is a local change whatever its bytes.** Until the server confirms it, the decision (§3.10) reads a restored head as L ≠ A, even when it brings back exactly the version the ledger agreed on, and as played here (`DecisionInput::restored`). So it uploads when the server has not moved, is recorded as agreed when the server already holds those bytes, and becomes a conflict when another device moved the line on meanwhile. It is never silently replaced by a download, a followed deletion or a first-sync download, which the plain hash table would choose when L = A.
+    - **Nothing is deleted.** The head a restore replaces stays in the vault. It is not the restore's ancestor, so confirming the restore does not mark it clean: if it never reached the server it stays unsynced and is kept, like a version abandoned by "Use theirs" (§3.19 rule 1).
+  - **Pin** a version (`plan_pin`): retention never prunes it. On a 5.5 channel line its snapshot is pinned on the server too (§3.13), best effort: when the server cannot be reached the pin holds here, the UI says so, and pinning again sends it again. A 5.4 save has no server pin. Unpinning reverses both.
+  - **Export** a version to a file: its bytes as stored (a multi-file unit as its zip), named `<game> - <slot> - <YYYY-MM-DD HH.MM.SS> UTC.<ext>` (`zip` for a multi-file unit), never replacing a file already there (` (2)` and so on are added).
 
 ## 3.7 The ledger
 
@@ -154,6 +158,8 @@ A pure function decides from four hashes:
 | No local save, server has one | Download |
 | Server deleted the line, L = A | Follow the deletion: move the local save into the vault |
 | Server deleted the line, L ≠ A | Conflict |
+
+A head restored from the save history that the server has not confirmed yet counts as L ≠ A, whatever its bytes (§3.6).
 
 On 5.4 the server's negotiate verdict is the primary input, cross-checked against the table. If the server says "download" but L ≠ A, RommDeck treats it as a conflict, because the local save is dirty (Argosy's rule).
 
@@ -226,7 +232,7 @@ Used when the heartbeat reports `SAVE_SYNC`.
   2. Download the save and states through `/api/saves/{id}/content` and `/api/states/{id}/content`.
   3. Write them (backup first).
   4. `GET /api/snapshots/{id}?hold=true` to record that this device holds it.
-- **Pins.** Pinning a version in the vault pins its snapshot on the server, so the server's retention (10 per channel) keeps it.
+- **Pins.** Pinning a version in the vault pins its snapshot on the server (`PATCH /api/snapshots/{id} {is_pinned}`), so the server's retention (10 per channel) keeps it. Only a version the server confirmed has a snapshot to pin; see §3.6 for what happens offline.
 - **Hardcore.** RommDeck never sends `approve_hardcore_downgrade` without the user's explicit choice.
 
 ## 3.14 Save states
@@ -293,3 +299,4 @@ These came out of building `rd-sync` (Milestone 1) and are now part of the spec.
 6. **Missing saves are refilled.** Negotiate always sends `restore_unlisted=true`, so a save missing locally comes back as a download rather than counting as a deletion.
 7. **RomM 5.4.1's upload guard covers the whole slot.** It does not distinguish emulator or file type, so two devices using different emulators on the same `autosave` slot would keep getting 409s, which show up as conflicts. RomM 5.5 narrows the guard to emulator and core. Until the server is on 5.5, keep each game on one emulator lineage across devices.
 8. **A play session lasts at least one second.** RomM rejects a whole play-session batch (422) when a session's end equals its start, which whole-second truncation produces for very short sessions. RommDeck stores `end >= start + 1 s`.
+9. **A restore is a local change, and replaces nothing.** See §3.6: until the server confirms a restored head, the decision reads it as changed even when it equals the agreed version (otherwise restoring the last synced save after unsynced progress would read as "nothing to do" and stay waiting for ever, or be replaced by another device's newer save without a question), and the head it replaced keeps its unsynced flag.

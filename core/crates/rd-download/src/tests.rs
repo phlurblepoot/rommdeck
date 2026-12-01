@@ -840,8 +840,9 @@ async fn the_queue_state_machine() {
     assert_eq!(order(&env), vec![(1, Queued), (3, Queued), (2, Queued)]);
     env.manager.set_priority(GameId(1), 0).unwrap();
 
+    // A paused game keeps its place; the workers skip it.
     env.manager.pause(GameId(2)).unwrap();
-    assert_eq!(order(&env), vec![(3, Queued), (1, Queued), (2, Paused)]);
+    assert_eq!(order(&env), vec![(3, Queued), (2, Paused), (1, Queued)]);
     env.manager.pause(GameId(2)).unwrap(); // no-op
     env.manager.resume(GameId(2)).unwrap();
     assert_eq!(order(&env), vec![(3, Queued), (2, Queued), (1, Queued)]);
@@ -912,6 +913,114 @@ fn workers_take_the_highest_priority_then_the_oldest() {
     );
     let late = rd_romm::time::parse_datetime("3000-01-01T00:00:00Z").unwrap();
     assert_eq!(queue::claim_next(&conn, SERVER, late).unwrap(), Some(5));
+}
+
+#[test]
+fn reordering_moves_waiting_games_and_the_workers_follow() {
+    let conn = rd_db::open_in_memory().unwrap();
+    conn.execute_batch(
+        "INSERT INTO server (id, name, base_urls, client_device_identifier) VALUES (1, 't', '[]', 'd');
+         INSERT INTO install (server_id, game_id, state) VALUES (1, 1, 'downloading'), (1, 2, 'queued'),
+                                                               (1, 3, 'paused'), (1, 4, 'queued'),
+                                                               (1, 5, 'failed'), (1, 6, 'queued');
+         INSERT INTO download (id, server_id, game_id, file_id, file_name, target_path, size, state, priority,
+                               created_at, updated_at) VALUES
+            (1, 1, 1, 10, 'a', '/a', 1, 'downloading', 9, 'x', 'x'),
+            (2, 1, 2, 20, 'b', '/b', 1, 'queued', 0, 'x', 'x'),
+            (3, 1, 3, 30, 'c', '/c', 1, 'paused', 0, 'x', 'x'),
+            (4, 1, 4, 40, 'd', '/d', 1, 'queued', 0, 'x', 'x'),
+            (5, 1, 5, 50, 'e', '/e', 1, 'failed', 0, 'x', 'x'),
+            (6, 1, 6, 60, 'f', '/f', 1, 'queued', 0, 'x', 'x');",
+    )
+    .unwrap();
+    let listed = |conn: &rusqlite::Connection| -> Vec<i64> {
+        queue::list(conn, SERVER)
+            .unwrap()
+            .iter()
+            .map(|r| r.game_id)
+            .collect()
+    };
+    // Running first, then the waiting games (paused 3 in its place), failed last.
+    assert_eq!(listed(&conn), vec![1, 2, 3, 4, 6, 5]);
+    assert_eq!(
+        queue::waiting_order(&conn, SERVER).unwrap(),
+        vec![2, 3, 4, 6]
+    );
+
+    // (game, to, moved, waiting order after)
+    let table: &[(i64, usize, bool, &[i64])] = &[
+        (6, 0, true, &[6, 2, 3, 4]),
+        (2, 3, true, &[6, 3, 4, 2]),
+        (3, 1, true, &[6, 3, 4, 2]),
+        (4, 99, true, &[6, 3, 2, 4]),
+        // Running, failed and unknown games do not move.
+        (1, 0, false, &[6, 3, 2, 4]),
+        (5, 0, false, &[6, 3, 2, 4]),
+        (42, 0, false, &[6, 3, 2, 4]),
+    ];
+    for (game, to, moved, after) in table {
+        assert_eq!(
+            queue::move_waiting(&conn, SERVER, GameId(*game), *to).unwrap(),
+            *moved,
+            "move {game} to {to}"
+        );
+        assert_eq!(
+            queue::waiting_order(&conn, SERVER).unwrap(),
+            after.to_vec(),
+            "after moving {game} to {to}"
+        );
+    }
+    assert_eq!(listed(&conn), vec![1, 6, 3, 2, 4, 5]);
+
+    // A game queued later joins at the end; "Play now" still jumps ahead.
+    conn.execute_batch(
+        "INSERT INTO install (server_id, game_id, state) VALUES (1, 7, 'queued'), (1, 8, 'queued');
+         INSERT INTO download (id, server_id, game_id, file_id, file_name, target_path, size, state, priority,
+                               created_at, updated_at) VALUES
+            (7, 1, 7, 70, 'g', '/g', 1, 'queued', 0, 'x', 'x'),
+            (8, 1, 8, 80, 'h', '/h', 1, 'queued', 10, 'x', 'x');",
+    )
+    .unwrap();
+    assert_eq!(
+        queue::waiting_order(&conn, SERVER).unwrap(),
+        vec![8, 6, 3, 2, 4, 7]
+    );
+
+    // The workers take the waiting games in that order, skipping the paused one.
+    let now = chrono::Utc::now();
+    let mut claimed = Vec::new();
+    while let Some(game) = queue::claim_next(&conn, SERVER, now).unwrap() {
+        claimed.push(game);
+    }
+    assert_eq!(claimed, vec![8, 6, 2, 4, 7]);
+}
+
+#[tokio::test]
+async fn the_manager_reorders_and_reports_speed_fields() {
+    use InstallState::*;
+    let env = env().await;
+    for (id, name) in [(1, "A.gb"), (2, "B.gb"), (3, "C.gb")] {
+        env.single(id, name, 1000);
+        env.manager
+            .enqueue_game(GameId(id), env.root, EnqueueOptions::default())
+            .unwrap();
+    }
+    assert!(env.manager.move_in_queue(GameId(3), 0).unwrap());
+    assert!(!env.manager.move_in_queue(GameId(9), 0).unwrap());
+    let queue = env.manager.queue().unwrap();
+    assert_eq!(
+        queue
+            .iter()
+            .map(|s| (s.game_id, s.state))
+            .collect::<Vec<_>>(),
+        vec![(3, Queued), (1, Queued), (2, Queued)]
+    );
+    // Not running: no speed or time left yet.
+    assert!(
+        queue
+            .iter()
+            .all(|s| s.bytes_per_sec.is_none() && s.eta_secs.is_none())
+    );
 }
 
 #[tokio::test]

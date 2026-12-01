@@ -56,10 +56,16 @@ pub struct PairingCode {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PairPoll {
     Pending,
-    Approved { username: String },
+    Approved {
+        username: String,
+    },
     Denied,
     Expired,
-    Failed { message: String },
+    Failed {
+        message: String,
+    },
+    /// The pairing was cancelled while this poll ran; its answer was dropped.
+    Cancelled,
 }
 
 /// One side of a save conflict.

@@ -130,11 +130,43 @@ class GameRoute extends ShellRoute {
   int get hashCode => gameId.hashCode;
 }
 
+/// The search page (design 05 §5.5), opened with Y from any page or from
+/// the main menu. Each opening is a new [session], so it starts empty.
+class SearchRoute extends ShellRoute {
+  const SearchRoute({this.session = 0});
+
+  final int session;
+
+  @override
+  String get scopeId => 'search';
+
+  @override
+  bool operator ==(Object other) =>
+      other is SearchRoute && other.session == session;
+
+  @override
+  int get hashCode => Object.hash('search', session);
+}
+
 class DownloadsRoute extends ShellRoute {
   const DownloadsRoute();
 
   @override
   String get scopeId => 'downloads';
+}
+
+/// "Free up space" (design 05 §5.5), opened from the Downloads page.
+class FreeSpaceRoute extends ShellRoute {
+  const FreeSpaceRoute();
+
+  @override
+  String get scopeId => 'downloads/free-space';
+
+  @override
+  bool operator ==(Object other) => other is FreeSpaceRoute;
+
+  @override
+  int get hashCode => scopeId.hashCode;
 }
 
 class SettingsRoute extends ShellRoute {
@@ -228,17 +260,14 @@ class ShellNotifier extends Notifier<ShellState> {
     return true;
   }
 
-  /// Search opens from any page (Y).
+  int _searchSession = 0;
+
+  /// Search opens from any page (Y), on top of the current tab, so Back
+  /// returns to where it was opened. On the search page already, nothing
+  /// changes.
   void openSearch() {
-    final stack = state.stacks[ShellTab.library]!;
-    final next = stack.last is GamesRoute && (stack.last as GamesRoute).search
-        ? stack
-        : [...stack, const GamesRoute.search()];
-    state = ShellState(
-      tab: ShellTab.library,
-      stacks: {...state.stacks, ShellTab.library: next},
-      forward: true,
-    );
+    if (state.current is SearchRoute) return;
+    push(SearchRoute(session: ++_searchSession));
   }
 
   void reset() => state = ShellState.initial();

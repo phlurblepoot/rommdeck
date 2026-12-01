@@ -60,6 +60,12 @@ Interface icons are SVG files taken from icon sets' npm packages by `app/tool/ic
 
 Remix Icon is used at 4.8.0, its last Apache-2.0 release. From 4.9.0 the package ships under the "Remix Icon License v1.0", which forbids some uses and states it may be incompatible with copyleft licences such as RommDeck's GPL-3.0, although its `package.json` still says Apache-2.0.
 
+## Sounds
+
+RommDeck's interface sounds (`app/assets/sounds/*.wav`, one per sound event of design 07 §7.2) are RommDeck's own work: they are synthesised by `app/tool/sounds/make_sounds.py` from sine partials, filtered noise and envelopes, with no samples or recordings from anywhere else. The sound files are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so theme makers may reuse them freely; the script that makes them is part of RommDeck (GPL-3.0).
+
+They play through [flutter_soloud](https://pub.dev/packages/flutter_soloud) 5.3.0 (MIT), which builds the SoLoud audio engine (Jari Komppa, zlib/libpng licence) and miniaudio (David Reid, public domain or MIT-0) into the app, with the Signalsmith stretch filters (MIT) it includes. RommDeck builds it without the optional Xiph codecs.
+
 ## Libraries
 
 Third-party Rust crates, Dart packages and Android libraries are used under their own licences, listed in `core/Cargo.lock`, `app/pubspec.lock` and the Gradle build. A generated licence report will ship with the app before the first public release.

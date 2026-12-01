@@ -22,12 +22,21 @@ pub enum CoreEvent {
     LibraryChanged,
     /// Pairing, connectivity or the server changed; re-read the status.
     StatusChanged,
+    /// Bytes received of a download, with its smoothed speed and the time
+    /// left once they are known.
     DownloadProgress {
         game: GameId,
         received: u64,
         total: u64,
+        bytes_per_sec: Option<u64>,
+        eta_secs: Option<u64>,
     },
     InstallChanged {
+        game: GameId,
+    },
+    /// A download finished and the game is installed (after its
+    /// `InstallChanged`). The UI says so and plays `download_done`.
+    DownloadFinished {
         game: GameId,
     },
     /// A game's sync state changed (`None`: several games).

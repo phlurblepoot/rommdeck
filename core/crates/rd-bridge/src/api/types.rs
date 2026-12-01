@@ -69,10 +69,17 @@ pub struct PairingCode {
 #[derive(Debug, Clone)]
 pub enum PairState {
     Pending,
-    Approved { username: String },
+    Approved {
+        username: String,
+    },
     Denied,
     Expired,
-    Failed { message: String },
+    Failed {
+        message: String,
+    },
+    /// `pair_cancel` stopped the pairing while this poll ran; its answer
+    /// was dropped.
+    Cancelled,
 }
 
 // ---------- Library ----------
@@ -237,6 +244,10 @@ pub struct DownloadItem {
     /// queued | downloading | paused | verifying | extracting | failed
     pub state: String,
     pub error: Option<String>,
+    /// The smoothed speed of a running download, once known.
+    pub bytes_per_sec: Option<u64>,
+    /// Seconds left at that speed.
+    pub eta_secs: Option<u64>,
 }
 
 #[derive(Debug, Clone)]
@@ -365,13 +376,23 @@ pub enum AppEvent {
     StatusChanged {
         status: AppStatus,
     },
+    /// Bytes received of a download, with its smoothed speed and the time
+    /// left once they are known.
     DownloadProgress {
         game_id: i64,
         received: u64,
         total: u64,
+        bytes_per_sec: Option<u64>,
+        eta_secs: Option<u64>,
     },
     InstallChanged {
         game_id: i64,
+    },
+    /// A download finished: the game is installed (after its
+    /// `InstallChanged`). The UI says so and plays `download_done`.
+    DownloadFinished {
+        game_id: i64,
+        game_name: String,
     },
     SyncChanged {
         game_id: Option<i64>,

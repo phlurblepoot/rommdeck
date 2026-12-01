@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../nav/input_mode.dart';
 import '../nav/nav_controller.dart';
 import '../shell/shell_state.dart';
 import 'bridge.dart';
@@ -181,15 +182,36 @@ final downloadsProvider = FutureProvider<List<DownloadItem>>(
   (ref) => ref.watch(bridgeProvider).downloads(),
 );
 
-typedef LiveProgress = ({BigInt received, BigInt total});
+/// A download's bytes, with its speed and time left once the core knows
+/// them.
+typedef LiveProgress = ({
+  BigInt received,
+  BigInt total,
+  BigInt? bytesPerSec,
+  BigInt? etaSecs,
+});
 
 /// Live byte counts from `DownloadProgress` events, keyed by game id.
 class DownloadProgressNotifier extends Notifier<Map<int, LiveProgress>> {
   @override
   Map<int, LiveProgress> build() => const {};
 
-  void update(int gameId, BigInt received, BigInt total) {
-    state = {...state, gameId: (received: received, total: total)};
+  void update(
+    int gameId,
+    BigInt received,
+    BigInt total, {
+    BigInt? bytesPerSec,
+    BigInt? etaSecs,
+  }) {
+    state = {
+      ...state,
+      gameId: (
+        received: received,
+        total: total,
+        bytesPerSec: bytesPerSec,
+        etaSecs: etaSecs,
+      ),
+    };
   }
 
   void clear(int gameId) {
@@ -323,10 +345,18 @@ class EventRouter {
         :final gameId,
         :final received,
         :final total,
+        :final bytesPerSec,
+        :final etaSecs,
       ):
         ref
             .read(downloadProgressProvider.notifier)
-            .update(gameId, received, total);
+            .update(
+              gameId,
+              received,
+              total,
+              bytesPerSec: bytesPerSec,
+              etaSecs: etaSecs,
+            );
         final queue = ref.read(downloadsProvider).value;
         if (queue != null && !queue.any((d) => d.game.id == gameId)) {
           ref.invalidate(downloadsProvider);
@@ -338,6 +368,12 @@ class EventRouter {
         ref.invalidate(platformsProvider);
         ref.read(libraryEpochProvider.notifier).bump();
         unawaited(_clearFinishedProgress(gameId));
+      case AppEvent_DownloadFinished(:final gameName):
+        // The queue and the game refresh on its InstallChanged; this is
+        // the notice (and the `download_done` sound, `UiSounds`).
+        ref
+            .read(toastProvider.notifier)
+            .show(NoticeLevel.success, '$gameName is ready to play');
       case AppEvent_SyncChanged(:final gameId):
         if (gameId != null) {
           ref.invalidate(gameDetailProvider(gameId));
@@ -368,6 +404,7 @@ class EventRouter {
       case AppEvent_Notice(:final level, :final message):
         ref.read(toastProvider.notifier).show(level, message);
       case AppEvent_Nav(:final action):
+        InputModes.note(InputMode.controller);
         ref.read(navControllerProvider).handle(navCommandFor(action));
       case AppEvent_DeviceStatusChanged(:final status):
         ref.read(deviceStatusProvider.notifier).set(status);

@@ -1,6 +1,10 @@
 pub mod app;
+pub mod downloads;
+pub mod game;
 pub mod home;
 pub mod library;
+pub mod search;
+pub mod setup;
 pub mod shell;
 pub mod theme;
 pub mod types;

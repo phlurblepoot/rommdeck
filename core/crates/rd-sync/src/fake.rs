@@ -60,6 +60,7 @@ pub enum FakeOp {
     CreateChannel,
     PushSnapshot,
     GetSnapshot,
+    PinSnapshot,
 }
 
 /// How the next download goes wrong.
@@ -151,6 +152,7 @@ struct FakeSnapshot {
     created_at: DateTime<Utc>,
     save_id: Option<i64>,
     is_hardcore: bool,
+    pinned: bool,
 }
 
 /// Versions a slot lost: (content hash, when it was removed).
@@ -337,6 +339,14 @@ impl FakeSaveServer {
             .filter(|x| x.channel_id == channel_id)
             .map(|x| snapshot_view(&s, x))
             .collect()
+    }
+
+    /// 5.5: whether a snapshot is pinned.
+    pub fn snapshot_pinned(&self, id: i64) -> bool {
+        self.lock()
+            .snapshot_rows
+            .iter()
+            .any(|x| x.id == id && x.pinned)
     }
 
     /// Latency, offline mode and injected failures; logs the call.
@@ -986,6 +996,7 @@ impl FakeSaveServer {
                 created_at: now,
                 save_id,
                 is_hardcore: m.is_hardcore,
+                pinned: false,
             };
             s.snapshot_rows.push(row.clone());
             s.channels[ch_idx].current = Some(id);
@@ -1003,6 +1014,7 @@ impl FakeSaveServer {
             created_at: now,
             save_id,
             is_hardcore: m.is_hardcore,
+            pinned: false,
         };
         s.snapshot_rows.push(row.clone());
         let current = channel
@@ -1351,6 +1363,23 @@ impl SaveServer for FakeSaveServer {
                 s.held.insert((device_id, row.channel_id.clone()), id);
             }
             Ok(snapshot_view(&s, &row))
+        })
+    }
+
+    fn pin_snapshot(&self, id: i64, pinned: bool) -> BoxFuture<'_, ServerResult<()>> {
+        Box::pin(async move {
+            self.enter(FakeOp::PinSnapshot).await?;
+            let mut s = self.lock();
+            if !s.snapshots {
+                return Err(ServerError::Unsupported);
+            }
+            let row = s
+                .snapshot_rows
+                .iter_mut()
+                .find(|x| x.id == id)
+                .ok_or_else(|| ServerError::NotFound(format!("snapshot {id}")))?;
+            row.pinned = pinned;
+            Ok(())
         })
     }
 }

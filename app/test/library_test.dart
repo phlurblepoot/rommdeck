@@ -320,7 +320,8 @@ void main() {
   ) async {
     final bridge = FakeBridge();
     final container = await pumpApp(tester, bridge);
-    container.read(shellProvider.notifier).selectTab(ShellTab.downloads);
+    // Settings has no quick menu (Downloads does: pause all, free up space).
+    container.read(shellProvider.notifier).selectTab(ShellTab.settings);
     await settle(tester);
     final nav = container.read(navControllerProvider);
     final before = nav.activeLayer?.scopeId;

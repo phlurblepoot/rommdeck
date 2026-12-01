@@ -152,22 +152,22 @@
     }
   },
   "sounds": {
-    "navigate": null,
-    "select": null,
-    "back": null,
-    "tab": null,
-    "folder_open": null,
-    "folder_close": null,
-    "launch": null,
-    "error": null,
-    "notification": null,
-    "swap": null,
-    "download_done": null,
-    "sync_done": null,
-    "conflict": null,
-    "edit_pickup": null,
-    "edit_place": null,
-    "toggle": null
+    "navigate": "navigate.wav",
+    "select": "select.wav",
+    "back": "back.wav",
+    "tab": "tab.wav",
+    "folder_open": "folder_open.wav",
+    "folder_close": "folder_close.wav",
+    "launch": "launch.wav",
+    "error": "error.wav",
+    "notification": "notification.wav",
+    "swap": "swap.wav",
+    "download_done": "download_done.wav",
+    "sync_done": "sync_done.wav",
+    "conflict": "conflict.wav",
+    "edit_pickup": "edit_pickup.wav",
+    "edit_place": "edit_place.wav",
+    "toggle": "toggle.wav"
   },
   "layout": {
     "home": {

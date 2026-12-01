@@ -2,13 +2,15 @@
 //! Every title here is invented. Behaviour worth knowing when testing the UI:
 //! - pairing approves on the third poll;
 //! - "Harbor Lights" (SNES) returns a save conflict on Play;
-//! - "Starfall Tactics" (GBA) is downloading when the app starts;
-//! - downloads take about six seconds and emit progress events;
+//! - "Starfall Tactics" (GBA) is downloading when the app starts, and
+//!   finishes within a few seconds; behind it the queue holds a large PSX
+//!   download, queued, paused and failed games (`downloads_backend`);
+//! - downloads run two at a time at about 3 MB/s each and emit progress
+//!   events with their speed; game sizes are typical of each platform;
 //! - Play (and "Download and play" once the download ends) simulates a
 //!   four-second game session, and the controller is suspended meanwhile, as
 //!   for a real game.
 
-use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
@@ -96,11 +98,12 @@ pub(crate) struct DemoGame {
     pub(crate) genres: &'static [&'static str],
 }
 
-struct DemoState {
+pub(crate) struct DemoState {
     paired: bool,
     polls: u32,
-    games: Vec<DemoGame>,
-    downloads: HashMap<i64, (u64, u64)>, // game id -> (received, total)
+    pub(crate) games: Vec<DemoGame>,
+    /// The download queue (`downloads_backend`).
+    pub(crate) downloads: crate::downloads_backend::DemoDownloads,
     conflicts: Vec<ConflictInfo>,
 }
 
@@ -112,6 +115,10 @@ pub struct DemoBackend {
     appearance: rd_core::appearance::Appearance,
     /// Home layouts, in memory (`home_backend`).
     home: crate::home_backend::DemoHome,
+    /// Recent searches, onboarding and setup (`setup_backend`).
+    setup: crate::setup_backend::DemoSetup,
+    /// The game page's save histories, in memory (`game_backend`).
+    game_page: crate::game_backend::DemoGamePage,
 }
 
 /// The demo's pretend server.
@@ -165,7 +172,7 @@ fn session_running(started: bool) {
 }
 
 /// A pretend game session: SessionStarted now, SessionEnded four seconds later.
-fn simulate_session(id: i64) {
+pub(crate) fn simulate_session(id: i64) {
     session_running(true);
     emit(AppEvent::SessionStarted { game_id: id });
     thread::spawn(move || {
@@ -223,23 +230,11 @@ impl DemoBackend {
                 },
                 year: 1988 + (i as i32 * 7) % 15,
                 added_rank: (i * 17) % GAMES.len(),
-                size: 512 * 1024 * (1 + (i as u64 * 13) % 40),
+                size: crate::downloads_backend::demo_size(slug, i),
                 genres: crate::library_backend::demo_genres(name),
             });
         }
-        let downloading_id = games
-            .iter()
-            .find(|g| g.tile.name == DOWNLOADING_GAME)
-            .unwrap()
-            .tile
-            .id;
-        let size = games
-            .iter()
-            .find(|g| g.tile.id == downloading_id)
-            .unwrap()
-            .size;
-        let mut downloads = HashMap::new();
-        downloads.insert(downloading_id, (size * 35 / 100, size));
+        let downloads = crate::downloads_backend::DemoDownloads::seed(&mut games, DOWNLOADING_GAME);
         let backend = Self {
             state: Arc::new(Mutex::new(DemoState {
                 paired: true,
@@ -250,9 +245,11 @@ impl DemoBackend {
             })),
             appearance: demo_appearance(&paths),
             home: crate::home_backend::DemoHome::default(),
+            setup: crate::setup_backend::DemoSetup::default(),
+            game_page: crate::game_backend::DemoGamePage::default(),
             paths,
         };
-        backend.run_download(downloading_id, false);
+        crate::downloads_backend::start_demo_queue(&backend.state);
         backend
     }
 
@@ -264,7 +261,15 @@ impl DemoBackend {
         &self.home
     }
 
-    fn lock(&self) -> Result<std::sync::MutexGuard<'_, DemoState>> {
+    pub(crate) fn setup(&self) -> &crate::setup_backend::DemoSetup {
+        &self.setup
+    }
+
+    pub(crate) fn game_page(&self) -> &crate::game_backend::DemoGamePage {
+        &self.game_page
+    }
+
+    pub(crate) fn lock(&self) -> Result<std::sync::MutexGuard<'_, DemoState>> {
         self.state
             .lock()
             .map_err(|_| anyhow!("demo state poisoned"))
@@ -277,69 +282,6 @@ impl DemoBackend {
             .find(|g| g.tile.id == id)
             .cloned()
             .ok_or_else(|| anyhow!("no game {id}"))
-    }
-
-    /// Advance a download in a background thread, emitting progress events.
-    fn run_download(&self, game_id: i64, play_when_ready: bool) {
-        let state = Arc::clone(&self.state);
-        thread::spawn(move || loop {
-            thread::sleep(Duration::from_millis(250));
-            let mut s = match state.lock() {
-                Ok(s) => s,
-                Err(_) => return,
-            };
-            let Some(&(received, total)) = s.downloads.get(&game_id) else {
-                return;
-            };
-            let paused = matches!(
-                s.games
-                    .iter()
-                    .find(|g| g.tile.id == game_id)
-                    .map(|g| &g.tile.install),
-                Some(InstallStatus::Paused { .. })
-            );
-            if paused {
-                continue;
-            }
-            let received = (received + total / 24).min(total);
-            let progress = received as f32 / total as f32;
-            if let Some(g) = s.games.iter_mut().find(|g| g.tile.id == game_id) {
-                g.tile.install = if received >= total {
-                    InstallStatus::Installed
-                } else {
-                    InstallStatus::Downloading { progress }
-                };
-                if received >= total {
-                    g.tile.sync = SyncBadge::Synced;
-                }
-            }
-            if received >= total {
-                s.downloads.remove(&game_id);
-                let name = s
-                    .games
-                    .iter()
-                    .find(|g| g.tile.id == game_id)
-                    .map(|g| g.tile.name.clone())
-                    .unwrap_or_default();
-                drop(s);
-                emit(AppEvent::InstallChanged { game_id });
-                emit(AppEvent::Notice {
-                    level: NoticeLevel::Success,
-                    message: format!("{name} is ready to play"),
-                });
-                if play_when_ready {
-                    simulate_session(game_id);
-                }
-                return;
-            }
-            s.downloads.insert(game_id, (received, total));
-            drop(s);
-            emit(AppEvent::DownloadProgress {
-                game_id,
-                received,
-                total,
-            });
-        });
     }
 
     // ---------- App ----------
@@ -405,7 +347,16 @@ impl DemoBackend {
 
     pub fn sign_out(&self) -> Result<()> {
         self.lock()?.paired = false;
+        self.setup.signed_out();
         Ok(())
+    }
+
+    /// Cancel pairing: the next code starts counting polls again.
+    pub fn pair_cancel(&self) -> Result<bool> {
+        let mut s = self.lock()?;
+        let was = s.polls > 0 || !s.paired;
+        s.polls = 0;
+        Ok(was)
     }
 
     // ---------- Library ----------
@@ -577,39 +528,56 @@ impl DemoBackend {
         let size = self.game(id)?.size;
         {
             let mut s = self.lock()?;
-            if s.downloads.contains_key(&id) {
+            let installed = s
+                .games
+                .iter()
+                .any(|g| g.tile.id == id && matches!(g.tile.install, InstallStatus::Installed));
+            if installed {
+                drop(s);
+                if play_when_ready {
+                    simulate_session(id);
+                }
                 return Ok(());
             }
-            s.downloads.insert(id, (0, size));
-            if let Some(g) = s.games.iter_mut().find(|g| g.tile.id == id) {
-                g.tile.install = InstallStatus::Downloading { progress: 0.0 };
-            }
+            s.downloads.enqueue(id, size, play_when_ready);
+            let s = &mut *s;
+            s.downloads.apply(&mut s.games);
         }
         emit(AppEvent::InstallChanged { game_id: id });
-        self.run_download(id, play_when_ready);
         Ok(())
     }
 
+    /// The queue: running games, then the waiting ones in their order, then
+    /// failed ones.
     pub fn downloads(&self) -> Result<Vec<DownloadItem>> {
         let s = self.lock()?;
         Ok(s.downloads
-            .iter()
-            .filter_map(|(id, (received, total))| {
-                let g = s.games.iter().find(|g| g.tile.id == *id)?;
-                let state = if matches!(g.tile.install, InstallStatus::Paused { .. }) {
-                    "paused"
-                } else {
-                    "downloading"
-                };
-                Some(DownloadItem {
-                    game: g.tile.clone(),
-                    received: *received,
-                    total: *total,
-                    state: state.into(),
-                    error: None,
-                })
+            .listed()
+            .into_iter()
+            .filter_map(|d| {
+                let g = s.games.iter().find(|g| g.tile.id == d.game_id)?;
+                Some(s.downloads.item(d, g))
             })
             .collect())
+    }
+
+    /// Change the queue with `change`; true when it did anything.
+    fn change_queue(
+        &self,
+        id: i64,
+        change: impl FnOnce(&mut crate::downloads_backend::DemoDownloads) -> bool,
+    ) -> Result<()> {
+        let changed = {
+            let mut s = self.lock()?;
+            let changed = change(&mut s.downloads);
+            let s = &mut *s;
+            s.downloads.apply(&mut s.games);
+            changed
+        };
+        if changed {
+            emit(AppEvent::InstallChanged { game_id: id });
+        }
+        Ok(())
     }
 
     fn set_install(&self, id: i64, f: impl FnOnce(&InstallStatus) -> InstallStatus) -> Result<()> {
@@ -621,29 +589,26 @@ impl DemoBackend {
     }
 
     pub fn download_pause(&self, id: i64) -> Result<()> {
-        self.set_install(id, |s| match s {
-            InstallStatus::Downloading { progress } => InstallStatus::Paused {
-                progress: *progress,
-            },
-            other => other.clone(),
-        })
+        self.change_queue(id, |q| q.pause(id))
     }
 
     pub fn download_resume(&self, id: i64) -> Result<()> {
-        self.set_install(id, |s| match s {
-            InstallStatus::Paused { progress } => InstallStatus::Downloading {
-                progress: *progress,
-            },
-            other => other.clone(),
-        })
+        self.change_queue(id, |q| q.resume(id))
     }
 
     pub fn download_cancel(&self, id: i64) -> Result<()> {
-        self.lock()?.downloads.remove(&id);
-        self.set_install(id, |_| InstallStatus::NotInstalled)
+        let cancelled = self.lock()?.downloads.cancel(id);
+        if cancelled {
+            self.set_install(id, |_| InstallStatus::NotInstalled)?;
+        }
+        Ok(())
     }
 
     pub fn uninstall_game(&self, id: i64) -> Result<()> {
+        if self.lock()?.downloads.contains(id) {
+            return self.download_cancel(id);
+        }
+        self.lock()?.downloads.installed_at.remove(&id);
         self.set_install(id, |_| InstallStatus::NotInstalled)
     }
 
@@ -750,22 +715,42 @@ impl DemoBackend {
     }
 
     pub fn settings(&self) -> Result<SettingsModel> {
+        // One lock for both fields: the mutex is not reentrant.
+        let (device_name, library_roots) = {
+            let setup = self.setup.lock()?;
+            let roots = setup
+                .roots
+                .iter()
+                .map(|(id, path)| LibraryRootInfo {
+                    id: *id,
+                    path: path.clone(),
+                    free_bytes: 96 << 30,
+                    used_by_games: if *id == 1 { 3 << 30 } else { 0 },
+                })
+                .collect();
+            (setup.device_name.clone(), roots)
+        };
         Ok(SettingsModel {
             server_url: Some(DEMO_SERVER.into()),
             username: Some("player1".into()),
-            device_name: Some("Demo device".into()),
-            library_roots: vec![LibraryRootInfo {
-                id: 1,
-                path: "/storage/emulated/0/RommDeck/Library".into(),
-                free_bytes: 96 << 30,
-                used_by_games: 3 << 30,
-            }],
+            device_name: Some(device_name),
+            library_roots,
             emulators: self.emulators(),
             states_mode: "all".into(),
         })
     }
 
-    pub fn add_library_root(&self, _path: &str) -> Result<()> {
+    /// Settings → "Add a folder": listed from then on.
+    pub fn add_library_root(&self, path: &str) -> Result<()> {
+        let path = path.trim().trim_end_matches('/');
+        if path.is_empty() {
+            return Err(anyhow!("the folder path is empty"));
+        }
+        let mut setup = self.setup.lock()?;
+        if !setup.roots.iter().any(|(_, p)| p == path) {
+            let id = setup.roots.iter().map(|(id, _)| *id).max().unwrap_or(0) + 1;
+            setup.roots.push((id, path.to_owned()));
+        }
         Ok(())
     }
 

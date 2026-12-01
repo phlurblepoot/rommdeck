@@ -187,6 +187,7 @@ class RdToggleChip extends StatelessWidget {
       label: label,
       confirmLabel: selected ? 'Turn off' : 'Turn on',
       onConfirm: () => onChanged(!selected),
+      confirmSound: UiSound.toggle,
       focusScale: 1.06,
       radius: pillRadius(context, 40),
       child: AnimatedContainer(
@@ -251,6 +252,7 @@ class RdSegmented<T> extends StatelessWidget {
               label: label,
               confirmLabel: 'Choose',
               onConfirm: () => onChanged(value),
+              confirmSound: UiSound.toggle,
               focusScale: 1.08,
               radius: pillRadius(context, 38),
               child: AnimatedContainer(

@@ -74,6 +74,9 @@ pub const MAX_LAYOUT_LEN: usize = 32;
 /// Most per-page layout choices kept (one per platform page, and a few more).
 pub const MAX_PAGE_LAYOUTS: usize = 512;
 
+/// The UI sound volume when the user has not chosen one (0–1).
+pub const DEFAULT_SOUND_VOLUME: f64 = 0.6;
+
 /// Everything the user can choose about how RommDeck looks and responds.
 /// Missing fields (an older store) take their defaults.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -97,6 +100,11 @@ pub struct UiPreferences {
     /// The layout chosen on each library page, by page id ("platforms",
     /// "games", "games/snes", …). Pages not listed use the theme's default.
     pub page_layouts: BTreeMap<String, String>,
+    /// UI sounds (07 §7.2 event set). Off until the user turns them on
+    /// (05 §5.5 Sound and music: a first run is quiet).
+    pub sounds: bool,
+    /// UI sound volume, 0–1.
+    pub sound_volume: f64,
 }
 
 impl Default for UiPreferences {
@@ -111,7 +119,18 @@ impl Default for UiPreferences {
             button_hints: None,
             nintendo_layout: false,
             page_layouts: BTreeMap::new(),
+            sounds: false,
+            sound_volume: DEFAULT_SOUND_VOLUME,
         }
+    }
+}
+
+/// A sound volume in range; anything unreadable is the default.
+pub fn clamp_volume(volume: f64) -> f64 {
+    if volume.is_finite() {
+        volume.clamp(0.0, 1.0)
+    } else {
+        DEFAULT_SOUND_VOLUME
     }
 }
 
@@ -161,6 +180,7 @@ impl UiPreferences {
             .map(|a| a.trim().to_owned())
             .filter(|a| builtin::is_builtin(a) && *a != self.theme);
         self.motion_speed = clamp_speed(self.motion_speed);
+        self.sound_volume = clamp_volume(self.sound_volume);
         self.page_layouts = std::mem::take(&mut self.page_layouts)
             .into_iter()
             .map(|(k, v)| (k.trim().to_owned(), v.trim().to_owned()))
@@ -266,6 +286,34 @@ mod tests {
             assert_eq!(p.theme, kept_theme, "{theme:?}");
             assert_eq!(p.accent.as_deref(), kept_accent, "{theme:?} {accent:?}");
         }
+    }
+
+    #[test]
+    fn sounds_start_off_and_the_volume_is_clamped() {
+        let p = UiPreferences::default();
+        assert!(!p.sounds, "a first run is quiet");
+        assert_eq!(p.sound_volume, DEFAULT_SOUND_VOLUME);
+        // (stored, used)
+        let table = [
+            (0.0, 0.0),
+            (0.35, 0.35),
+            (1.0, 1.0),
+            (-0.5, 0.0),
+            (3.0, 1.0),
+            (f64::NAN, DEFAULT_SOUND_VOLUME),
+        ];
+        for (stored, used) in table {
+            let p = UiPreferences {
+                sound_volume: stored,
+                ..UiPreferences::default()
+            }
+            .normalised();
+            assert_eq!(p.sound_volume, used, "{stored}");
+        }
+        // A store from before sounds existed reads as off.
+        let old: UiPreferences = serde_json::from_str(r#"{"theme": "frost"}"#).unwrap();
+        assert!(!old.sounds);
+        assert_eq!(old.sound_volume, DEFAULT_SOUND_VOLUME);
     }
 
     #[test]

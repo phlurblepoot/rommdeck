@@ -6,7 +6,8 @@
 //! snapshot and B = the snapshot this device holds, push with
 //! `expected_current_id` and the `400 missing` re-send, `409` branches as
 //! stored conflicts, pull with `hold=true`, creating a channel with a
-//! client-chosen UUIDv7, and the three conflict choices.
+//! client-chosen UUIDv7, the three conflict choices, and pinning a
+//! version's snapshot (`SyncEngine::pin`).
 //!
 //! TODO(5.5), in order of importance:
 //! * States: the snapshot's state bank (`states`, `state:<core>:<slot>` parts)
@@ -16,7 +17,6 @@
 //!   reported as pending.
 //! * Offline chain: only the head is pushed; intermediate offline versions are
 //!   not pushed one by one.
-//! * Pins: pinning a vault version does not pin its snapshot on the server.
 //! * Library-refresh discovery in batches of `rom_file_id`s, and the
 //!   "Parent snapshot not found" retry without a parent.
 //! * The server's identity hash (RTC-insensitive) is not used yet; the
@@ -129,6 +129,7 @@ pub(super) async fn sync(
         }),
         server,
         played_here: played,
+        restored: p.restored(),
     });
     tracing::debug!(game = p.game.0, row = ?verdict.row, action = ?verdict.action, "save sync decision (5.5)");
     if let Some(open) = &open

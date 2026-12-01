@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/routes.dart';
 import '../core/providers.dart';
+import '../downloads/free_space_page.dart';
 import '../nav/nav_widgets.dart';
 import '../pages/downloads_page.dart';
 import '../pages/game_page.dart';
@@ -10,6 +11,7 @@ import '../pages/games_page.dart';
 import '../pages/home_page.dart';
 import '../pages/platforms_page.dart';
 import '../pages/settings_page.dart';
+import '../search/search_page.dart';
 import '../theme/tokens.dart';
 import '../widgets/game_actions.dart';
 import '../widgets/glass.dart';
@@ -135,7 +137,9 @@ class _ShellState extends ConsumerState<Shell> {
     GamesRoute(:final title) => title,
     GameRoute(:final title) => title,
     DownloadsRoute() => 'Downloads',
+    FreeSpaceRoute() => 'Free up space',
     SettingsRoute() => 'Settings',
+    SearchRoute() => 'Search',
   };
 }
 
@@ -180,6 +184,8 @@ class _PageHost extends ConsumerWidget {
     GamesRoute() => GamesPage(route: route),
     GameRoute() => GamePage(route: route),
     DownloadsRoute() => const DownloadsPage(),
+    FreeSpaceRoute() => const FreeSpacePage(),
     SettingsRoute() => const SettingsPage(),
+    SearchRoute() => SearchPage(route: route),
   };
 }

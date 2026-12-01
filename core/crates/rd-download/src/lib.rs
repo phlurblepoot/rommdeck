@@ -15,10 +15,12 @@
 //!
 //! The queue lives in the `install` and `download` tables, so it survives
 //! restarts. Two games download at once, highest priority first ("Play now"
-//! jumps ahead); transient failures retry with exponential back-off (being
-//! offline never gives up), and each step is reported as a [`DownloadEvent`].
+//! jumps ahead); the user can reorder the games waiting ([`order`]);
+//! transient failures retry with exponential back-off (being offline never
+//! gives up), and each step is reported as a [`DownloadEvent`].
 
 mod extract;
+pub mod order;
 pub mod plan;
 mod queue;
 pub mod verify;
@@ -28,6 +30,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use rd_library::Db;
 use rd_model::{FileCategory, GameId, InstallState, RootId, ServerId};
@@ -68,11 +71,13 @@ pub struct EnqueueOptions {
 /// What the queue reports.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DownloadEvent {
-    /// Bytes received of the game's whole download (throttled).
+    /// Bytes received of the game's whole download (throttled), and the
+    /// smoothed speed once it is known.
     Progress {
         game_id: i64,
         received: u64,
         total: u64,
+        bytes_per_sec: Option<u64>,
     },
     /// The game's install state changed.
     StateChanged { game_id: i64, state: InstallState },
@@ -90,6 +95,10 @@ pub struct DownloadStatus {
     pub total: u64,
     pub state: InstallState,
     pub error: Option<String>,
+    /// The smoothed speed of a running download, once known.
+    pub bytes_per_sec: Option<u64>,
+    /// Seconds left at that speed.
+    pub eta_secs: Option<u64>,
 }
 
 /// Why a game could not be queued. Returned inside `anyhow::Error`; use
@@ -119,6 +128,8 @@ pub(crate) struct Active {
     control: AtomicU8,
     received: AtomicU64,
     total: AtomicU64,
+    started: Instant,
+    meter: Mutex<order::RateMeter>,
 }
 
 impl Active {
@@ -127,11 +138,28 @@ impl Active {
             control: AtomicU8::new(RUN),
             received: AtomicU64::new(0),
             total: AtomicU64::new(0),
+            started: Instant::now(),
+            meter: Mutex::new(order::RateMeter::default()),
         }
     }
 
     fn stopped(&self) -> bool {
         self.control.load(Ordering::Relaxed) != RUN
+    }
+
+    fn now_ms(&self) -> u64 {
+        u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX)
+    }
+
+    /// Record the bytes received so far; returns the smoothed speed.
+    pub(crate) fn sample(&self, received: u64) -> Option<u64> {
+        let now = self.now_ms();
+        self.meter.lock().ok()?.sample(received, now)
+    }
+
+    fn rate(&self) -> Option<u64> {
+        let now = self.now_ms();
+        self.meter.lock().ok()?.rate_at(now)
     }
 }
 
@@ -254,8 +282,8 @@ impl DownloadManager {
         Ok(())
     }
 
-    /// Reorder the queue: give a queued game a new priority (higher
-    /// downloads sooner). A running download is not interrupted.
+    /// Give a queued game a new priority (higher downloads sooner). A
+    /// running download is not interrupted.
     pub fn set_priority(&self, game: GameId, priority: i32) -> anyhow::Result<()> {
         self.inner.with_db(|conn| {
             Ok(queue::set_priority(
@@ -267,6 +295,21 @@ impl DownloadManager {
         })?;
         self.inner.notify.notify_waiters();
         Ok(())
+    }
+
+    /// Reorder the queue: move a waiting (queued or paused) game to
+    /// position `to` among the waiting games, 0 being the next to start.
+    /// The order is stored as priorities, so it survives restarts; running
+    /// downloads are not interrupted (see [`order`]). Returns false when the
+    /// game is not waiting.
+    pub fn move_in_queue(&self, game: GameId, to: usize) -> anyhow::Result<bool> {
+        let moved = self
+            .inner
+            .with_db(|conn| Ok(queue::move_waiting(conn, self.inner.server, game, to)?))?;
+        if moved {
+            self.inner.notify.notify_waiters();
+        }
+        Ok(moved)
     }
 
     /// Pause a queued or running download (the part file stays).
@@ -316,8 +359,8 @@ impl DownloadManager {
         Ok(())
     }
 
-    /// The queue: running games first, then queued (by priority), paused and
-    /// failed ones.
+    /// The queue: running games first, then the waiting ones (queued and
+    /// paused, in their order), then failed ones.
     pub fn queue(&self) -> anyhow::Result<Vec<DownloadStatus>> {
         let rows = self
             .inner
@@ -326,19 +369,25 @@ impl DownloadManager {
         Ok(rows
             .into_iter()
             .map(|r| {
-                let (received, total) = match active.get(&r.game_id) {
-                    Some(a) if a.total.load(Ordering::Relaxed) > 0 => (
+                let running = active
+                    .get(&r.game_id)
+                    .filter(|a| a.total.load(Ordering::Relaxed) > 0);
+                let (received, total) = match running {
+                    Some(a) => (
                         a.received.load(Ordering::Relaxed),
                         a.total.load(Ordering::Relaxed),
                     ),
-                    _ => (r.received, r.total),
+                    None => (r.received, r.total),
                 };
+                let bytes_per_sec = running.and_then(|a| a.rate());
                 DownloadStatus {
                     game_id: r.game_id,
                     received,
                     total,
                     state: r.state,
                     error: r.error,
+                    bytes_per_sec,
+                    eta_secs: order::eta_secs(total.saturating_sub(received), bytes_per_sec),
                 }
             })
             .collect())

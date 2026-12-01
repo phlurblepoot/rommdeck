@@ -78,6 +78,10 @@ pub struct UiPreferences {
     /// Swap A/B and X/Y.
     pub nintendo_layout: bool,
     pub page_layouts: Vec<PageLayout>,
+    /// UI sounds (07 §7.2). Off on a first run.
+    pub sounds: bool,
+    /// UI sound volume, 0–1.
+    pub sound_volume: f64,
 }
 
 // ---------- Tokens ----------
@@ -537,6 +541,8 @@ fn prefs_dto(p: &rd_theme::UiPreferences) -> UiPreferences {
                 layout: layout.clone(),
             })
             .collect(),
+        sounds: p.sounds,
+        sound_volume: p.sound_volume,
     }
 }
 
@@ -571,6 +577,8 @@ fn prefs_core(p: &UiPreferences) -> rd_theme::UiPreferences {
             .iter()
             .map(|l| (l.page.clone(), l.layout.clone()))
             .collect(),
+        sounds: p.sounds,
+        sound_volume: p.sound_volume,
     }
 }
 
@@ -853,6 +861,8 @@ mod tests {
             performance_mode: PerformanceMode::On,
             button_hints: Some(ButtonHints::Off),
             nintendo_layout: true,
+            sounds: true,
+            sound_volume: 0.4,
             ..rd_theme::UiPreferences::default()
         };
         core.page_layouts.insert("games".into(), "carousel".into());

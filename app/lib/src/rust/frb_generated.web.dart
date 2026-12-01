@@ -7,8 +7,12 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api/app.dart';
+import 'api/downloads.dart';
+import 'api/game.dart';
 import 'api/home.dart';
 import 'api/library.dart';
+import 'api/search.dart';
+import 'api/setup.dart';
 import 'api/shell.dart';
 import 'api/theme.dart';
 import 'api/types.dart';
@@ -128,10 +132,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LibraryQuery dco_decode_box_autoadd_library_query(dynamic raw);
 
   @protected
+  OnboardingStep dco_decode_box_autoadd_onboarding_step(dynamic raw);
+
+  @protected
   PlayOptions dco_decode_box_autoadd_play_options(dynamic raw);
 
   @protected
   PlayerChoice dco_decode_box_autoadd_player_choice(dynamic raw);
+
+  @protected
+  RootProblemKind dco_decode_box_autoadd_root_problem_kind(dynamic raw);
+
+  @protected
+  SaveRestoreCheck dco_decode_box_autoadd_save_restore_check(dynamic raw);
+
+  @protected
+  SearchFilters dco_decode_box_autoadd_search_filters(dynamic raw);
 
   @protected
   StartConfig dco_decode_box_autoadd_start_config(dynamic raw);
@@ -144,6 +160,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
   UiPreferences dco_decode_box_autoadd_ui_preferences(dynamic raw);
@@ -191,6 +210,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FacePosition dco_decode_face_position(dynamic raw);
 
   @protected
+  FirstSyncStatus dco_decode_first_sync_status(dynamic raw);
+
+  @protected
   FocusStyleToken dco_decode_focus_style_token(dynamic raw);
 
   @protected
@@ -209,7 +231,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FrameSample dco_decode_frame_sample(dynamic raw);
 
   @protected
+  GameActivity dco_decode_game_activity(dynamic raw);
+
+  @protected
   GameDetail dco_decode_game_detail(dynamic raw);
+
+  @protected
+  GameFacts dco_decode_game_facts(dynamic raw);
+
+  @protected
+  GameSibling dco_decode_game_sibling(dynamic raw);
 
   @protected
   GameSummary dco_decode_game_summary(dynamic raw);
@@ -287,6 +318,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   InstallStatus dco_decode_install_status(dynamic raw);
 
   @protected
+  InstalledGame dco_decode_installed_game(dynamic raw);
+
+  @protected
   LayoutTokens dco_decode_layout_tokens(dynamic raw);
 
   @protected
@@ -347,6 +381,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<FontFileToken> dco_decode_list_font_file_token(dynamic raw);
 
   @protected
+  List<GameSibling> dco_decode_list_game_sibling(dynamic raw);
+
+  @protected
   List<GameTile> dco_decode_list_game_tile(dynamic raw);
 
   @protected
@@ -354,6 +391,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HomeTile> dco_decode_list_home_tile(dynamic raw);
+
+  @protected
+  List<InstalledGame> dco_decode_list_installed_game(dynamic raw);
 
   @protected
   List<LibraryFolder> dco_decode_list_library_folder(dynamic raw);
@@ -371,10 +411,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<NavAction> dco_decode_list_nav_action(dynamic raw);
 
   @protected
+  List<OnboardingStep> dco_decode_list_onboarding_step(dynamic raw);
+
+  @protected
   List<PageLayout> dco_decode_list_page_layout(dynamic raw);
 
   @protected
   List<PlatformTile> dco_decode_list_platform_tile(dynamic raw);
+
+  @protected
+  List<PlaySessionInfo> dco_decode_list_play_session_info(dynamic raw);
+
+  @protected
+  Int64List dco_decode_list_prim_i_64_strict(dynamic raw);
 
   @protected
   Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
@@ -383,13 +432,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<SaveEntry> dco_decode_list_save_entry(dynamic raw);
+
+  @protected
   List<SaveLineInfo> dco_decode_list_save_line_info(dynamic raw);
+
+  @protected
+  List<SaveSlot> dco_decode_list_save_slot(dynamic raw);
 
   @protected
   List<SaveVersionInfo> dco_decode_list_save_version_info(dynamic raw);
 
   @protected
+  List<SearchMatch> dco_decode_list_search_match(dynamic raw);
+
+  @protected
   List<SoundToken> dco_decode_list_sound_token(dynamic raw);
+
+  @protected
+  List<StorageRoot> dco_decode_list_storage_root(dynamic raw);
 
   @protected
   List<SyncRecentItem> dco_decode_list_sync_recent_item(dynamic raw);
@@ -399,6 +460,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ThemeInfo> dco_decode_list_theme_info(dynamic raw);
+
+  @protected
+  List<UninstallFailure> dco_decode_list_uninstall_failure(dynamic raw);
+
+  @protected
+  List<WeekPlaytime> dco_decode_list_week_playtime(dynamic raw);
 
   @protected
   MotionTokens dco_decode_motion_tokens(dynamic raw);
@@ -411,6 +478,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NoticeLevel dco_decode_notice_level(dynamic raw);
+
+  @protected
+  OnboardingStatus dco_decode_onboarding_status(dynamic raw);
+
+  @protected
+  OnboardingStep dco_decode_onboarding_step(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
@@ -455,7 +528,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LibraryJump? dco_decode_opt_box_autoadd_library_jump(dynamic raw);
 
   @protected
+  OnboardingStep? dco_decode_opt_box_autoadd_onboarding_step(dynamic raw);
+
+  @protected
   PlayerChoice? dco_decode_opt_box_autoadd_player_choice(dynamic raw);
+
+  @protected
+  RootProblemKind? dco_decode_opt_box_autoadd_root_problem_kind(dynamic raw);
 
   @protected
   SyncProgress? dco_decode_opt_box_autoadd_sync_progress(dynamic raw);
@@ -465,6 +544,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
   @protected
   PageLayout dco_decode_page_layout(dynamic raw);
@@ -482,6 +564,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PerformanceStatus dco_decode_performance_status(dynamic raw);
 
   @protected
+  PinSaveResult dco_decode_pin_save_result(dynamic raw);
+
+  @protected
   PlatformTile dco_decode_platform_tile(dynamic raw);
 
   @protected
@@ -489,6 +574,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlayOutcome dco_decode_play_outcome(dynamic raw);
+
+  @protected
+  PlaySessionInfo dco_decode_play_session_info(dynamic raw);
 
   @protected
   PlayerChoice dco_decode_player_choice(dynamic raw);
@@ -500,10 +588,58 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReduceMotionPref dco_decode_reduce_motion_pref(dynamic raw);
 
   @protected
+  RenameResult dco_decode_rename_result(dynamic raw);
+
+  @protected
+  RestoreSaveResult dco_decode_restore_save_result(dynamic raw);
+
+  @protected
+  RetroArchCheckInfo dco_decode_retro_arch_check_info(dynamic raw);
+
+  @protected
+  RetroArchSaveStatus dco_decode_retro_arch_save_status(dynamic raw);
+
+  @protected
+  RootCheckInfo dco_decode_root_check_info(dynamic raw);
+
+  @protected
+  RootProblemKind dco_decode_root_problem_kind(dynamic raw);
+
+  @protected
+  SaveEntry dco_decode_save_entry(dynamic raw);
+
+  @protected
+  SaveFolderState dco_decode_save_folder_state(dynamic raw);
+
+  @protected
+  SaveHistory dco_decode_save_history(dynamic raw);
+
+  @protected
+  SaveKeep dco_decode_save_keep(dynamic raw);
+
+  @protected
   SaveLineInfo dco_decode_save_line_info(dynamic raw);
 
   @protected
+  SaveOrigin dco_decode_save_origin(dynamic raw);
+
+  @protected
+  SaveRestoreCheck dco_decode_save_restore_check(dynamic raw);
+
+  @protected
+  SaveSlot dco_decode_save_slot(dynamic raw);
+
+  @protected
   SaveVersionInfo dco_decode_save_version_info(dynamic raw);
+
+  @protected
+  SearchFilters dco_decode_search_filters(dynamic raw);
+
+  @protected
+  SearchMatch dco_decode_search_match(dynamic raw);
+
+  @protected
+  SearchResults dco_decode_search_results(dynamic raw);
 
   @protected
   ServerCheck dco_decode_server_check(dynamic raw);
@@ -519,6 +655,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StartConfig dco_decode_start_config(dynamic raw);
+
+  @protected
+  StorageOverview dco_decode_storage_overview(dynamic raw);
+
+  @protected
+  StorageRoot dco_decode_storage_root(dynamic raw);
 
   @protected
   SurfaceMaterial dco_decode_surface_material(dynamic raw);
@@ -584,7 +726,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UiPreferences dco_decode_ui_preferences(dynamic raw);
 
   @protected
+  UninstallFailure dco_decode_uninstall_failure(dynamic raw);
+
+  @protected
+  UninstallReport dco_decode_uninstall_report(dynamic raw);
+
+  @protected
   void dco_decode_unit(dynamic raw);
+
+  @protected
+  WeekPlaytime dco_decode_week_playtime(dynamic raw);
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
@@ -708,10 +859,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  OnboardingStep sse_decode_box_autoadd_onboarding_step(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PlayOptions sse_decode_box_autoadd_play_options(SseDeserializer deserializer);
 
   @protected
   PlayerChoice sse_decode_box_autoadd_player_choice(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RootProblemKind sse_decode_box_autoadd_root_problem_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SaveRestoreCheck sse_decode_box_autoadd_save_restore_check(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SearchFilters sse_decode_box_autoadd_search_filters(
     SseDeserializer deserializer,
   );
 
@@ -728,6 +899,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
   UiPreferences sse_decode_box_autoadd_ui_preferences(
@@ -779,6 +953,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FacePosition sse_decode_face_position(SseDeserializer deserializer);
 
   @protected
+  FirstSyncStatus sse_decode_first_sync_status(SseDeserializer deserializer);
+
+  @protected
   FocusStyleToken sse_decode_focus_style_token(SseDeserializer deserializer);
 
   @protected
@@ -797,7 +974,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FrameSample sse_decode_frame_sample(SseDeserializer deserializer);
 
   @protected
+  GameActivity sse_decode_game_activity(SseDeserializer deserializer);
+
+  @protected
   GameDetail sse_decode_game_detail(SseDeserializer deserializer);
+
+  @protected
+  GameFacts sse_decode_game_facts(SseDeserializer deserializer);
+
+  @protected
+  GameSibling sse_decode_game_sibling(SseDeserializer deserializer);
 
   @protected
   GameSummary sse_decode_game_summary(SseDeserializer deserializer);
@@ -875,6 +1061,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   InstallStatus sse_decode_install_status(SseDeserializer deserializer);
 
   @protected
+  InstalledGame sse_decode_installed_game(SseDeserializer deserializer);
+
+  @protected
   LayoutTokens sse_decode_layout_tokens(SseDeserializer deserializer);
 
   @protected
@@ -945,6 +1134,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<GameSibling> sse_decode_list_game_sibling(SseDeserializer deserializer);
+
+  @protected
   List<GameTile> sse_decode_list_game_tile(SseDeserializer deserializer);
 
   @protected
@@ -952,6 +1144,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HomeTile> sse_decode_list_home_tile(SseDeserializer deserializer);
+
+  @protected
+  List<InstalledGame> sse_decode_list_installed_game(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<LibraryFolder> sse_decode_list_library_folder(
@@ -973,6 +1170,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<NavAction> sse_decode_list_nav_action(SseDeserializer deserializer);
 
   @protected
+  List<OnboardingStep> sse_decode_list_onboarding_step(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<PageLayout> sse_decode_list_page_layout(SseDeserializer deserializer);
 
   @protected
@@ -981,10 +1183,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PlaySessionInfo> sse_decode_list_play_session_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer);
+
+  @protected
   Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<SaveEntry> sse_decode_list_save_entry(SseDeserializer deserializer);
 
   @protected
   List<SaveLineInfo> sse_decode_list_save_line_info(
@@ -992,12 +1205,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<SaveSlot> sse_decode_list_save_slot(SseDeserializer deserializer);
+
+  @protected
   List<SaveVersionInfo> sse_decode_list_save_version_info(
     SseDeserializer deserializer,
   );
 
   @protected
+  List<SearchMatch> sse_decode_list_search_match(SseDeserializer deserializer);
+
+  @protected
   List<SoundToken> sse_decode_list_sound_token(SseDeserializer deserializer);
+
+  @protected
+  List<StorageRoot> sse_decode_list_storage_root(SseDeserializer deserializer);
 
   @protected
   List<SyncRecentItem> sse_decode_list_sync_recent_item(
@@ -1013,6 +1235,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ThemeInfo> sse_decode_list_theme_info(SseDeserializer deserializer);
 
   @protected
+  List<UninstallFailure> sse_decode_list_uninstall_failure(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<WeekPlaytime> sse_decode_list_week_playtime(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MotionTokens sse_decode_motion_tokens(SseDeserializer deserializer);
 
   @protected
@@ -1023,6 +1255,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NoticeLevel sse_decode_notice_level(SseDeserializer deserializer);
+
+  @protected
+  OnboardingStatus sse_decode_onboarding_status(SseDeserializer deserializer);
+
+  @protected
+  OnboardingStep sse_decode_onboarding_step(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -1081,7 +1319,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  OnboardingStep? sse_decode_opt_box_autoadd_onboarding_step(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PlayerChoice? sse_decode_opt_box_autoadd_player_choice(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RootProblemKind? sse_decode_opt_box_autoadd_root_problem_kind(
     SseDeserializer deserializer,
   );
 
@@ -1095,6 +1343,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
   PageLayout sse_decode_page_layout(SseDeserializer deserializer);
@@ -1114,6 +1365,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PerformanceStatus sse_decode_performance_status(SseDeserializer deserializer);
 
   @protected
+  PinSaveResult sse_decode_pin_save_result(SseDeserializer deserializer);
+
+  @protected
   PlatformTile sse_decode_platform_tile(SseDeserializer deserializer);
 
   @protected
@@ -1121,6 +1375,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlayOutcome sse_decode_play_outcome(SseDeserializer deserializer);
+
+  @protected
+  PlaySessionInfo sse_decode_play_session_info(SseDeserializer deserializer);
 
   @protected
   PlayerChoice sse_decode_player_choice(SseDeserializer deserializer);
@@ -1132,10 +1389,64 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReduceMotionPref sse_decode_reduce_motion_pref(SseDeserializer deserializer);
 
   @protected
+  RenameResult sse_decode_rename_result(SseDeserializer deserializer);
+
+  @protected
+  RestoreSaveResult sse_decode_restore_save_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RetroArchCheckInfo sse_decode_retro_arch_check_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RetroArchSaveStatus sse_decode_retro_arch_save_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RootCheckInfo sse_decode_root_check_info(SseDeserializer deserializer);
+
+  @protected
+  RootProblemKind sse_decode_root_problem_kind(SseDeserializer deserializer);
+
+  @protected
+  SaveEntry sse_decode_save_entry(SseDeserializer deserializer);
+
+  @protected
+  SaveFolderState sse_decode_save_folder_state(SseDeserializer deserializer);
+
+  @protected
+  SaveHistory sse_decode_save_history(SseDeserializer deserializer);
+
+  @protected
+  SaveKeep sse_decode_save_keep(SseDeserializer deserializer);
+
+  @protected
   SaveLineInfo sse_decode_save_line_info(SseDeserializer deserializer);
 
   @protected
+  SaveOrigin sse_decode_save_origin(SseDeserializer deserializer);
+
+  @protected
+  SaveRestoreCheck sse_decode_save_restore_check(SseDeserializer deserializer);
+
+  @protected
+  SaveSlot sse_decode_save_slot(SseDeserializer deserializer);
+
+  @protected
   SaveVersionInfo sse_decode_save_version_info(SseDeserializer deserializer);
+
+  @protected
+  SearchFilters sse_decode_search_filters(SseDeserializer deserializer);
+
+  @protected
+  SearchMatch sse_decode_search_match(SseDeserializer deserializer);
+
+  @protected
+  SearchResults sse_decode_search_results(SseDeserializer deserializer);
 
   @protected
   ServerCheck sse_decode_server_check(SseDeserializer deserializer);
@@ -1151,6 +1462,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StartConfig sse_decode_start_config(SseDeserializer deserializer);
+
+  @protected
+  StorageOverview sse_decode_storage_overview(SseDeserializer deserializer);
+
+  @protected
+  StorageRoot sse_decode_storage_root(SseDeserializer deserializer);
 
   @protected
   SurfaceMaterial sse_decode_surface_material(SseDeserializer deserializer);
@@ -1216,7 +1533,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UiPreferences sse_decode_ui_preferences(SseDeserializer deserializer);
 
   @protected
+  UninstallFailure sse_decode_uninstall_failure(SseDeserializer deserializer);
+
+  @protected
+  UninstallReport sse_decode_uninstall_report(SseDeserializer deserializer);
+
+  @protected
   void sse_decode_unit(SseDeserializer deserializer);
+
+  @protected
+  WeekPlaytime sse_decode_week_playtime(SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
@@ -1393,6 +1719,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_onboarding_step(
+    OnboardingStep self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_play_options(
     PlayOptions self,
     SseSerializer serializer,
@@ -1401,6 +1733,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_player_choice(
     PlayerChoice self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_root_problem_kind(
+    RootProblemKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_save_restore_check(
+    SaveRestoreCheck self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_search_filters(
+    SearchFilters self,
     SseSerializer serializer,
   );
 
@@ -1421,6 +1771,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_ui_preferences(
@@ -1483,6 +1836,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_face_position(FacePosition self, SseSerializer serializer);
 
   @protected
+  void sse_encode_first_sync_status(
+    FirstSyncStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_focus_style_token(
     FocusStyleToken self,
     SseSerializer serializer,
@@ -1504,7 +1863,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_frame_sample(FrameSample self, SseSerializer serializer);
 
   @protected
+  void sse_encode_game_activity(GameActivity self, SseSerializer serializer);
+
+  @protected
   void sse_encode_game_detail(GameDetail self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_game_facts(GameFacts self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_game_sibling(GameSibling self, SseSerializer serializer);
 
   @protected
   void sse_encode_game_summary(GameSummary self, SseSerializer serializer);
@@ -1606,6 +1974,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_install_status(InstallStatus self, SseSerializer serializer);
 
   @protected
+  void sse_encode_installed_game(InstalledGame self, SseSerializer serializer);
+
+  @protected
   void sse_encode_layout_tokens(LayoutTokens self, SseSerializer serializer);
 
   @protected
@@ -1702,6 +2073,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_game_sibling(
+    List<GameSibling> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_game_tile(List<GameTile> self, SseSerializer serializer);
 
   @protected
@@ -1712,6 +2089,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_home_tile(List<HomeTile> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_installed_game(
+    List<InstalledGame> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_library_folder(
@@ -1744,6 +2127,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_onboarding_step(
+    List<OnboardingStep> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_page_layout(
     List<PageLayout> self,
     SseSerializer serializer,
@@ -1752,6 +2141,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_platform_tile(
     List<PlatformTile> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_play_session_info(
+    List<PlaySessionInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_i_64_strict(
+    Int64List self,
     SseSerializer serializer,
   );
 
@@ -1768,10 +2169,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_save_entry(
+    List<SaveEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_save_line_info(
     List<SaveLineInfo> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_save_slot(List<SaveSlot> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_save_version_info(
@@ -1780,8 +2190,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_search_match(
+    List<SearchMatch> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_sound_token(
     List<SoundToken> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_storage_root(
+    List<StorageRoot> self,
     SseSerializer serializer,
   );
 
@@ -1804,6 +2226,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_uninstall_failure(
+    List<UninstallFailure> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_week_playtime(
+    List<WeekPlaytime> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_motion_tokens(MotionTokens self, SseSerializer serializer);
 
   @protected
@@ -1814,6 +2248,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_notice_level(NoticeLevel self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_onboarding_status(
+    OnboardingStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_onboarding_step(
+    OnboardingStep self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
@@ -1888,8 +2334,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_onboarding_step(
+    OnboardingStep? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_player_choice(
     PlayerChoice? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_root_problem_kind(
+    RootProblemKind? self,
     SseSerializer serializer,
   );
 
@@ -1904,6 +2362,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
   void sse_encode_page_layout(PageLayout self, SseSerializer serializer);
@@ -1927,6 +2388,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_pin_save_result(PinSaveResult self, SseSerializer serializer);
+
+  @protected
   void sse_encode_platform_tile(PlatformTile self, SseSerializer serializer);
 
   @protected
@@ -1934,6 +2398,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_play_outcome(PlayOutcome self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_play_session_info(
+    PlaySessionInfo self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_player_choice(PlayerChoice self, SseSerializer serializer);
@@ -1948,13 +2418,79 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_rename_result(RenameResult self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_restore_save_result(
+    RestoreSaveResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_retro_arch_check_info(
+    RetroArchCheckInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_retro_arch_save_status(
+    RetroArchSaveStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_root_check_info(RootCheckInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_root_problem_kind(
+    RootProblemKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_save_entry(SaveEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_save_folder_state(
+    SaveFolderState self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_save_history(SaveHistory self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_save_keep(SaveKeep self, SseSerializer serializer);
+
+  @protected
   void sse_encode_save_line_info(SaveLineInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_save_origin(SaveOrigin self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_save_restore_check(
+    SaveRestoreCheck self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_save_slot(SaveSlot self, SseSerializer serializer);
 
   @protected
   void sse_encode_save_version_info(
     SaveVersionInfo self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_search_filters(SearchFilters self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_search_match(SearchMatch self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_search_results(SearchResults self, SseSerializer serializer);
 
   @protected
   void sse_encode_server_check(ServerCheck self, SseSerializer serializer);
@@ -1970,6 +2506,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_start_config(StartConfig self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_storage_overview(
+    StorageOverview self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_storage_root(StorageRoot self, SseSerializer serializer);
 
   @protected
   void sse_encode_surface_material(
@@ -2056,7 +2601,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_ui_preferences(UiPreferences self, SseSerializer serializer);
 
   @protected
+  void sse_encode_uninstall_failure(
+    UninstallFailure self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_uninstall_report(
+    UninstallReport self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_week_playtime(WeekPlaytime self, SseSerializer serializer);
 }
 
 // Section: wire_class

@@ -117,6 +117,8 @@ If none is installed, the game page shows "No emulator installed for <platform>"
   2. If RetroArch's save or state folders are inside `Android/data` or unknown, explains how to set *Settings → Directory → Save Files / Save States* to a shared folder, suggesting `/storage/emulated/0/RetroArch/saves` and `…/states`.
   3. Asks the user to confirm that folder, and verifies it can read it.
 
+  The check is `rd_core::onboarding::retroarch_verdict` (Android only; elsewhere there is nothing to check): *not installed*; *private* when RetroArch's settings put saves or states in `Android/data` or app-private storage; *unknown* when RommDeck cannot read RetroArch's settings (newer builds keep them in `Android/data`), unless the user confirmed the suggested folder and it can still be read (*confirmed*); *unreadable* when the folder exists but cannot be read; otherwise *shared*. Confirming creates `/storage/emulated/0/RetroArch/saves` and `…/states` when missing (RetroArch writes into them), checks RommDeck can read the saves folder, and keeps the confirmation (setting `retroarch_saves_confirmed`). That folder is also where the save locator looks when RetroArch's settings cannot be read (the catalog's `default_dirs`), so the two agree. The Emulators step and Settings → Emulators show the verdict with the steps to fix it.
+
   Shizuku and root access are out of scope for v1.
 - **Package visibility, FileProvider authority, and the HOME role:** see [08](08-platforms.md#android).
 

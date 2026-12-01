@@ -16,6 +16,7 @@ import '../widgets/game_tile.dart';
 import '../widgets/page_states.dart';
 import '../widgets/rd_icon_view.dart';
 import '../widgets/section.dart';
+import '../sound/ui_sounds.dart';
 
 /// Home (design 05 §5.2): the editable grid of game, folder and widget
 /// tiles. The layout comes from the core per size class; X → Edit Home
@@ -44,6 +45,13 @@ class HomePage extends ConsumerWidget {
         (_) => home.setSizeClass(sizeClass),
       );
     }
+    // Edit mode's pick-up and put-down sounds (07 §7.2).
+    ref.listen(homeControllerProvider.select((s) => s.grabbed), (was, now) {
+      if ((was == null) == (now == null)) return;
+      ref
+          .read(uiSoundsProvider)
+          .play(now == null ? UiSound.editPlace : UiSound.editPickup);
+    });
     final layout = state.layout;
     return NavScope(
       scopeId: const HomeRoute().scopeId,

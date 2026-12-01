@@ -19,9 +19,11 @@
 //! | Home (05 §5.2) | [`Core::home_layout`], [`Core::home_edit`], [`Core::home_undo`], [`Core::home_set_zoom`], [`Core::home_set_scroll_mode`], [`Core::home_reset`], [`Core::home_add_options`] |
 //! | Library (02 §2.4–2.8) | [`Core::refresh_library`], [`Core::platforms`], [`Core::games`], [`Core::game`], [`Core::game_detail`], [`Core::set_favorite`] |
 //! | Library pages (05 §5.3) | [`Core::library_folders`], [`Core::library_jump_index`], [`Core::library_rows`], [`Core::game_summary`] |
-//! | Installs (02 §2.5–2.6) | [`Core::download_game`], [`Core::downloads`], [`Core::pause_download`], [`Core::resume_download`], [`Core::cancel_download`], [`Core::uninstall_game`], [`Core::library_roots`], [`Core::add_library_root`] |
-//! | Pairing (02 §2.3) | [`Core::check_server`], [`Core::pair_start`], [`Core::pair_poll`], [`Core::pair_with_token`], [`Core::sign_out`] |
+//! | Installs (02 §2.5–2.6) | [`Core::download_game`], [`Core::downloads`], [`Core::pause_download`], [`Core::resume_download`], [`Core::cancel_download`], [`Core::move_download`], [`Core::uninstall_game`], [`Core::library_roots`], [`Core::add_library_root`] |
+//! | Space (02 §2.5, 05 §5.5) | [`Core::storage`], [`Core::free_up_candidates`], [`Core::uninstall_games`] |
+//! | Pairing (02 §2.3) | [`Core::check_server`], [`Core::pair_start`], [`Core::pair_poll`], [`Core::pair_cancel`], [`Core::pair_with_token`], [`Core::sign_out`] |
 //! | Playing (04 §4.1) | [`Core::play`], [`Core::resolve_conflict`], [`Core::resolve_and_play`], [`Core::pending_conflicts`] |
+//! | Game page (05 §5.4) | [`Core::game_facts`], [`Core::save_history`], [`Core::restore_save`], [`Core::pin_save`], [`Core::export_save`], [`Core::game_activity`] |
 //! | Saves (03) | [`Core::game_saves`], [`Core::sync_now`], [`Core::sync_overview`], [`Core::set_save_slot`] |
 //! | Emulators (04 §4.3) | [`Core::emulators`], [`Core::rescan_emulators`], [`Core::set_emulator_location`], [`Core::game_player`] |
 //! | Diagnostics (01 §1.8) | [`Core::export_diagnostics`]; the log itself is [`logging`] |
@@ -37,17 +39,21 @@ mod downloads;
 pub mod emulators;
 pub mod error;
 pub mod events;
+pub mod game_page;
 pub mod home;
 mod launch;
 pub mod library;
 pub mod library_pages;
 pub mod logging;
+pub mod onboarding;
 mod pairing;
 pub mod platform;
 mod queries;
+pub mod search;
 pub mod server_record;
 mod sessions;
 pub mod settings;
+pub mod storage;
 pub mod sync_center;
 pub mod views;
 
@@ -71,6 +77,8 @@ use tokio::sync::{broadcast, watch};
 pub use account::Account;
 pub use error::{CoreError, Result};
 pub use events::{CoreEvent, EventBus, NoticeLevel};
+/// The download queue's order and speed rules (the demo backend uses them too).
+pub use rd_download::order as download_order;
 pub use views::*;
 
 /// The database connection every service shares.
@@ -595,9 +603,30 @@ impl Core {
         downloads::cancel(&self.shared, game)
     }
 
+    /// Reorder the queue: move a waiting download to position `to` among
+    /// the waiting ones (0 starts next).
+    pub fn move_download(&self, game: GameId, to: usize) -> Result<()> {
+        downloads::move_in_queue(&self.shared, game, to)
+    }
+
     /// Cancel a download in progress, or delete an installed game's files.
     pub fn uninstall_game(&self, game: GameId) -> Result<()> {
         downloads::uninstall(&self.shared, game)
+    }
+
+    /// Installed games by library folder, with sizes and free space.
+    pub fn storage(&self) -> Result<storage::StorageView> {
+        storage::storage(&self.shared)
+    }
+
+    /// "Free up space": installs, the longest untouched first.
+    pub fn free_up_candidates(&self) -> Result<Vec<storage::InstalledGameView>> {
+        storage::free_up_candidates(&self.shared)
+    }
+
+    /// Uninstall several games; the report says what was freed.
+    pub fn uninstall_games(&self, games: &[GameId]) -> Result<storage::UninstallReport> {
+        storage::uninstall_many(&self.shared, games)
     }
 
     pub fn library_roots(&self) -> Result<Vec<RootView>> {
@@ -629,6 +658,13 @@ impl Core {
     /// Poll the pairing once (honours the server's interval).
     pub async fn pair_poll(&self) -> Result<PairPoll> {
         self.run(|s| async move { pairing::poll(&s).await }).await
+    }
+
+    /// Cancel the pairing in progress: polling stops and a late answer is
+    /// dropped ([`PairPoll::Cancelled`]). True when one was running.
+    pub async fn pair_cancel(&self) -> Result<bool> {
+        self.run(|s| async move { Ok(pairing::cancel(&s).await) })
+            .await
     }
 
     /// Pair with a client API token created in RomM's web UI.

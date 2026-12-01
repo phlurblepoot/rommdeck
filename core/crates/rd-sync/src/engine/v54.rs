@@ -185,6 +185,7 @@ async fn act(
         }),
         server,
         played_here: played,
+        restored: p.restored(),
     };
     let mut verdict = decide(&input);
     if let Some(o) = op {

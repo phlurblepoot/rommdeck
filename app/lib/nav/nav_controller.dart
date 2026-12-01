@@ -1,8 +1,10 @@
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../sound/ui_sound.dart';
 import 'spatial.dart';
 
+export '../sound/ui_sound.dart';
 export 'spatial.dart';
 
 /// Every input RommDeck's UI reacts to, whatever produced it: the Rust input
@@ -37,6 +39,11 @@ enum NavCommand {
 /// Handles a command for a layer (or for the app root). Returns true when used.
 typedef NavCommandHandler = bool Function(NavCommand command);
 
+/// Hears the sound a used command makes. A [generic] sound (a plain confirm
+/// or back) gives way to a specific one the same input made, such as a
+/// folder opening (`sound/ui_sounds.dart`).
+typedef NavSoundSink = void Function(UiSound sound, {required bool generic});
+
 /// One registered focusable.
 class NavNode {
   NavNode({required this.id});
@@ -54,6 +61,9 @@ class NavNode {
   String? confirmLabel;
   VoidCallback? onConfirm;
   VoidCallback? onOptions;
+
+  /// The sound confirming makes; null is the generic `select`.
+  UiSound? confirmSound;
   bool autofocus = false;
 
   /// A text field: confirm starts editing instead of activating.
@@ -166,6 +176,18 @@ class NavController {
 
   /// The remembered focus for a scope, if any.
   String? rememberedFocus(String scopeId) => _memory[scopeId];
+
+  /// Hears what each used command sounds like (the UI sounds set it).
+  NavSoundSink? sounds;
+
+  void _sound(UiSound sound, {bool generic = true}) =>
+      sounds?.call(sound, generic: generic);
+
+  /// [node] was confirmed by a tap or click: the same sound as A.
+  void confirmed(NavNode node) => _sound(
+    node.confirmSound ?? UiSound.select,
+    generic: node.confirmSound == null,
+  );
 
   // ---------- Layers ----------
 
@@ -449,6 +471,7 @@ class NavController {
       switch (command) {
         case NavCommand.back:
           stopEditing();
+          _sound(UiSound.back);
           return true;
         case NavCommand.up || NavCommand.down:
           stopEditing();
@@ -465,8 +488,11 @@ class NavController {
     final dir = command.direction;
     if (dir != null) {
       // A layer may take directions over first (Home moves a grabbed tile).
-      if (layer?.onCommand?.call(command) ?? false) return true;
-      return layer != null && move(dir);
+      final moved =
+          (layer?.onCommand?.call(command) ?? false) ||
+          (layer != null && move(dir));
+      if (moved) _sound(UiSound.navigate, generic: false);
+      return moved;
     }
 
     final node = layer?.focusedNode;
@@ -474,28 +500,52 @@ class NavController {
       case NavCommand.confirm:
         if (node?.textFocus != null) {
           node!.textFocus!.requestFocus();
+          _sound(UiSound.select);
           return true;
         }
         if (node?.onConfirm != null) {
           node!.onConfirm!();
+          confirmed(node);
           return true;
         }
       case NavCommand.options:
         if (node?.onOptions != null) {
           node!.onOptions!();
+          _sound(UiSound.select);
           return true;
         }
       default:
         break;
     }
-    if (layer?.onCommand?.call(command) ?? false) return true;
+    if (layer?.onCommand?.call(command) ?? false) {
+      _commandSound(command);
+      return true;
+    }
     if (layer != null && layer.modal) {
       return command == NavCommand.back ? false : true;
     }
     for (final h in _rootHandlers.reversed) {
-      if (h(command)) return true;
+      if (h(command)) {
+        _commandSound(command);
+        return true;
+      }
     }
     return false;
+  }
+
+  /// The generic sound of a command a layer or the root used. Tabs sound
+  /// from the shell (`UiSounds.shellChanged`), whatever changed the tab.
+  void _commandSound(NavCommand command) {
+    switch (command) {
+      case NavCommand.back:
+        _sound(UiSound.back);
+      case NavCommand.letterPrev || NavCommand.letterNext:
+        _sound(UiSound.navigate);
+      case NavCommand.tabPrev || NavCommand.tabNext:
+        break;
+      default:
+        _sound(UiSound.select);
+    }
   }
 
   /// Move focus in [dir] within the active layer. Returns true if it moved.

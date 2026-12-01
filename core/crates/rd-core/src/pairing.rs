@@ -7,6 +7,7 @@
 //! the OS keystore, then replaces the core's [`Account`].
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use rd_model::{DeviceId, ServerId};
@@ -24,6 +25,9 @@ use crate::{Shared, background};
 
 /// A device pairing in progress.
 pub struct Pairing {
+    /// Tells this pairing from a later one (a new code), so a poll that
+    /// was answered after a cancel or a new code is dropped.
+    id: u64,
     client: RommClient,
     info: ServerInfo,
     auth: DeviceAuthorization,
@@ -82,7 +86,9 @@ pub async fn start(s: &Shared, input: &str) -> Result<PairingCode> {
         interval_secs: auth.interval.as_secs() as u32,
     };
     let interval = auth.interval.max(Duration::from_secs(1));
+    static NEXT_ID: AtomicU64 = AtomicU64::new(1);
     *s.pairing.lock().await = Some(Pairing {
+        id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
         client,
         info,
         auth,
@@ -92,21 +98,35 @@ pub async fn start(s: &Shared, input: &str) -> Result<PairingCode> {
     Ok(code)
 }
 
+/// Poll the pairing once (honouring the server's interval). The lock is
+/// not held while the request runs, so [`cancel`] never waits for the
+/// network; an answer that arrives after a cancel (or after a new code was
+/// asked for) is dropped and reported as [`PairPoll::Cancelled`].
 pub async fn poll(s: &Arc<Shared>) -> Result<PairPoll> {
-    let mut guard = s.pairing.lock().await;
-    let Some(p) = guard.as_mut() else {
-        return Err(CoreError::NoPairing);
+    let (id, client, auth) = {
+        let mut guard = s.pairing.lock().await;
+        let Some(p) = guard.as_mut() else {
+            return Err(CoreError::NoPairing);
+        };
+        if p.auth.is_expired() {
+            *guard = None;
+            return Ok(PairPoll::Expired);
+        }
+        let now = Instant::now();
+        if now < p.next_poll {
+            return Ok(PairPoll::Pending);
+        }
+        p.next_poll = now + p.interval;
+        (p.id, p.client.clone(), p.auth.clone())
     };
-    if p.auth.is_expired() {
-        *guard = None;
-        return Ok(PairPoll::Expired);
-    }
+    let answer = client.poll_device_token(&auth).await;
+    let mut guard = s.pairing.lock().await;
+    let Some(p) = guard.as_mut().filter(|p| p.id == id) else {
+        tracing::info!("pairing cancelled while a poll was answered; ignoring the answer");
+        return Ok(PairPoll::Cancelled);
+    };
     let now = Instant::now();
-    if now < p.next_poll {
-        return Ok(PairPoll::Pending);
-    }
-    p.next_poll = now + p.interval;
-    match p.client.poll_device_token(&p.auth).await {
+    match answer {
         Ok(DevicePoll::Pending) => Ok(PairPoll::Pending),
         Ok(DevicePoll::SlowDown) => {
             p.interval += Duration::from_secs(5);
@@ -142,6 +162,17 @@ pub async fn poll(s: &Arc<Shared>) -> Result<PairPoll> {
             })
         }
     }
+}
+
+/// Stop the pairing in progress ("Cancel" on the code screen): polling
+/// stops, and an answer already on its way is dropped. True when there was
+/// one to stop. The server's code simply expires.
+pub async fn cancel(s: &Shared) -> bool {
+    let stopped = s.pairing.lock().await.take().is_some();
+    if stopped {
+        tracing::info!("pairing cancelled");
+    }
+    stopped
 }
 
 pub async fn with_token(s: &Arc<Shared>, input: &str, token: &str) -> Result<String> {

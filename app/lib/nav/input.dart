@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'input_mode.dart';
 import 'nav_widgets.dart';
 
 /// Development keyboard map (design 05 §5.6). Gamepads normally arrive through
@@ -69,6 +70,11 @@ class NavKeyboardListener extends StatelessWidget {
       skipTraversal: true,
       onKeyEvent: (node, event) {
         if (event is KeyUpEvent) return KeyEventResult.ignored;
+        InputModes.note(
+          _isGameButton(event.logicalKey)
+              ? InputMode.controller
+              : InputMode.keyboard,
+        );
         final command = commandForKey(event.logicalKey);
         if (command == null) return KeyEventResult.ignored;
         final repeat = event is KeyRepeatEvent;
@@ -85,9 +91,18 @@ class NavKeyboardListener extends StatelessWidget {
         controller.handle(command);
         return KeyEventResult.handled;
       },
-      child: child,
+      // Touch and mouse presses switch text entry to the system keyboard.
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => InputModes.note(InputMode.pointer),
+        child: child,
+      ),
     );
   }
+
+  static bool _isGameButton(LogicalKeyboardKey key) =>
+      key.keyId >= LogicalKeyboardKey.gameButton1.keyId &&
+      key.keyId <= LogicalKeyboardKey.gameButtonZ.keyId;
 
   static bool _isTypingKey(LogicalKeyboardKey key) =>
       key == LogicalKeyboardKey.keyQ ||

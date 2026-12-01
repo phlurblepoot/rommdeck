@@ -1103,6 +1103,12 @@ class UiPreferences {
   final bool nintendoLayout;
   final List<PageLayout> pageLayouts;
 
+  /// UI sounds (07 §7.2). Off on a first run.
+  final bool sounds;
+
+  /// UI sound volume, 0–1.
+  final double soundVolume;
+
   const UiPreferences({
     required this.theme,
     required this.themeMode,
@@ -1113,6 +1119,8 @@ class UiPreferences {
     this.buttonHints,
     required this.nintendoLayout,
     required this.pageLayouts,
+    required this.sounds,
+    required this.soundVolume,
   });
 
   @override
@@ -1125,7 +1133,9 @@ class UiPreferences {
       performanceMode.hashCode ^
       buttonHints.hashCode ^
       nintendoLayout.hashCode ^
-      pageLayouts.hashCode;
+      pageLayouts.hashCode ^
+      sounds.hashCode ^
+      soundVolume.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1140,5 +1150,7 @@ class UiPreferences {
           performanceMode == other.performanceMode &&
           buttonHints == other.buttonHints &&
           nintendoLayout == other.nintendoLayout &&
-          pageLayouts == other.pageLayouts;
+          pageLayouts == other.pageLayouts &&
+          sounds == other.sounds &&
+          soundVolume == other.soundVolume;
 }

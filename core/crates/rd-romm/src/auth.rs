@@ -602,6 +602,20 @@ impl RommClient {
         self.call_json(rb, "devices").await
     }
 
+    /// `PUT /api/devices/{id}` with `{name}`: rename a device (RomM 5.4+,
+    /// `devices.write`; a device-bound token may rename its own device).
+    /// Returns the device as the server now has it.
+    pub async fn rename_device(&self, device_id: &DeviceId, name: &str) -> Result<Device> {
+        #[derive(Serialize)]
+        struct Rename<'a> {
+            name: &'a str,
+        }
+        let rb = self
+            .put(self.api(&["devices", &device_id.0]))
+            .json(&Rename { name });
+        self.call_json(rb, "device").await
+    }
+
     /// The OAuth2 password grant (`POST /api/token`), the last sign-in
     /// fallback (design 02 §2.3). RomM refuses the whole grant with 403 if
     /// any requested scope is outside the user's allowance. The heartbeat's

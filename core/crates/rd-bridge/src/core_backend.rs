@@ -132,7 +132,7 @@ pub(crate) fn game_tile(t: GameTileView) -> GameTile {
     }
 }
 
-fn platform_tile(p: rd_core::PlatformView) -> PlatformTile {
+pub(crate) fn platform_tile(p: rd_core::PlatformView) -> PlatformTile {
     PlatformTile {
         id: p.platform.id,
         slug: p.platform.slug,
@@ -215,6 +215,8 @@ pub(crate) fn download_item(d: rd_core::DownloadView) -> DownloadItem {
         received: d.status.received,
         total: d.status.total,
         error: d.status.error,
+        bytes_per_sec: d.status.bytes_per_sec,
+        eta_secs: d.status.eta_secs,
         game: game_tile(d.tile),
     }
 }
@@ -250,12 +252,25 @@ pub(crate) fn app_event(core: &Core, e: CoreEvent) -> AppEvent {
             game,
             received,
             total,
+            bytes_per_sec,
+            eta_secs,
         } => AppEvent::DownloadProgress {
             game_id: game.0,
             received,
             total,
+            bytes_per_sec,
+            eta_secs,
         },
         CoreEvent::InstallChanged { game } => AppEvent::InstallChanged { game_id: game.0 },
+        CoreEvent::DownloadFinished { game } => AppEvent::DownloadFinished {
+            game_id: game.0,
+            game_name: core
+                .game(game)
+                .ok()
+                .flatten()
+                .map(|t| t.game.name)
+                .unwrap_or_else(|| format!("Game {}", game.0)),
+        },
         CoreEvent::SyncChanged { game } => AppEvent::SyncChanged {
             game_id: game.map(|g| g.0),
         },
@@ -371,6 +386,7 @@ impl CoreBackend {
             PairPoll::Denied => PairState::Denied,
             PairPoll::Expired => PairState::Expired,
             PairPoll::Failed { message } => PairState::Failed { message },
+            PairPoll::Cancelled => PairState::Cancelled,
         })
     }
 

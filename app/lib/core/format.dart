@@ -15,6 +15,20 @@ String formatBytesInt(int bytes) {
   return '${value.toStringAsFixed(digits)} ${units[unit]}';
 }
 
+/// A download's speed: "3.2 MB/s".
+String formatRate(BigInt bytesPerSec) => '${formatBytes(bytesPerSec)}/s';
+
+/// A download's time left: "Less than a minute", "12 min", "1 h 05 min".
+String formatTimeLeft(BigInt seconds) {
+  final s = seconds.toInt();
+  if (s < 60) return 'Less than a minute';
+  final minutes = (s / 60).ceil();
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  if (h == 0) return '$m min';
+  return '$h h ${m.toString().padLeft(2, '0')} min';
+}
+
 /// "1 h 05 min", "42 min", "Not played yet".
 String formatPlaytime(int? minutes) {
   if (minutes == null) return 'Unknown';
@@ -61,6 +75,15 @@ String formatRelative(String? iso, {DateTime? now}) {
   if (days == 1) return 'Yesterday';
   if (days < 7) return '$days days ago';
   return '${t.day} ${_months[t.month - 1]} ${t.year}';
+}
+
+/// [formatRelative] inside a sentence: "today", "3 days ago", "on 11 Nov
+/// 2026" ("Played today", "Installed on 11 Nov 2026").
+String formatWhen(String? iso, {DateTime? now}) {
+  final r = formatRelative(iso, now: now);
+  if (r == 'Today' || r == 'Yesterday' || r == 'Never') return r.toLowerCase();
+  if (r.endsWith(' ago')) return r;
+  return 'on $r';
 }
 
 String formatClock(DateTime t) => '${_two(t.hour)}:${_two(t.minute)}';

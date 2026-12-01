@@ -4,19 +4,29 @@ import 'package:rommdeck/core/bridge.dart';
 import 'package:rommdeck/core/platform_services.dart';
 
 import 'fake_appearance.dart';
+import 'fake_downloads.dart';
+import 'fake_game.dart';
+import 'fake_setup.dart';
 import 'fake_shell.dart';
 
 /// An in-memory stand-in for the Rust core, shaped like the demo backend:
 /// pairing approves on the third poll and "Harbor Lights" has a save conflict.
-class FakeBridge with FakeAppearance, FakeShell implements RommBridge {
-  FakeBridge({this.paired = true, this.approveOnPoll = 3, this.pollScript});
+class FakeBridge
+    with FakeAppearance, FakeShell, FakeGame, FakeSetup, FakeDownloads
+    implements RommBridge {
+  /// An unpaired fake is a fresh install: the wizard has not finished.
+  FakeBridge({this.paired = true, this.approveOnPoll = 3, this.pollScript}) {
+    onboardingDone = paired;
+  }
 
+  @override
   bool paired;
   final int approveOnPoll;
 
   /// When set, pairPoll answers from this list in order (repeating the last).
   final List<PairState>? pollScript;
   int polls = 0;
+  @override
   final List<String> calls = [];
   final StreamController<AppEvent> eventsController =
       StreamController<AppEvent>.broadcast();
@@ -47,6 +57,7 @@ class FakeBridge with FakeAppearance, FakeShell implements RommBridge {
     lastPlayed: lastPlayed,
   );
 
+  @override
   final List<GameTile> games = [
     tile(
       100,
@@ -228,6 +239,7 @@ class FakeBridge with FakeAppearance, FakeShell implements RommBridge {
   }
 
   /// The games [query] lists, in its order.
+  @override
   List<GameTile> select(LibraryQuery query) {
     final items = games
         .where(
@@ -468,20 +480,8 @@ class FakeBridge with FakeAppearance, FakeShell implements RommBridge {
   Future<void> downloadGame(int gameId, {required bool playWhenReady}) async =>
       calls.add('downloadGame $gameId $playWhenReady');
 
-  @override
-  Future<List<DownloadItem>> downloads() async => const [];
-
-  @override
-  Future<void> downloadPause(int gameId) async {}
-
-  @override
-  Future<void> downloadResume(int gameId) async {}
-
-  @override
-  Future<void> downloadCancel(int gameId) async {}
-
-  @override
-  Future<void> uninstallGame(int gameId) async {}
+  // downloads, pause, resume, cancel, uninstall, reorder and storage:
+  // FakeDownloads.
 
   @override
   Future<PlayOutcome> playGame(int gameId, {bool skipSync = false}) async {
@@ -510,14 +510,29 @@ class FakeBridge with FakeAppearance, FakeShell implements RommBridge {
   Future<List<ConflictInfo>> pendingConflicts() async => const [];
 
   @override
-  Future<SettingsModel> settings() async =>
-      const SettingsModel(libraryRoots: [], emulators: [], statesMode: 'all');
+  Future<SettingsModel> settings() async => SettingsModel(
+    serverUrl: paired ? 'https://romm.example' : null,
+    username: paired ? 'player1' : null,
+    deviceName: deviceName,
+    libraryRoots: roots,
+    emulators: emulators,
+    statesMode: 'all',
+  );
+
+  /// What Settings and the Emulators step list (none unless a test
+  /// adds some).
+  List<EmulatorInfo> emulators = const [];
 
   @override
-  Future<void> addLibraryRoot(String path) async {}
+  Future<void> addLibraryRoot(String path) async {
+    calls.add('addLibraryRoot $path');
+  }
 
   @override
-  Future<List<EmulatorInfo>> rescanEmulators() async => const [];
+  Future<List<EmulatorInfo>> rescanEmulators() async {
+    calls.add('rescanEmulators');
+    return emulators;
+  }
 
   @override
   Future<void> setEmulatorLocation(String emulatorId, String location) async {

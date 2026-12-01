@@ -20,7 +20,8 @@ Future<void> _submitServer(WidgetTester tester, String url) async {
 
 void main() {
   testWidgets(
-    'pairs with a QR code: check, start, poll until approved, then Home',
+    'pairs with a QR code: check, start, poll until approved, then the '
+    'library step',
     (tester) async {
       final bridge = FakeBridge(paired: false);
       final container = await pumpApp(tester, bridge);
@@ -51,8 +52,12 @@ void main() {
       await settle(tester);
 
       expect(container.read(statusProvider).paired, isTrue);
-      expect(find.text('RECENTLY PLAYED'), findsOneWidget); // Home's widget
       expect(find.text('Connected to RomM as player1'), findsOneWidget);
+      // A first run goes on to the library folder (not Home yet).
+      expect(find.text('Where should games go?'), findsOneWidget);
+      expect(find.text('RECENTLY PLAYED'), findsNothing);
+      // Approval is not a cancel.
+      expect(bridge.calls, isNot(contains('pairCancel')));
     },
   );
 
@@ -88,6 +93,45 @@ void main() {
     expect(find.text('Get a new code'), findsWidgets);
   });
 
+  testWidgets('Cancel stops polling in the core and goes back to the address', (
+    tester,
+  ) async {
+    final bridge = FakeBridge(
+      paired: false,
+      pollScript: const [PairState.pending()],
+    );
+    await pumpApp(tester, bridge);
+    await _toServerStep(tester);
+    await _submitServer(tester, 'https://romm.example');
+    await settle(tester, const Duration(milliseconds: 2100));
+    expect(bridge.polls, 1);
+
+    await tapText(tester, 'Cancel');
+    expect(bridge.calls, contains('pairCancel'));
+    expect(find.text('Your RomM server'), findsOneWidget);
+    // No poll after the cancel.
+    await settle(tester, const Duration(seconds: 5));
+    expect(bridge.polls, 1);
+  });
+
+  testWidgets('Back (B) on the code cancels the pairing too', (tester) async {
+    final bridge = FakeBridge(
+      paired: false,
+      pollScript: const [PairState.pending()],
+    );
+    await pumpApp(tester, bridge);
+    await _toServerStep(tester);
+    await _submitServer(tester, 'https://romm.example');
+    expect(find.text('RDCK-2026'), findsOneWidget);
+    // The hint says what Back does here.
+    expect(find.text('Cancel'), findsWidgets);
+    await press(tester, LogicalKeyboardKey.escape);
+    expect(bridge.calls, contains('pairCancel'));
+    expect(find.text('Your RomM server'), findsOneWidget);
+    await settle(tester, const Duration(seconds: 3));
+    expect(bridge.polls, 0);
+  });
+
   testWidgets('"Use a token instead" pairs with a pasted token', (
     tester,
   ) async {
@@ -101,32 +145,26 @@ void main() {
 
     await tapText(tester, 'Use a token instead');
     expect(find.text('Use a token'), findsOneWidget);
+    // Leaving the code stops it.
+    expect(bridge.calls, contains('pairCancel'));
     await tester.enterText(find.byType(TextField), 'rmm_secret');
     await tapText(tester, 'Connect');
 
     expect(container.read(statusProvider).paired, isTrue);
-    expect(find.text('RECENTLY PLAYED'), findsOneWidget); // Home's widget
+    expect(find.text('Where should games go?'), findsOneWidget);
   });
 
-  testWidgets('on Android, asks for all-files access before pairing', (
+  testWidgets('pairing again after signing out goes straight to Home', (
     tester,
   ) async {
-    final bridge = FakeBridge(
-      paired: false,
-      pollScript: const [PairState.pending()],
-    );
-    final platform = FakePlatformServices(access: false);
-    await pumpApp(tester, bridge, platform: platform);
+    final bridge = FakeBridge(paired: false, approveOnPoll: 1)
+      // The wizard finished on an earlier run.
+      ..onboardingDone = true;
+    await pumpApp(tester, bridge);
     await _toServerStep(tester);
     await _submitServer(tester, 'https://romm.example');
-
-    expect(find.text('Allow access to your games folder'), findsOneWidget);
-    expect(bridge.calls.any((c) => c.startsWith('pairStart')), isFalse);
-
-    await tapText(tester, 'Allow access');
-    expect(platform.requests, 1);
-    expect(bridge.calls.any((c) => c.startsWith('pairStart')), isTrue);
-    expect(find.text('RDCK-2026'), findsOneWidget);
+    await settle(tester, const Duration(milliseconds: 2500));
+    expect(find.text('RECENTLY PLAYED'), findsOneWidget); // Home's widget
   });
 
   testWidgets('onboarding works from the keyboard alone', (tester) async {
@@ -143,10 +181,12 @@ void main() {
     await tester.enterText(find.byType(TextField), 'https://romm.example');
     await tester.pump();
     await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.arrowRight);
     await press(tester, LogicalKeyboardKey.enter);
     expect(bridge.calls, contains('pairStart https://romm.example'));
-    // Back returns to the server step.
+    // Back returns to the server step (and cancels the code).
     await press(tester, LogicalKeyboardKey.escape);
     expect(find.text('Your RomM server'), findsOneWidget);
+    expect(bridge.calls, contains('pairCancel'));
   });
 }

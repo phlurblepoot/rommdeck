@@ -142,7 +142,7 @@ pub struct GameQuery {
     pub reverse: bool,
 }
 
-const GAME_COLUMNS: &str = "
+pub(crate) const GAME_COLUMNS: &str = "
     g.id, g.platform_id, COALESCE(p.slug, ''), COALESCE(NULLIF(p.display_name, ''), p.name, ''),
     g.name, g.fs_name,
     COALESCE(NULLIF(g.cover_small, ''), NULLIF(g.cover_url, '')),
@@ -159,30 +159,30 @@ const GAME_COLUMNS: &str = "
     CAST(strftime('%Y', g.release_date / 1000, 'unixepoch') AS INTEGER),
     g.fs_size_bytes, g.has_multiple_files";
 
-const GAME_FROM: &str = "
+pub(crate) const GAME_FROM: &str = "
     FROM game g
     LEFT JOIN platform p ON p.server_id = g.server_id AND p.id = g.platform_id
     LEFT JOIN install i ON i.server_id = g.server_id AND i.game_id = g.id
     LEFT JOIN game_user gu ON gu.server_id = g.server_id AND gu.game_id = g.id";
 
 /// Games the lists show.
-const VISIBLE: &str = "g.missing_from_fs = 0 AND COALESCE(gu.hidden, 0) = 0
+pub(crate) const VISIBLE: &str = "g.missing_from_fs = 0 AND COALESCE(gu.hidden, 0) = 0
     AND (g.removed_at IS NULL OR i.state = 'orphaned')";
 
-const FAVORITE: &str = "EXISTS (SELECT 1 FROM collection_game cg JOIN collection c
+pub(crate) const FAVORITE: &str = "EXISTS (SELECT 1 FROM collection_game cg JOIN collection c
       ON c.server_id = cg.server_id AND c.kind = cg.kind AND c.id = cg.collection_id
     WHERE cg.server_id = g.server_id AND cg.game_id = g.id AND OWN_FAVORITES)";
 
 /// The `last_played` column of [`GAME_COLUMNS`] (12th).
-const LAST_PLAYED: &str = "CASE WHEN gu.last_played IS NULL THEN i.last_played_local
+pub(crate) const LAST_PLAYED: &str = "CASE WHEN gu.last_played IS NULL THEN i.last_played_local
          WHEN i.last_played_local IS NULL OR gu.last_played >= i.last_played_local THEN gu.last_played
          ELSE i.last_played_local END";
 
-fn sql(s: &str) -> String {
+pub(crate) fn sql(s: &str) -> String {
     s.replace("OWN_FAVORITES", OWN_FAVORITES)
 }
 
-fn game_row(r: &Row<'_>) -> rusqlite::Result<GameRow> {
+pub(crate) fn game_row(r: &Row<'_>) -> rusqlite::Result<GameRow> {
     let state: Option<String> = r.get(8)?;
     Ok(GameRow {
         id: r.get(0)?,
@@ -239,7 +239,7 @@ pub fn platforms(conn: &Connection, server: ServerId) -> anyhow::Result<Vec<Plat
 
 /// The `WHERE` clause and arguments that pick the games `q` lists (the
 /// server is `?1`).
-fn filter(server: ServerId, q: &GameQuery) -> (String, Vec<Value>) {
+pub(crate) fn filter(server: ServerId, q: &GameQuery) -> (String, Vec<Value>) {
     let mut conds = vec![format!("g.server_id = ?1 AND {VISIBLE}")];
     let mut args: Vec<Value> = vec![Value::Integer(server.0)];
     fn push(args: &mut Vec<Value>, v: Value) -> usize {

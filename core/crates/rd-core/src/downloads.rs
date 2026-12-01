@@ -1,11 +1,11 @@
 //! Installing games (design 02 §2.6): queueing downloads with the install
-//! policy of the game's player, the queue's events, "Download and play",
-//! and uninstalling.
+//! policy of the game's player, reordering the queue, the queue's events,
+//! "Download and play", and uninstalling.
 
 use std::sync::{Arc, Weak};
 
 use rd_download::{DownloadEvent, EnqueueOptions, InstallPolicy};
-use rd_library::{install, roots};
+use rd_library::install;
 use rd_model::{GameId, InstallState};
 use tokio::sync::mpsc;
 
@@ -58,11 +58,9 @@ pub fn download_game(s: &Arc<Shared>, game: GameId, play_when_ready: bool) -> Re
         return Ok(());
     }
     let policy = install_policy(s, &a, &info)?;
-    let root = s.with_db(|c| {
-        let usable = |p: &std::path::Path| crate::platform::readable_by_emulators(s.os, p);
-        roots::ensure_default(c, &s.paths.default_library_dir, &usable)
-            .map_err(CoreError::from_anyhow)
-    })?;
+    // The folder the user picked (onboarding or Settings), else the default.
+    let root =
+        s.with_db(|c| crate::onboarding::install_root(c, s.os, &s.paths.default_library_dir))?;
     a.downloads
         .enqueue_game(
             game,
@@ -78,7 +76,8 @@ pub fn download_game(s: &Arc<Shared>, game: GameId, play_when_ready: bool) -> Re
     Ok(())
 }
 
-/// The queue: running first, then queued, paused and failed games.
+/// The queue: running first, then the waiting games (queued and paused,
+/// in their order), then failed ones.
 pub fn downloads(s: &Shared) -> Result<Vec<DownloadView>> {
     let a = s.require_account()?;
     let queue = a.downloads.queue().map_err(CoreError::from_anyhow)?;
@@ -99,6 +98,24 @@ pub fn pause(s: &Shared, game: GameId) -> Result<()> {
 pub fn resume(s: &Shared, game: GameId) -> Result<()> {
     let a = s.require_account()?;
     a.downloads.resume(game).map_err(CoreError::from_anyhow)
+}
+
+/// Move a waiting (queued or paused) download to position `to` among the
+/// waiting ones, 0 being the next to start (`rd_download::order`).
+pub fn move_in_queue(s: &Shared, game: GameId, to: usize) -> Result<()> {
+    let a = s.require_account()?;
+    let moved = a
+        .downloads
+        .move_in_queue(game, to)
+        .map_err(CoreError::from_anyhow)?;
+    if !moved {
+        return Err(CoreError::Invalid(
+            "only a waiting download can be moved".into(),
+        ));
+    }
+    tracing::info!(game = game.0, to, "download moved in the queue");
+    s.events.emit(CoreEvent::InstallChanged { game });
+    Ok(())
 }
 
 pub fn cancel(s: &Shared, game: GameId) -> Result<()> {
@@ -155,10 +172,16 @@ pub(crate) async fn forward_events(
                 game_id,
                 received,
                 total,
+                bytes_per_sec,
             } => s.events.emit(CoreEvent::DownloadProgress {
                 game: GameId(game_id),
                 received,
                 total,
+                bytes_per_sec,
+                eta_secs: rd_download::order::eta_secs(
+                    total.saturating_sub(received),
+                    bytes_per_sec,
+                ),
             }),
             DownloadEvent::StateChanged { game_id, .. } => {
                 s.events.emit(CoreEvent::InstallChanged {
@@ -170,6 +193,9 @@ pub(crate) async fn forward_events(
                 play_when_ready,
             } => {
                 tracing::info!(game = game_id, "installed");
+                s.events.emit(CoreEvent::DownloadFinished {
+                    game: GameId(game_id),
+                });
                 if play_when_ready {
                     spawn_play(&s, GameId(game_id));
                 }

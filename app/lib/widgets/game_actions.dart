@@ -38,20 +38,26 @@ class GameActions {
   void _toast(NoticeLevel level, String message) =>
       _container.read(toastProvider.notifier).show(level, message);
 
-  Future<void> play(GameTile tile) async {
+  /// [onLaunched] runs when the emulator has started (the game page's
+  /// launch animation).
+  Future<void> play(GameTile tile, {VoidCallback? onLaunched}) async {
     try {
       final outcome = await _bridge.playGame(tile.id);
-      await _handle(tile, outcome);
+      await _handle(tile, outcome, onLaunched: onLaunched);
     } catch (e) {
       _toast(NoticeLevel.error, 'Could not start ${tile.name}: $e');
     }
   }
 
-  Future<void> _handle(GameTile tile, PlayOutcome outcome) async {
+  Future<void> _handle(
+    GameTile tile,
+    PlayOutcome outcome, {
+    VoidCallback? onLaunched,
+  }) async {
     if (!_navigator.mounted) return;
     switch (outcome) {
       case PlayOutcome_Launched():
-        break;
+        onLaunched?.call();
       case PlayOutcome_NeedsDownload():
         final ok = await confirmDialog(
           _context,
@@ -98,7 +104,7 @@ class GameActions {
           ),
         );
       case PlayOutcome_Conflict(:final conflict):
-        await resolve(conflict, tile: tile);
+        await resolve(conflict, tile: tile, onLaunched: onLaunched);
       case PlayOutcome_Error(:final message):
         _toast(NoticeLevel.error, message);
     }
@@ -107,7 +113,11 @@ class GameActions {
   /// Shows the conflict prompt and sends the answer to the core. Only a
   /// conflict that stopped a launch starts the game afterwards; one found
   /// at session end (or in the background) is just answered.
-  Future<void> resolve(ConflictInfo conflict, {GameTile? tile}) async {
+  Future<void> resolve(
+    ConflictInfo conflict, {
+    GameTile? tile,
+    VoidCallback? onLaunched,
+  }) async {
     if (!_navigator.mounted) return;
     final choice = await showConflictDialog(_context, conflict);
     if (choice == null) return;
@@ -121,7 +131,7 @@ class GameActions {
       final outcome = await _bridge.resolveConflict(conflict.id, choice);
       _container.invalidate(pendingConflictsProvider);
       _container.invalidate(gameDetailProvider(conflict.gameId));
-      if (tile != null) await _handle(tile, outcome);
+      if (tile != null) await _handle(tile, outcome, onLaunched: onLaunched);
     } catch (e) {
       _toast(NoticeLevel.error, 'Could not resolve the conflict: $e');
     }
@@ -194,6 +204,7 @@ class GameActions {
     GameTile tile, {
     bool onGamePage = false,
     List<GameMenuItem> extra = const [],
+    VoidCallback? onPlay,
   }) async {
     final install = tile.install;
     final installed =
@@ -241,7 +252,7 @@ class GameActions {
                   'play',
                   'Play',
                   RdIcons.play,
-                  () => play(tile),
+                  onPlay ?? () => play(tile),
                   autofocus: true,
                 )
               else if (!downloading && !paused)

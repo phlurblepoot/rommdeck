@@ -21,13 +21,25 @@ sealed class AppEvent with _$AppEvent {
   const factory AppEvent.libraryChanged() = AppEvent_LibraryChanged;
   const factory AppEvent.statusChanged({required AppStatus status}) =
       AppEvent_StatusChanged;
+
+  /// Bytes received of a download, with its smoothed speed and the time
+  /// left once they are known.
   const factory AppEvent.downloadProgress({
     required PlatformInt64 gameId,
     required BigInt received,
     required BigInt total,
+    BigInt? bytesPerSec,
+    BigInt? etaSecs,
   }) = AppEvent_DownloadProgress;
   const factory AppEvent.installChanged({required PlatformInt64 gameId}) =
       AppEvent_InstallChanged;
+
+  /// A download finished: the game is installed (after its
+  /// `InstallChanged`). The UI says so and plays `download_done`.
+  const factory AppEvent.downloadFinished({
+    required PlatformInt64 gameId,
+    required String gameName,
+  }) = AppEvent_DownloadFinished;
   const factory AppEvent.syncChanged({PlatformInt64? gameId}) =
       AppEvent_SyncChanged;
   const factory AppEvent.conflictDetected({required ConflictInfo conflict}) =
@@ -210,12 +222,20 @@ class DownloadItem {
   final String state;
   final String? error;
 
+  /// The smoothed speed of a running download, once known.
+  final BigInt? bytesPerSec;
+
+  /// Seconds left at that speed.
+  final BigInt? etaSecs;
+
   const DownloadItem({
     required this.game,
     required this.received,
     required this.total,
     required this.state,
     this.error,
+    this.bytesPerSec,
+    this.etaSecs,
   });
 
   @override
@@ -224,7 +244,9 @@ class DownloadItem {
       received.hashCode ^
       total.hashCode ^
       state.hashCode ^
-      error.hashCode;
+      error.hashCode ^
+      bytesPerSec.hashCode ^
+      etaSecs.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -235,7 +257,9 @@ class DownloadItem {
           received == other.received &&
           total == other.total &&
           state == other.state &&
-          error == other.error;
+          error == other.error &&
+          bytesPerSec == other.bytesPerSec &&
+          etaSecs == other.etaSecs;
 }
 
 class EmulatorInfo {
@@ -583,6 +607,10 @@ sealed class PairState with _$PairState {
   const factory PairState.denied() = PairState_Denied;
   const factory PairState.expired() = PairState_Expired;
   const factory PairState.failed({required String message}) = PairState_Failed;
+
+  /// `pair_cancel` stopped the pairing while this poll ran; its answer
+  /// was dropped.
+  const factory PairState.cancelled() = PairState_Cancelled;
 }
 
 class PairingCode {

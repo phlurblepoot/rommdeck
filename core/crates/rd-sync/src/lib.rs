@@ -15,6 +15,8 @@
 //! * [`decision`]: the pure §3.10 decision and the 5.4 cross-check.
 //! * [`engine`]: per-game lock, pre-launch, session end, reconcile, conflicts.
 //! * [`play`]: play-session recording and upload.
+//! * [`history`]: the save history's retention, restore, pin and export
+//!   decisions.
 
 pub mod clock;
 pub mod conflict;
@@ -23,6 +25,7 @@ pub mod engine;
 pub mod error;
 pub mod fake;
 pub mod hash;
+pub mod history;
 pub mod ledger;
 pub mod locator;
 pub mod pending;
@@ -33,8 +36,9 @@ pub mod vault;
 pub mod writer;
 
 pub use engine::{
-    Budget, ConflictPrompt, DiskOutcome, GameReport, PreLaunch, Resolution, SessionEnd, StatesMode,
-    SyncConfig, SyncEngine, SyncStatus, Transfer, UnknownDiskPolicy,
+    Budget, ConflictPrompt, DiskOutcome, GameReport, HistoryEntry, HistoryView, PinOutcome,
+    PreLaunch, Resolution, RestoreOutcome, SessionEnd, StatesMode, SyncConfig, SyncEngine,
+    SyncStatus, Transfer, UnknownDiskPolicy,
 };
 pub use error::{Result, SyncError};
 pub use locator::{Located, SaveLocator, SaveTarget};

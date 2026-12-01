@@ -1,16 +1,48 @@
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
+    show Int64List;
+
 import '../src/rust/api/app.dart' as core;
+import '../src/rust/api/downloads.dart' as dl;
+import '../src/rust/api/downloads.dart';
+import '../src/rust/api/game.dart' as game;
+import '../src/rust/api/game.dart';
 import '../src/rust/api/home.dart' as home;
 import '../src/rust/api/home.dart';
 import '../src/rust/api/library.dart' as shelves;
 import '../src/rust/api/library.dart';
+import '../src/rust/api/search.dart' as finder;
+import '../src/rust/api/search.dart';
+import '../src/rust/api/setup.dart' as setup;
+import '../src/rust/api/setup.dart';
 import '../src/rust/api/shell.dart' as shell;
 import '../src/rust/api/shell.dart';
 import '../src/rust/api/theme.dart' as theme;
 import '../src/rust/api/theme.dart';
 import '../src/rust/api/types.dart';
 
+export '../src/rust/api/downloads.dart';
+export '../src/rust/api/game.dart';
 export '../src/rust/api/home.dart';
 export '../src/rust/api/library.dart';
+export '../src/rust/api/search.dart'
+    show SearchFilters, SearchMatch, SearchResults;
+export '../src/rust/api/setup.dart'
+    show
+        FirstSyncStatus,
+        OnboardingStatus,
+        OnboardingStep,
+        RenameResult,
+        RetroArchCheckInfo,
+        RetroArchSaveStatus,
+        RetroArchSaveStatus_Confirmed,
+        RetroArchSaveStatus_NotInstalled,
+        RetroArchSaveStatus_NotNeeded,
+        RetroArchSaveStatus_Private,
+        RetroArchSaveStatus_Shared,
+        RetroArchSaveStatus_Unknown,
+        RetroArchSaveStatus_Unreadable,
+        RootCheckInfo,
+        RootProblemKind;
 export '../src/rust/api/shell.dart';
 export '../src/rust/api/theme.dart';
 export '../src/rust/api/types.dart';
@@ -36,6 +68,34 @@ abstract interface class RommBridge {
   Future<LibraryPage> libraryPage(LibraryQuery query, int offset, int limit);
   Future<GameDetail> gameDetail(int gameId);
   Future<void> setFavorite(int gameId, bool favorite);
+
+  // ---------- The game page (design 05 §5.4) ----------
+
+  /// The Info tab's facts and the header's play times (here and RomM's
+  /// total). Read after [gameDetail], which asks the server once per run.
+  Future<GameFacts> gameFacts(int gameId);
+
+  /// The Saves tab: every slot's versions with what the vault keeps them
+  /// for and whether they can be restored, and open conflicts.
+  Future<SaveHistory> saveHistory(int gameId);
+
+  /// Restore a version: it becomes the current save and syncs as a change
+  /// made here; the replaced save stays in the history.
+  Future<RestoreSaveResult> restoreSave(int versionId);
+
+  /// Pin (kept whatever the retention) or unpin a version.
+  Future<PinSaveResult> pinSave(int versionId, {required bool pinned});
+
+  /// Copies a version into [destDir]; returns the file's path.
+  Future<String> exportSave(int versionId, String destDir);
+
+  /// This device's sessions, totals and the last [weeks] weeks' minutes,
+  /// in the time zone [utcOffsetMinutes] says.
+  Future<GameActivity> gameActivity(
+    int gameId, {
+    required int utcOffsetMinutes,
+    int weeks = 12,
+  });
 
   // ---------- Library pages (design 05 §5.3) ----------
 
@@ -66,6 +126,21 @@ abstract interface class RommBridge {
   Future<void> downloadResume(int gameId);
   Future<void> downloadCancel(int gameId);
   Future<void> uninstallGame(int gameId);
+
+  // ---------- The Downloads page (design 05 §5.5) ----------
+
+  /// Moves a waiting download to [position] among the waiting ones (0
+  /// starts next); returns the queue afterwards.
+  Future<List<DownloadItem>> downloadMove(int gameId, int position);
+
+  /// Installed games by library folder, with sizes and free space.
+  Future<StorageOverview> storageOverview();
+
+  /// "Free up space": installs, the one untouched longest first.
+  Future<List<InstalledGame>> freeUpCandidates();
+
+  /// Uninstalls several games; says what was freed.
+  Future<UninstallReport> uninstallGames(List<int> gameIds);
 
   Future<PlayOutcome> playGame(int gameId, {bool skipSync = false});
   Future<PlayOutcome> resolveConflict(int conflictId, ConflictChoiceDto choice);
@@ -173,6 +248,64 @@ abstract interface class RommBridge {
     HomeSizeClass sizeClass, {
     String? search,
   });
+
+  // ---------- Search (design 05 §5.5) ----------
+
+  /// Ranked games (paged), plus matching platforms and collections on the
+  /// first page. Empty text gives nothing.
+  Future<SearchResults> search(
+    String text,
+    SearchFilters filters, {
+    int offset = 0,
+    int limit = 48,
+  });
+
+  /// Recent searches, newest first (the keyboard's suggestions row).
+  Future<List<String>> searchRecent();
+
+  /// Remember a search that was used; returns the recent searches.
+  Future<List<String>> searchRemember(String text);
+  Future<void> searchClearRecent();
+
+  // ---------- Onboarding and setup (design 05 §5.5, 02 §2.3, §2.5) ----------
+
+  /// The wizard's steps, in order (synchronous). Displays waits for M3.
+  List<OnboardingStep> onboardingSteps();
+
+  /// Where onboarding opens at start-up (null for Home), and whether it
+  /// has finished once (pairing again then goes straight to Home).
+  Future<OnboardingStatus> onboardingStatus();
+
+  /// The wizard reached Home.
+  Future<void> onboardingFinish();
+
+  /// The first library sync's progress (the First sync step).
+  Future<FirstSyncStatus> firstSyncStatus();
+
+  /// Stops the pairing in progress; a late answer is dropped.
+  Future<bool> pairCancel();
+
+  /// The folder onboarding proposes (the OS default, or the one in use).
+  Future<RootCheckInfo> libraryRootProposal({bool? allFilesAccess});
+
+  /// Is [path] usable for games: writable, readable by emulators, space.
+  Future<RootCheckInfo> checkLibraryRoot(String path, {bool? allFilesAccess});
+
+  /// Use [path] for new downloads (created, added, made the default).
+  Future<RootCheckInfo> useLibraryRoot(String path, {bool? allFilesAccess});
+
+  /// The library folder new downloads go to.
+  Future<int?> defaultLibraryRoot();
+  Future<void> setDefaultLibraryRoot(int rootId);
+
+  /// Android: where RetroArch keeps saves (proposal P11).
+  Future<RetroArchCheckInfo> retroarchCheck();
+
+  /// Android: the user moved RetroArch's saves to the suggested folder.
+  Future<RetroArchCheckInfo> retroarchConfirmSaves();
+
+  /// Renames this device here and in RomM.
+  Future<RenameResult> renameDevice(String name);
 }
 
 /// The real bridge: forwards to the generated flutter_rust_bridge functions.
@@ -224,6 +357,36 @@ class RustBridge implements RommBridge {
       core.setFavorite(gameId: gameId, favorite: favorite);
 
   @override
+  Future<GameFacts> gameFacts(int gameId) => game.gameFacts(gameId: gameId);
+
+  @override
+  Future<SaveHistory> saveHistory(int gameId) =>
+      game.saveHistory(gameId: gameId);
+
+  @override
+  Future<RestoreSaveResult> restoreSave(int versionId) =>
+      game.restoreSave(versionId: versionId);
+
+  @override
+  Future<PinSaveResult> pinSave(int versionId, {required bool pinned}) =>
+      game.pinSave(versionId: versionId, pinned: pinned);
+
+  @override
+  Future<String> exportSave(int versionId, String destDir) =>
+      game.exportSave(versionId: versionId, destDir: destDir);
+
+  @override
+  Future<GameActivity> gameActivity(
+    int gameId, {
+    required int utcOffsetMinutes,
+    int weeks = 12,
+  }) => game.gameActivity(
+    gameId: gameId,
+    utcOffsetMinutes: utcOffsetMinutes,
+    weeks: weeks,
+  );
+
+  @override
   Future<LibraryFolders> libraryFolders() => shelves.libraryFolders();
 
   @override
@@ -269,6 +432,20 @@ class RustBridge implements RommBridge {
 
   @override
   Future<void> uninstallGame(int gameId) => core.uninstallGame(gameId: gameId);
+
+  @override
+  Future<List<DownloadItem>> downloadMove(int gameId, int position) =>
+      dl.downloadMove(gameId: gameId, position: position);
+
+  @override
+  Future<StorageOverview> storageOverview() => dl.storageOverview();
+
+  @override
+  Future<List<InstalledGame>> freeUpCandidates() => dl.freeUpCandidates();
+
+  @override
+  Future<UninstallReport> uninstallGames(List<int> gameIds) =>
+      dl.uninstallGames(gameIds: Int64List.fromList(gameIds));
 
   @override
   Future<PlayOutcome> playGame(int gameId, {bool skipSync = false}) =>
@@ -408,4 +585,68 @@ class RustBridge implements RommBridge {
     HomeSizeClass sizeClass, {
     String? search,
   }) => home.homeAddOptions(sizeClass: sizeClass, search: search);
+
+  @override
+  Future<SearchResults> search(
+    String text,
+    SearchFilters filters, {
+    int offset = 0,
+    int limit = 48,
+  }) =>
+      finder.search(text: text, filters: filters, offset: offset, limit: limit);
+
+  @override
+  Future<List<String>> searchRecent() => finder.searchRecent();
+
+  @override
+  Future<List<String>> searchRemember(String text) =>
+      finder.searchRemember(text: text);
+
+  @override
+  Future<void> searchClearRecent() => finder.searchClearRecent();
+
+  @override
+  List<OnboardingStep> onboardingSteps() => setup.onboardingSteps();
+
+  @override
+  Future<OnboardingStatus> onboardingStatus() => setup.onboardingStatus();
+
+  @override
+  Future<void> onboardingFinish() => setup.onboardingFinish();
+
+  @override
+  Future<FirstSyncStatus> firstSyncStatus() => setup.firstSyncStatus();
+
+  @override
+  Future<bool> pairCancel() => setup.pairCancel();
+
+  @override
+  Future<RootCheckInfo> libraryRootProposal({bool? allFilesAccess}) =>
+      setup.libraryRootProposal(allFilesAccess: allFilesAccess);
+
+  @override
+  Future<RootCheckInfo> checkLibraryRoot(String path, {bool? allFilesAccess}) =>
+      setup.checkLibraryRoot(path: path, allFilesAccess: allFilesAccess);
+
+  @override
+  Future<RootCheckInfo> useLibraryRoot(String path, {bool? allFilesAccess}) =>
+      setup.useLibraryRoot(path: path, allFilesAccess: allFilesAccess);
+
+  @override
+  Future<int?> defaultLibraryRoot() => setup.defaultLibraryRoot();
+
+  @override
+  Future<void> setDefaultLibraryRoot(int rootId) =>
+      setup.setDefaultLibraryRoot(rootId: rootId);
+
+  @override
+  Future<RetroArchCheckInfo> retroarchCheck() => setup.retroarchCheck();
+
+  @override
+  Future<RetroArchCheckInfo> retroarchConfirmSaves() =>
+      setup.retroarchConfirmSaves();
+
+  @override
+  Future<RenameResult> renameDevice(String name) =>
+      setup.renameDevice(name: name);
 }

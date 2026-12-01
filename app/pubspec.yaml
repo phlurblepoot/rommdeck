@@ -51,6 +51,12 @@ dependencies:
   file_selector_windows: ^0.9.3
   file_selector_linux: ^0.9.4
   file_selector_macos: ^0.9.5
+  # UI sounds (design 07 §7.2): SoLoud and miniaudio through FFI, low
+  # latency on Android (AAudio), Windows (WASAPI) and Linux (PulseAudio or
+  # ALSA, loaded at run time). Its native code is built by its build hook;
+  # the Android module adds only a small Java plugin class. Pinned: it
+  # releases often. See NOTICE.md.
+  flutter_soloud: 5.3.0
 
 dev_dependencies:
   flutter_test:
@@ -127,6 +133,8 @@ flutter:
     - assets/icons/mingcute-line/
     - assets/icons/mingcute-fill/
     - assets/icons/carbon/
+    # RommDeck's own UI sounds (CC0), made by app/tool/sounds/make_sounds.py.
+    - assets/sounds/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -158,3 +166,11 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Build hook options (Dart native assets). RommDeck's sounds are WAV, so
+# flutter_soloud is built without the Xiph codecs (Ogg, Opus, Vorbis, FLAC),
+# whose prebuilt libraries its hook would otherwise download.
+hooks:
+  user_defines:
+    flutter_soloud:
+      no_xiph_libs: true

@@ -19,6 +19,7 @@ use rd_model::{GameId, Lineage, SaveSource, SaveVersionId, ServerId};
 use crate::clock::{db_time, parse_db_time};
 use crate::error::{Result, SyncError};
 use crate::hash;
+use crate::history::{Retention, RetentionFacts, retention};
 use crate::unit::UnitBytes;
 
 /// One save line: (game, slot, lineage) on one server.
@@ -276,19 +277,19 @@ impl Vault {
         keep: usize,
     ) -> Result<Vec<SaveVersionId>> {
         let all = history(conn, line)?; // newest first
-        let in_conflict: Vec<i64> = {
-            let mut stmt = conn.prepare(
-                "SELECT local_version_id FROM pending_conflict
-                 WHERE resolved_at IS NULL AND local_version_id IS NOT NULL
-                   AND server_id = ?1 AND game_id = ?2",
-            )?;
-            stmt.query_map(params![line.server_id.0, line.game_id.0], |r| r.get(0))?
-                .collect::<rusqlite::Result<_>>()?
-        };
+        let in_conflict: Vec<i64> = open_conflict_versions(conn, line.server_id, line.game_id)?
+            .into_iter()
+            .map(|id| id.0)
+            .collect();
+        let facts: Vec<RetentionFacts> = all
+            .iter()
+            .map(|v| RetentionFacts::of(v, in_conflict.contains(&v.id.0)))
+            .collect();
         let doomed: Vec<&SaveVersion> = all
             .iter()
-            .skip(keep)
-            .filter(|v| !v.is_head && !v.dirty && !v.pinned && !in_conflict.contains(&v.id.0))
+            .zip(retention(&facts, keep))
+            .filter(|(_, r)| *r == Retention::Prunable)
+            .map(|(v, _)| v)
             .collect();
         let tx = conn.unchecked_transaction()?;
         for v in &doomed {
@@ -331,6 +332,25 @@ fn clear_head_in(conn: &Connection, line: &LineKey) -> rusqlite::Result<()> {
         ],
     )?;
     Ok(())
+}
+
+/// Versions of a game that an open conflict holds (retention keeps them).
+pub fn open_conflict_versions(
+    conn: &Connection,
+    server_id: ServerId,
+    game_id: GameId,
+) -> Result<Vec<SaveVersionId>> {
+    let mut stmt = conn.prepare(
+        "SELECT local_version_id FROM pending_conflict
+         WHERE resolved_at IS NULL AND local_version_id IS NOT NULL
+           AND server_id = ?1 AND game_id = ?2",
+    )?;
+    let ids = stmt
+        .query_map(params![server_id.0, game_id.0], |r| {
+            Ok(SaveVersionId(r.get(0)?))
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(ids)
 }
 
 /// One version by id.

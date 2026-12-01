@@ -10,7 +10,7 @@ use rd_sync::hash;
 use rd_sync::ledger::ServerKind;
 use rd_sync::pending::PendingReason;
 use rd_sync::server::SnapshotKind;
-use rd_sync::{Resolution, SyncStatus, Transfer};
+use rd_sync::{Resolution, RestoreOutcome, SyncStatus, Transfer};
 
 const ROM_FILE: i64 = 77;
 const V1: &[u8] = b"v1 on the handheld";
@@ -280,4 +280,51 @@ async fn offline_55_server_leaves_the_game_pending() {
         .await;
     assert_eq!(r[0].transfer, Transfer::Uploaded);
     assert_eq!(current_bytes(&w), A2);
+}
+
+#[tokio::test]
+async fn pinning_a_version_pins_its_snapshot_on_the_server() {
+    let w = World::v55();
+    let a = device(&w, "dev-a", "Handheld");
+    a.play(V1).await;
+    let head = a.head().unwrap();
+    let snapshot: i64 = head.server_ref.as_deref().unwrap().parse().unwrap();
+    let pin = a.engine.pin(head.id, true).await.unwrap();
+    assert_eq!((pin.changed, pin.server), (true, Some(true)));
+    assert!(w.server.snapshot_pinned(snapshot));
+    // Offline, the pin still applies here and says the server missed it;
+    // pinning again later sends it again.
+    a.engine.pin(head.id, false).await.unwrap();
+    assert!(!w.server.snapshot_pinned(snapshot));
+    w.server.set_offline(true);
+    let pin = a.engine.pin(head.id, true).await.unwrap();
+    assert_eq!((pin.changed, pin.server), (true, Some(false)));
+    assert!(a.head().unwrap().pinned);
+    w.server.set_offline(false);
+    let pin = a.engine.pin(head.id, true).await.unwrap();
+    assert_eq!((pin.changed, pin.server), (false, Some(true)));
+    assert!(w.server.snapshot_pinned(snapshot));
+}
+
+#[tokio::test]
+async fn restoring_on_55_pushes_a_new_snapshot() {
+    let w = World::v55();
+    let a = device(&w, "dev-a", "Handheld");
+    let b = device(&w, "dev-b", "Desktop");
+    a.play(V1).await;
+    a.play(A2).await;
+    let v1 = a
+        .vault_versions()
+        .into_iter()
+        .find(|v| v.content_hash == rd_sync::hash::md5_hex(V1))
+        .unwrap();
+    let RestoreOutcome::Restored { report, .. } = a.engine.restore_version(v1.id).await.unwrap()
+    else {
+        panic!("expected a restore")
+    };
+    assert_eq!(report.transfer, Transfer::Uploaded, "{report:?}");
+    assert_eq!(current_bytes(&w), V1);
+    let r = b.launch_ok().await;
+    assert_eq!(r.transfer, Transfer::Downloaded);
+    assert_eq!(b.read_save().unwrap(), V1);
 }

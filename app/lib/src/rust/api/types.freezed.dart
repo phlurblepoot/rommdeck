@@ -56,14 +56,15 @@ extension AppEventPatterns on AppEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AppEvent_LibraryChanged value)?  libraryChanged,TResult Function( AppEvent_StatusChanged value)?  statusChanged,TResult Function( AppEvent_DownloadProgress value)?  downloadProgress,TResult Function( AppEvent_InstallChanged value)?  installChanged,TResult Function( AppEvent_SyncChanged value)?  syncChanged,TResult Function( AppEvent_ConflictDetected value)?  conflictDetected,TResult Function( AppEvent_SessionStarted value)?  sessionStarted,TResult Function( AppEvent_SessionEnded value)?  sessionEnded,TResult Function( AppEvent_Notice value)?  notice,TResult Function( AppEvent_Nav value)?  nav,TResult Function( AppEvent_DeviceStatusChanged value)?  deviceStatusChanged,TResult Function( AppEvent_ControllerChanged value)?  controllerChanged,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AppEvent_LibraryChanged value)?  libraryChanged,TResult Function( AppEvent_StatusChanged value)?  statusChanged,TResult Function( AppEvent_DownloadProgress value)?  downloadProgress,TResult Function( AppEvent_InstallChanged value)?  installChanged,TResult Function( AppEvent_DownloadFinished value)?  downloadFinished,TResult Function( AppEvent_SyncChanged value)?  syncChanged,TResult Function( AppEvent_ConflictDetected value)?  conflictDetected,TResult Function( AppEvent_SessionStarted value)?  sessionStarted,TResult Function( AppEvent_SessionEnded value)?  sessionEnded,TResult Function( AppEvent_Notice value)?  notice,TResult Function( AppEvent_Nav value)?  nav,TResult Function( AppEvent_DeviceStatusChanged value)?  deviceStatusChanged,TResult Function( AppEvent_ControllerChanged value)?  controllerChanged,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case AppEvent_LibraryChanged() when libraryChanged != null:
 return libraryChanged(_that);case AppEvent_StatusChanged() when statusChanged != null:
 return statusChanged(_that);case AppEvent_DownloadProgress() when downloadProgress != null:
 return downloadProgress(_that);case AppEvent_InstallChanged() when installChanged != null:
-return installChanged(_that);case AppEvent_SyncChanged() when syncChanged != null:
+return installChanged(_that);case AppEvent_DownloadFinished() when downloadFinished != null:
+return downloadFinished(_that);case AppEvent_SyncChanged() when syncChanged != null:
 return syncChanged(_that);case AppEvent_ConflictDetected() when conflictDetected != null:
 return conflictDetected(_that);case AppEvent_SessionStarted() when sessionStarted != null:
 return sessionStarted(_that);case AppEvent_SessionEnded() when sessionEnded != null:
@@ -89,14 +90,15 @@ return controllerChanged(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AppEvent_LibraryChanged value)  libraryChanged,required TResult Function( AppEvent_StatusChanged value)  statusChanged,required TResult Function( AppEvent_DownloadProgress value)  downloadProgress,required TResult Function( AppEvent_InstallChanged value)  installChanged,required TResult Function( AppEvent_SyncChanged value)  syncChanged,required TResult Function( AppEvent_ConflictDetected value)  conflictDetected,required TResult Function( AppEvent_SessionStarted value)  sessionStarted,required TResult Function( AppEvent_SessionEnded value)  sessionEnded,required TResult Function( AppEvent_Notice value)  notice,required TResult Function( AppEvent_Nav value)  nav,required TResult Function( AppEvent_DeviceStatusChanged value)  deviceStatusChanged,required TResult Function( AppEvent_ControllerChanged value)  controllerChanged,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AppEvent_LibraryChanged value)  libraryChanged,required TResult Function( AppEvent_StatusChanged value)  statusChanged,required TResult Function( AppEvent_DownloadProgress value)  downloadProgress,required TResult Function( AppEvent_InstallChanged value)  installChanged,required TResult Function( AppEvent_DownloadFinished value)  downloadFinished,required TResult Function( AppEvent_SyncChanged value)  syncChanged,required TResult Function( AppEvent_ConflictDetected value)  conflictDetected,required TResult Function( AppEvent_SessionStarted value)  sessionStarted,required TResult Function( AppEvent_SessionEnded value)  sessionEnded,required TResult Function( AppEvent_Notice value)  notice,required TResult Function( AppEvent_Nav value)  nav,required TResult Function( AppEvent_DeviceStatusChanged value)  deviceStatusChanged,required TResult Function( AppEvent_ControllerChanged value)  controllerChanged,}){
 final _that = this;
 switch (_that) {
 case AppEvent_LibraryChanged():
 return libraryChanged(_that);case AppEvent_StatusChanged():
 return statusChanged(_that);case AppEvent_DownloadProgress():
 return downloadProgress(_that);case AppEvent_InstallChanged():
-return installChanged(_that);case AppEvent_SyncChanged():
+return installChanged(_that);case AppEvent_DownloadFinished():
+return downloadFinished(_that);case AppEvent_SyncChanged():
 return syncChanged(_that);case AppEvent_ConflictDetected():
 return conflictDetected(_that);case AppEvent_SessionStarted():
 return sessionStarted(_that);case AppEvent_SessionEnded():
@@ -118,14 +120,15 @@ return controllerChanged(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AppEvent_LibraryChanged value)?  libraryChanged,TResult? Function( AppEvent_StatusChanged value)?  statusChanged,TResult? Function( AppEvent_DownloadProgress value)?  downloadProgress,TResult? Function( AppEvent_InstallChanged value)?  installChanged,TResult? Function( AppEvent_SyncChanged value)?  syncChanged,TResult? Function( AppEvent_ConflictDetected value)?  conflictDetected,TResult? Function( AppEvent_SessionStarted value)?  sessionStarted,TResult? Function( AppEvent_SessionEnded value)?  sessionEnded,TResult? Function( AppEvent_Notice value)?  notice,TResult? Function( AppEvent_Nav value)?  nav,TResult? Function( AppEvent_DeviceStatusChanged value)?  deviceStatusChanged,TResult? Function( AppEvent_ControllerChanged value)?  controllerChanged,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AppEvent_LibraryChanged value)?  libraryChanged,TResult? Function( AppEvent_StatusChanged value)?  statusChanged,TResult? Function( AppEvent_DownloadProgress value)?  downloadProgress,TResult? Function( AppEvent_InstallChanged value)?  installChanged,TResult? Function( AppEvent_DownloadFinished value)?  downloadFinished,TResult? Function( AppEvent_SyncChanged value)?  syncChanged,TResult? Function( AppEvent_ConflictDetected value)?  conflictDetected,TResult? Function( AppEvent_SessionStarted value)?  sessionStarted,TResult? Function( AppEvent_SessionEnded value)?  sessionEnded,TResult? Function( AppEvent_Notice value)?  notice,TResult? Function( AppEvent_Nav value)?  nav,TResult? Function( AppEvent_DeviceStatusChanged value)?  deviceStatusChanged,TResult? Function( AppEvent_ControllerChanged value)?  controllerChanged,}){
 final _that = this;
 switch (_that) {
 case AppEvent_LibraryChanged() when libraryChanged != null:
 return libraryChanged(_that);case AppEvent_StatusChanged() when statusChanged != null:
 return statusChanged(_that);case AppEvent_DownloadProgress() when downloadProgress != null:
 return downloadProgress(_that);case AppEvent_InstallChanged() when installChanged != null:
-return installChanged(_that);case AppEvent_SyncChanged() when syncChanged != null:
+return installChanged(_that);case AppEvent_DownloadFinished() when downloadFinished != null:
+return downloadFinished(_that);case AppEvent_SyncChanged() when syncChanged != null:
 return syncChanged(_that);case AppEvent_ConflictDetected() when conflictDetected != null:
 return conflictDetected(_that);case AppEvent_SessionStarted() when sessionStarted != null:
 return sessionStarted(_that);case AppEvent_SessionEnded() when sessionEnded != null:
@@ -150,13 +153,14 @@ return controllerChanged(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  libraryChanged,TResult Function( AppStatus status)?  statusChanged,TResult Function( PlatformInt64 gameId,  BigInt received,  BigInt total)?  downloadProgress,TResult Function( PlatformInt64 gameId)?  installChanged,TResult Function( PlatformInt64? gameId)?  syncChanged,TResult Function( ConflictInfo conflict)?  conflictDetected,TResult Function( PlatformInt64 gameId)?  sessionStarted,TResult Function( PlatformInt64 gameId)?  sessionEnded,TResult Function( NoticeLevel level,  String message)?  notice,TResult Function( NavAction action)?  nav,TResult Function( DeviceStatus status)?  deviceStatusChanged,TResult Function( ControllerStatus controller)?  controllerChanged,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  libraryChanged,TResult Function( AppStatus status)?  statusChanged,TResult Function( PlatformInt64 gameId,  BigInt received,  BigInt total,  BigInt? bytesPerSec,  BigInt? etaSecs)?  downloadProgress,TResult Function( PlatformInt64 gameId)?  installChanged,TResult Function( PlatformInt64 gameId,  String gameName)?  downloadFinished,TResult Function( PlatformInt64? gameId)?  syncChanged,TResult Function( ConflictInfo conflict)?  conflictDetected,TResult Function( PlatformInt64 gameId)?  sessionStarted,TResult Function( PlatformInt64 gameId)?  sessionEnded,TResult Function( NoticeLevel level,  String message)?  notice,TResult Function( NavAction action)?  nav,TResult Function( DeviceStatus status)?  deviceStatusChanged,TResult Function( ControllerStatus controller)?  controllerChanged,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case AppEvent_LibraryChanged() when libraryChanged != null:
 return libraryChanged();case AppEvent_StatusChanged() when statusChanged != null:
 return statusChanged(_that.status);case AppEvent_DownloadProgress() when downloadProgress != null:
-return downloadProgress(_that.gameId,_that.received,_that.total);case AppEvent_InstallChanged() when installChanged != null:
-return installChanged(_that.gameId);case AppEvent_SyncChanged() when syncChanged != null:
+return downloadProgress(_that.gameId,_that.received,_that.total,_that.bytesPerSec,_that.etaSecs);case AppEvent_InstallChanged() when installChanged != null:
+return installChanged(_that.gameId);case AppEvent_DownloadFinished() when downloadFinished != null:
+return downloadFinished(_that.gameId,_that.gameName);case AppEvent_SyncChanged() when syncChanged != null:
 return syncChanged(_that.gameId);case AppEvent_ConflictDetected() when conflictDetected != null:
 return conflictDetected(_that.conflict);case AppEvent_SessionStarted() when sessionStarted != null:
 return sessionStarted(_that.gameId);case AppEvent_SessionEnded() when sessionEnded != null:
@@ -182,13 +186,14 @@ return controllerChanged(_that.controller);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  libraryChanged,required TResult Function( AppStatus status)  statusChanged,required TResult Function( PlatformInt64 gameId,  BigInt received,  BigInt total)  downloadProgress,required TResult Function( PlatformInt64 gameId)  installChanged,required TResult Function( PlatformInt64? gameId)  syncChanged,required TResult Function( ConflictInfo conflict)  conflictDetected,required TResult Function( PlatformInt64 gameId)  sessionStarted,required TResult Function( PlatformInt64 gameId)  sessionEnded,required TResult Function( NoticeLevel level,  String message)  notice,required TResult Function( NavAction action)  nav,required TResult Function( DeviceStatus status)  deviceStatusChanged,required TResult Function( ControllerStatus controller)  controllerChanged,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  libraryChanged,required TResult Function( AppStatus status)  statusChanged,required TResult Function( PlatformInt64 gameId,  BigInt received,  BigInt total,  BigInt? bytesPerSec,  BigInt? etaSecs)  downloadProgress,required TResult Function( PlatformInt64 gameId)  installChanged,required TResult Function( PlatformInt64 gameId,  String gameName)  downloadFinished,required TResult Function( PlatformInt64? gameId)  syncChanged,required TResult Function( ConflictInfo conflict)  conflictDetected,required TResult Function( PlatformInt64 gameId)  sessionStarted,required TResult Function( PlatformInt64 gameId)  sessionEnded,required TResult Function( NoticeLevel level,  String message)  notice,required TResult Function( NavAction action)  nav,required TResult Function( DeviceStatus status)  deviceStatusChanged,required TResult Function( ControllerStatus controller)  controllerChanged,}) {final _that = this;
 switch (_that) {
 case AppEvent_LibraryChanged():
 return libraryChanged();case AppEvent_StatusChanged():
 return statusChanged(_that.status);case AppEvent_DownloadProgress():
-return downloadProgress(_that.gameId,_that.received,_that.total);case AppEvent_InstallChanged():
-return installChanged(_that.gameId);case AppEvent_SyncChanged():
+return downloadProgress(_that.gameId,_that.received,_that.total,_that.bytesPerSec,_that.etaSecs);case AppEvent_InstallChanged():
+return installChanged(_that.gameId);case AppEvent_DownloadFinished():
+return downloadFinished(_that.gameId,_that.gameName);case AppEvent_SyncChanged():
 return syncChanged(_that.gameId);case AppEvent_ConflictDetected():
 return conflictDetected(_that.conflict);case AppEvent_SessionStarted():
 return sessionStarted(_that.gameId);case AppEvent_SessionEnded():
@@ -210,13 +215,14 @@ return controllerChanged(_that.controller);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  libraryChanged,TResult? Function( AppStatus status)?  statusChanged,TResult? Function( PlatformInt64 gameId,  BigInt received,  BigInt total)?  downloadProgress,TResult? Function( PlatformInt64 gameId)?  installChanged,TResult? Function( PlatformInt64? gameId)?  syncChanged,TResult? Function( ConflictInfo conflict)?  conflictDetected,TResult? Function( PlatformInt64 gameId)?  sessionStarted,TResult? Function( PlatformInt64 gameId)?  sessionEnded,TResult? Function( NoticeLevel level,  String message)?  notice,TResult? Function( NavAction action)?  nav,TResult? Function( DeviceStatus status)?  deviceStatusChanged,TResult? Function( ControllerStatus controller)?  controllerChanged,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  libraryChanged,TResult? Function( AppStatus status)?  statusChanged,TResult? Function( PlatformInt64 gameId,  BigInt received,  BigInt total,  BigInt? bytesPerSec,  BigInt? etaSecs)?  downloadProgress,TResult? Function( PlatformInt64 gameId)?  installChanged,TResult? Function( PlatformInt64 gameId,  String gameName)?  downloadFinished,TResult? Function( PlatformInt64? gameId)?  syncChanged,TResult? Function( ConflictInfo conflict)?  conflictDetected,TResult? Function( PlatformInt64 gameId)?  sessionStarted,TResult? Function( PlatformInt64 gameId)?  sessionEnded,TResult? Function( NoticeLevel level,  String message)?  notice,TResult? Function( NavAction action)?  nav,TResult? Function( DeviceStatus status)?  deviceStatusChanged,TResult? Function( ControllerStatus controller)?  controllerChanged,}) {final _that = this;
 switch (_that) {
 case AppEvent_LibraryChanged() when libraryChanged != null:
 return libraryChanged();case AppEvent_StatusChanged() when statusChanged != null:
 return statusChanged(_that.status);case AppEvent_DownloadProgress() when downloadProgress != null:
-return downloadProgress(_that.gameId,_that.received,_that.total);case AppEvent_InstallChanged() when installChanged != null:
-return installChanged(_that.gameId);case AppEvent_SyncChanged() when syncChanged != null:
+return downloadProgress(_that.gameId,_that.received,_that.total,_that.bytesPerSec,_that.etaSecs);case AppEvent_InstallChanged() when installChanged != null:
+return installChanged(_that.gameId);case AppEvent_DownloadFinished() when downloadFinished != null:
+return downloadFinished(_that.gameId,_that.gameName);case AppEvent_SyncChanged() when syncChanged != null:
 return syncChanged(_that.gameId);case AppEvent_ConflictDetected() when conflictDetected != null:
 return conflictDetected(_that.conflict);case AppEvent_SessionStarted() when sessionStarted != null:
 return sessionStarted(_that.gameId);case AppEvent_SessionEnded() when sessionEnded != null:
@@ -336,12 +342,14 @@ as AppStatus,
 
 
 class AppEvent_DownloadProgress extends AppEvent {
-  const AppEvent_DownloadProgress({required this.gameId, required this.received, required this.total}): super._();
+  const AppEvent_DownloadProgress({required this.gameId, required this.received, required this.total, this.bytesPerSec, this.etaSecs}): super._();
   
 
  final  PlatformInt64 gameId;
  final  BigInt received;
  final  BigInt total;
+ final  BigInt? bytesPerSec;
+ final  BigInt? etaSecs;
 
 /// Create a copy of AppEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -353,18 +361,18 @@ $AppEvent_DownloadProgressCopyWith<AppEvent_DownloadProgress> get copyWith => _$
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is AppEvent_DownloadProgress&&(identical(other.gameId, gameId) || other.gameId == gameId)&&(identical(other.received, received) || other.received == received)&&(identical(other.total, total) || other.total == total));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is AppEvent_DownloadProgress&&(identical(other.gameId, gameId) || other.gameId == gameId)&&(identical(other.received, received) || other.received == received)&&(identical(other.total, total) || other.total == total)&&(identical(other.bytesPerSec, bytesPerSec) || other.bytesPerSec == bytesPerSec)&&(identical(other.etaSecs, etaSecs) || other.etaSecs == etaSecs));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,gameId,received,total);
+    return Object.hash(runtimeType,gameId,received,total,bytesPerSec,etaSecs);
 }
 
 @override
 String toString() {
-    return 'AppEvent.downloadProgress(gameId: $gameId, received: $received, total: $total)';
+    return 'AppEvent.downloadProgress(gameId: $gameId, received: $received, total: $total, bytesPerSec: $bytesPerSec, etaSecs: $etaSecs)';
 }
 
 
@@ -375,7 +383,7 @@ abstract mixin class $AppEvent_DownloadProgressCopyWith<$Res> implements $AppEve
   factory $AppEvent_DownloadProgressCopyWith(AppEvent_DownloadProgress value, $Res Function(AppEvent_DownloadProgress) _then) = _$AppEvent_DownloadProgressCopyWithImpl;
 @useResult
 $Res call({
- PlatformInt64 gameId, BigInt received, BigInt total
+ PlatformInt64 gameId, BigInt received, BigInt total, BigInt? bytesPerSec, BigInt? etaSecs
 });
 
 
@@ -392,12 +400,14 @@ class _$AppEvent_DownloadProgressCopyWithImpl<$Res>
 
 /// Create a copy of AppEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? gameId = null,Object? received = null,Object? total = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? gameId = null,Object? received = null,Object? total = null,Object? bytesPerSec = freezed,Object? etaSecs = freezed,}) {
   return _then(AppEvent_DownloadProgress(
 gameId: null == gameId ? _self.gameId : gameId // ignore: cast_nullable_to_non_nullable
 as PlatformInt64,received: null == received ? _self.received : received // ignore: cast_nullable_to_non_nullable
 as BigInt,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
-as BigInt,
+as BigInt,bytesPerSec: freezed == bytesPerSec ? _self.bytesPerSec : bytesPerSec // ignore: cast_nullable_to_non_nullable
+as BigInt?,etaSecs: freezed == etaSecs ? _self.etaSecs : etaSecs // ignore: cast_nullable_to_non_nullable
+as BigInt?,
   ));
 }
 
@@ -466,6 +476,76 @@ class _$AppEvent_InstallChangedCopyWithImpl<$Res>
   return _then(AppEvent_InstallChanged(
 gameId: null == gameId ? _self.gameId : gameId // ignore: cast_nullable_to_non_nullable
 as PlatformInt64,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class AppEvent_DownloadFinished extends AppEvent {
+  const AppEvent_DownloadFinished({required this.gameId, required this.gameName}): super._();
+  
+
+ final  PlatformInt64 gameId;
+ final  String gameName;
+
+/// Create a copy of AppEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AppEvent_DownloadFinishedCopyWith<AppEvent_DownloadFinished> get copyWith => _$AppEvent_DownloadFinishedCopyWithImpl<AppEvent_DownloadFinished>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is AppEvent_DownloadFinished&&(identical(other.gameId, gameId) || other.gameId == gameId)&&(identical(other.gameName, gameName) || other.gameName == gameName));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,gameId,gameName);
+}
+
+@override
+String toString() {
+    return 'AppEvent.downloadFinished(gameId: $gameId, gameName: $gameName)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AppEvent_DownloadFinishedCopyWith<$Res> implements $AppEventCopyWith<$Res> {
+  factory $AppEvent_DownloadFinishedCopyWith(AppEvent_DownloadFinished value, $Res Function(AppEvent_DownloadFinished) _then) = _$AppEvent_DownloadFinishedCopyWithImpl;
+@useResult
+$Res call({
+ PlatformInt64 gameId, String gameName
+});
+
+
+
+
+}
+/// @nodoc
+class _$AppEvent_DownloadFinishedCopyWithImpl<$Res>
+    implements $AppEvent_DownloadFinishedCopyWith<$Res> {
+  _$AppEvent_DownloadFinishedCopyWithImpl(this._self, this._then);
+
+  final AppEvent_DownloadFinished _self;
+  final $Res Function(AppEvent_DownloadFinished) _then;
+
+/// Create a copy of AppEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? gameId = null,Object? gameName = null,}) {
+  return _then(AppEvent_DownloadFinished(
+gameId: null == gameId ? _self.gameId : gameId // ignore: cast_nullable_to_non_nullable
+as PlatformInt64,gameName: null == gameName ? _self.gameName : gameName // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -1622,7 +1702,7 @@ extension PairStatePatterns on PairState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( PairState_Pending value)?  pending,TResult Function( PairState_Approved value)?  approved,TResult Function( PairState_Denied value)?  denied,TResult Function( PairState_Expired value)?  expired,TResult Function( PairState_Failed value)?  failed,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( PairState_Pending value)?  pending,TResult Function( PairState_Approved value)?  approved,TResult Function( PairState_Denied value)?  denied,TResult Function( PairState_Expired value)?  expired,TResult Function( PairState_Failed value)?  failed,TResult Function( PairState_Cancelled value)?  cancelled,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case PairState_Pending() when pending != null:
@@ -1630,7 +1710,8 @@ return pending(_that);case PairState_Approved() when approved != null:
 return approved(_that);case PairState_Denied() when denied != null:
 return denied(_that);case PairState_Expired() when expired != null:
 return expired(_that);case PairState_Failed() when failed != null:
-return failed(_that);case _:
+return failed(_that);case PairState_Cancelled() when cancelled != null:
+return cancelled(_that);case _:
   return orElse();
 
 }
@@ -1648,7 +1729,7 @@ return failed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( PairState_Pending value)  pending,required TResult Function( PairState_Approved value)  approved,required TResult Function( PairState_Denied value)  denied,required TResult Function( PairState_Expired value)  expired,required TResult Function( PairState_Failed value)  failed,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( PairState_Pending value)  pending,required TResult Function( PairState_Approved value)  approved,required TResult Function( PairState_Denied value)  denied,required TResult Function( PairState_Expired value)  expired,required TResult Function( PairState_Failed value)  failed,required TResult Function( PairState_Cancelled value)  cancelled,}){
 final _that = this;
 switch (_that) {
 case PairState_Pending():
@@ -1656,7 +1737,8 @@ return pending(_that);case PairState_Approved():
 return approved(_that);case PairState_Denied():
 return denied(_that);case PairState_Expired():
 return expired(_that);case PairState_Failed():
-return failed(_that);}
+return failed(_that);case PairState_Cancelled():
+return cancelled(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -1670,7 +1752,7 @@ return failed(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( PairState_Pending value)?  pending,TResult? Function( PairState_Approved value)?  approved,TResult? Function( PairState_Denied value)?  denied,TResult? Function( PairState_Expired value)?  expired,TResult? Function( PairState_Failed value)?  failed,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( PairState_Pending value)?  pending,TResult? Function( PairState_Approved value)?  approved,TResult? Function( PairState_Denied value)?  denied,TResult? Function( PairState_Expired value)?  expired,TResult? Function( PairState_Failed value)?  failed,TResult? Function( PairState_Cancelled value)?  cancelled,}){
 final _that = this;
 switch (_that) {
 case PairState_Pending() when pending != null:
@@ -1678,7 +1760,8 @@ return pending(_that);case PairState_Approved() when approved != null:
 return approved(_that);case PairState_Denied() when denied != null:
 return denied(_that);case PairState_Expired() when expired != null:
 return expired(_that);case PairState_Failed() when failed != null:
-return failed(_that);case _:
+return failed(_that);case PairState_Cancelled() when cancelled != null:
+return cancelled(_that);case _:
   return null;
 
 }
@@ -1695,14 +1778,15 @@ return failed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  pending,TResult Function( String username)?  approved,TResult Function()?  denied,TResult Function()?  expired,TResult Function( String message)?  failed,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  pending,TResult Function( String username)?  approved,TResult Function()?  denied,TResult Function()?  expired,TResult Function( String message)?  failed,TResult Function()?  cancelled,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case PairState_Pending() when pending != null:
 return pending();case PairState_Approved() when approved != null:
 return approved(_that.username);case PairState_Denied() when denied != null:
 return denied();case PairState_Expired() when expired != null:
 return expired();case PairState_Failed() when failed != null:
-return failed(_that.message);case _:
+return failed(_that.message);case PairState_Cancelled() when cancelled != null:
+return cancelled();case _:
   return orElse();
 
 }
@@ -1720,14 +1804,15 @@ return failed(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  pending,required TResult Function( String username)  approved,required TResult Function()  denied,required TResult Function()  expired,required TResult Function( String message)  failed,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  pending,required TResult Function( String username)  approved,required TResult Function()  denied,required TResult Function()  expired,required TResult Function( String message)  failed,required TResult Function()  cancelled,}) {final _that = this;
 switch (_that) {
 case PairState_Pending():
 return pending();case PairState_Approved():
 return approved(_that.username);case PairState_Denied():
 return denied();case PairState_Expired():
 return expired();case PairState_Failed():
-return failed(_that.message);}
+return failed(_that.message);case PairState_Cancelled():
+return cancelled();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -1741,14 +1826,15 @@ return failed(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  pending,TResult? Function( String username)?  approved,TResult? Function()?  denied,TResult? Function()?  expired,TResult? Function( String message)?  failed,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  pending,TResult? Function( String username)?  approved,TResult? Function()?  denied,TResult? Function()?  expired,TResult? Function( String message)?  failed,TResult? Function()?  cancelled,}) {final _that = this;
 switch (_that) {
 case PairState_Pending() when pending != null:
 return pending();case PairState_Approved() when approved != null:
 return approved(_that.username);case PairState_Denied() when denied != null:
 return denied();case PairState_Expired() when expired != null:
 return expired();case PairState_Failed() when failed != null:
-return failed(_that.message);case _:
+return failed(_that.message);case PairState_Cancelled() when cancelled != null:
+return cancelled();case _:
   return null;
 
 }
@@ -1987,6 +2073,38 @@ as String,
 
 
 }
+
+/// @nodoc
+
+
+class PairState_Cancelled extends PairState {
+  const PairState_Cancelled(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PairState_Cancelled);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'PairState.cancelled()';
+}
+
+
+}
+
+
+
 
 /// @nodoc
 mixin _$PlayOutcome {

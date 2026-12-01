@@ -560,6 +560,44 @@ pub(crate) fn set_priority(
     Ok(n > 0)
 }
 
+/// The games waiting to download, queued or paused, in the order they
+/// will start: highest priority first, then the oldest (see [`crate::order`]).
+pub(crate) fn waiting_order(conn: &Connection, server: ServerId) -> rusqlite::Result<Vec<i64>> {
+    let mut stmt = conn.prepare(
+        "SELECT i.game_id, COALESCE(MAX(d.priority), 0) AS p, COALESCE(MIN(d.id), 0) AS first
+         FROM install i
+         LEFT JOIN download d ON d.server_id = i.server_id AND d.game_id = i.game_id
+         WHERE i.server_id = ?1 AND i.state IN ('queued', 'paused')
+         GROUP BY i.game_id
+         ORDER BY p DESC, first ASC",
+    )?;
+    stmt.query_map(params![server.0], |r| r.get(0))?.collect()
+}
+
+/// Move a waiting game to position `to` of the waiting order and store the
+/// order as priorities. False when the game is not waiting (running,
+/// failed, installed or unknown).
+pub(crate) fn move_waiting(
+    conn: &Connection,
+    server: ServerId,
+    game: GameId,
+    to: usize,
+) -> rusqlite::Result<bool> {
+    let tx = conn.unchecked_transaction()?;
+    let order = waiting_order(&tx, server)?;
+    let Some(order) = crate::order::moved(&order, game.0, to) else {
+        return Ok(false);
+    };
+    for (g, priority) in crate::order::priorities(&order) {
+        tx.execute(
+            "UPDATE download SET priority = ?3 WHERE server_id = ?1 AND game_id = ?2",
+            params![server.0, g, priority],
+        )?;
+    }
+    tx.commit()?;
+    Ok(true)
+}
+
 /// Pause a queued or running game; false when it was neither.
 pub(crate) fn pause(conn: &Connection, server: ServerId, game: GameId) -> rusqlite::Result<bool> {
     let n = conn.execute(
@@ -660,6 +698,8 @@ pub(crate) struct QueueRow {
     pub total: u64,
 }
 
+/// The queue in the order the UI shows it: running games, then the waiting
+/// ones (queued and paused, in their order), then failed ones.
 pub(crate) fn list(conn: &Connection, server: ServerId) -> rusqlite::Result<Vec<QueueRow>> {
     let mut stmt = conn.prepare(&format!(
         "SELECT i.game_id, i.state, i.error,
@@ -667,7 +707,7 @@ pub(crate) fn list(conn: &Connection, server: ServerId) -> rusqlite::Result<Vec<
                 COALESCE(SUM(d.size), i.size_bytes),
                 COALESCE(MAX(d.priority), 0) AS p, COALESCE(MIN(d.id), 0) AS first,
                 CASE WHEN i.state IN ('downloading', 'verifying', 'extracting') THEN 0
-                     WHEN i.state = 'queued' THEN 1 WHEN i.state = 'paused' THEN 2 ELSE 3 END AS rank
+                     WHEN i.state IN ('queued', 'paused') THEN 1 ELSE 2 END AS rank
          FROM install i
          LEFT JOIN download d ON d.server_id = i.server_id AND d.game_id = i.game_id
          WHERE i.server_id = ?1 AND i.state IN ({ACTIVE_STATES}, 'failed')

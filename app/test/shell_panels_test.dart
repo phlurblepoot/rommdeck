@@ -250,7 +250,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.escape);
 
       await choose(3);
-      expect(container.read(shellProvider).current, isA<GamesRoute>());
+      expect(container.read(shellProvider).current, isA<SearchRoute>());
     });
   });
 

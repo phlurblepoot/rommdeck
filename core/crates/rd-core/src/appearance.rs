@@ -38,6 +38,10 @@ pub const REDUCE_MOTION: &str = "ui.reduce_motion";
 pub const PERFORMANCE_MODE: &str = "ui.performance_mode";
 pub const BUTTON_HINTS: &str = "ui.button_hints";
 pub const NINTENDO_LAYOUT: &str = "ui.nintendo_layout";
+/// UI sounds on or off, and their volume (05 §5.5 Sound and music); per
+/// device, like performance mode.
+pub const SOUNDS: &str = "ui.sounds";
+pub const SOUND_VOLUME: &str = "ui.sound_volume";
 /// Followed by the page id: `ui.layout/games/snes`.
 pub const PAGE_LAYOUT_PREFIX: &str = "ui.layout/";
 /// The frame monitor switched performance mode on (auto mode).
@@ -300,6 +304,8 @@ fn read_preferences(c: &Connection) -> Result<UiPreferences> {
         page_layouts: settings::get_prefixed::<String>(c, PAGE_LAYOUT_PREFIX)?
             .into_iter()
             .collect(),
+        sounds: settings::get::<bool>(c, SOUNDS)?.unwrap_or(d.sounds),
+        sound_volume: settings::get::<f64>(c, SOUND_VOLUME)?.unwrap_or(d.sound_volume),
     };
     Ok(prefs.normalised())
 }
@@ -325,6 +331,8 @@ fn write_preferences(c: &Connection, p: &UiPreferences) -> Result<()> {
     settings::set_scoped(c, PERFORMANCE_MODE, &p.performance_mode, Scope::Local)?;
     set_or_delete(c, BUTTON_HINTS, p.button_hints.as_ref(), Scope::Synced)?;
     settings::set_scoped(c, NINTENDO_LAYOUT, &p.nintendo_layout, Scope::Synced)?;
+    settings::set_scoped(c, SOUNDS, &p.sounds, Scope::Local)?;
+    settings::set_scoped(c, SOUND_VOLUME, &p.sound_volume, Scope::Local)?;
     let stored: Vec<(String, String)> = settings::get_prefixed(c, PAGE_LAYOUT_PREFIX)?;
     for (page, _) in stored {
         if !p.page_layouts.contains_key(&page) {
@@ -370,6 +378,8 @@ mod tests {
             performance_mode: PerformanceMode::Off,
             button_hints: Some(ButtonHints::Always),
             nintendo_layout: true,
+            sounds: true,
+            sound_volume: 0.25,
             ..UiPreferences::default()
         };
         prefs
