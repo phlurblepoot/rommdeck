@@ -110,3 +110,53 @@ All answered on 2026-11-30, together with the [approved proposals](README.md#app
 4. **Regional versions (RomM "siblings") are grouped into one tile:** not in v1; a setting later. Planned for M8 as a setting, on by default ([10 §10.2](10-discovery.md#102-one-game-one-tile)).
 5. **RommDeck changes a game's RomM status automatically:** no.
 6. **App icon and branding:** a placeholder until M2.
+
+## 9.6 Milestone 2 in detail
+
+M2 turns the functional M1 interface into the one [05](05-ui.md) describes, and closes the M1 simplifications listed in [05 §5.11](05-ui.md#511-milestone-1-simplifications). Out of scope, because later milestones own them: the Displays onboarding step and screen roles (M3), settings and layout sync across devices (M4), cover overlay presets and themes as packs (M5), and app shortcut tiles for the home-screen mode (M6). Layouts and preferences are stored locally in M2, in a form M4 can sync.
+
+### Work items, in order
+
+1. **Visual direction (owner decision).** The owner picks from a style board of RommDeck-original directions: light and dark palettes, the accent and focus gradients, an SIL Open Font License font pairing, an open-licence icon set and the tile shape. The choice becomes RommDeck's default theme.
+2. **Tokens and preferences.**
+   - `rd-theme` holds the token set of [07 §7.2](07-themes-overlays.md#72-design-tokens), with RommDeck's default theme as data (light and dark), exposed through the bridge.
+   - UI preferences persist: light/dark/system, accent, motion speed, reduce motion, performance mode, button hints, Nintendo layout, per-page layouts.
+   - Dart builds its theme from the tokens only; no colour or size is hard-coded in widgets.
+3. **Glass, motion and focus.**
+   - The glass material: backdrop blur plus a fragment shader for edge refraction and the rim highlight; solid translucent panels in performance mode.
+   - The motion tokens and springs of [05 §5.8](05-ui.md#58-motion), the global speed setting, and reduce motion following the OS.
+   - Focus visuals: scale to 1.08 on `spring.snappy` with the glow, drawn in a layer above neighbours so the layout never moves.
+   - Performance mode: a short first-run benchmark suggests it, and it switches on when frame times stay over budget.
+4. **The shell.**
+   - The status bar in full: avatar, sync and download indicators, the focus pill, notifications, clock, battery and network.
+   - The tab bar on a spring; contextual button hints with glyphs for the detected controller and the Nintendo layout swap.
+   - The **LT** Activity panel, the **RT** Quick Settings panel, the **Start** main menu, and the **Select** quick menu for the current page.
+5. **Home.**
+   - A Rust layout model: cells, tiles (game, folder, widget) and sizes, rows from the zoom level per size class, continuous or Page Mode scrolling, the first-run layout of [05 §5.2](05-ui.md#52-home). Edit operations (move, resize, add, remove, with neighbours moving aside, and undo) are pure functions with table-driven tests. Stored in SQLite.
+   - Smart folders: Favorites, Continue playing, Recently added on RomM, Installed, Never played; RomM collections as folders.
+   - v1 widgets: Continue playing, Recently played, Downloads, Sync status, Clock, RomM stats.
+   - The Dart grid with the hero art layer (crossfade and slow drift), tile badges, and edit mode.
+6. **Library pages.**
+   - Platforms: grid, showcase carousel and XMB list, with collections and smart folders as a section.
+   - Games: grid, carousel (3D tilt and optional disc spin), rows and list with a details pane; the layout remembered per platform.
+   - Sort, filter and layout live in the **Select** quick menu, since **X** on a game opens that game's options menu (this settles the §5.11 conflict; 05 §5.3 is updated to match).
+   - Letter jumps with L3/R3, and the background crossfade to the focused game's art.
+7. **The game page.** Hero header (art, logo or title, platform, year, play time on this device and RomM's total where the server reports it), the primary action, and tabs on Cocoon-style chips: Info, Saves (history with restore, pin and export), Activity (sessions and a weekly graph) and Media.
+8. **Search.** Instant local search over the mirror with filters, RommDeck's own controller-friendly on-screen keyboard, and the physical keyboard or system IME when present.
+9. **Onboarding.** The wizard of [05 §5.5](05-ui.md#onboarding), steps 1–5 and 7 (step 6, Displays, arrives with M3), each revisitable from Settings. Step 5 includes the Android check that RetroArch keeps saves in shared storage (P11).
+10. **Sounds.** The event set of [07 §7.2](07-themes-overlays.md#72-design-tokens) with RommDeck's own sounds (made for RommDeck, or CC0), low-latency playback, a volume setting, and off by default on the first run's quiet hours.
+11. **Bridge gaps from M1** ([05 §5.11](05-ui.md#511-milestone-1-simplifications)): the "waiting to upload" sync state, collections, the letter index, sort direction, download reorder, the library-root picker, save restore and pin, device rename, battery and network status, and `pair_cancel`.
+12. **Performance, accessibility and strings.**
+    - Pre-sized thumbnails decoded at their target size, a capped image cache, prefetching, dominant-colour placeholders.
+    - Every string in ARB files; semantics labels; text scaling; a high-contrast variant.
+    - Frame-time measurement built in (a debug overlay and a log line per page), used for the acceptance numbers.
+13. **Device round.** The owner tests on the AYN Thor, the phone and the Windows PC. Fixes follow, then the `v0.2.0` tag.
+
+### Acceptance
+
+- Every page and layout above works with the controller alone, and with touch or mouse alone.
+- Home edit mode: move, resize, add and remove tiles, undo, and the layout survives a restart; zoom levels and Page Mode work.
+- 60 fps (frame times under 16.7 ms at the 99th percentile) while scrolling Home and each library layout on the owner's slowest Android device, with glass on; performance mode turns on by itself when a device cannot keep up.
+- Home is interactive within 2 seconds of a cold start with a cached library on the Thor.
+- Light and dark modes, reduce motion and the global speed setting apply everywhere.
+- A fresh install goes through onboarding to a populated Home without a manual step outside RommDeck (Android permissions excepted).
